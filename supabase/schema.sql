@@ -64,6 +64,14 @@ create table if not exists public.reward_claims (
   primary key (user_id, reward_id)
 );
 
+-- Let the API reach these tables (needed when "Grant API access to new tables" is off).
+grant select, insert, update, delete on
+  public.daily_logs, public.strength_logs, public.checkins, public.settings, public.reward_claims
+  to authenticated;
+grant all on
+  public.daily_logs, public.strength_logs, public.checkins, public.settings, public.reward_claims
+  to service_role;
+
 alter table public.daily_logs    enable row level security;
 alter table public.strength_logs enable row level security;
 alter table public.checkins      enable row level security;
