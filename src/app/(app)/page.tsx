@@ -8,8 +8,9 @@ import { TodoList } from "@/components/TodoList";
 import { IconEat, IconLift, IconRun } from "@/components/icons";
 import { Bar, Card, CardTitle, PageTitle, Pill } from "@/components/ui";
 import { PHASE_COLOR } from "@/lib/colors";
-import { addDays, fmtDay, isISODate } from "@/lib/dates";
-import { STEP_GOAL } from "@/lib/game";
+import { addDays, fmtDay, isISODate, TZ } from "@/lib/dates";
+import { GREEN_SCORE, STEP_GOAL } from "@/lib/game";
+import { StreakFlame } from "@/components/Flame";
 import { getApp } from "@/lib/load";
 import { KEY, planFor } from "@/lib/plan";
 import { quoteFor } from "@/lib/quotes";
@@ -57,6 +58,10 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const lowEnergy = log.energy != null && log.energy <= 2;
   const showWhy = !!data.settings.why_text && (yesterdayMissed || lowEnergy);
   const ghost = isToday ? game.ghost : null;
+  // late-day urgency: after 7 PM, say plainly what's left
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "numeric", hour12: false }).format(new Date()));
+  const late = isToday && !data.demo && hour >= 19;
+  const need = !result?.habits.diet ? "diet decides the day" : `${Math.max(0, GREEN_SCORE - (result?.score ?? 0))} more for green`;
 
   return (
     <>
@@ -86,6 +91,22 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         }
       />
 
+      {late && (
+        <div
+          className={`rounded-xl border px-4 py-3 font-mono text-xs ${result?.green ? "border-go/30 text-go" : "pulse-soft border-warn/40 text-warn"}`}
+        >
+          {result?.green ? (
+            <span className="flex items-center gap-2">
+              day secured · streak {game.streak} <StreakFlame streak={game.streak} />
+            </span>
+          ) : (
+            <>
+              {24 - hour}h left · {need}
+            </>
+          )}
+        </div>
+      )}
+
       {data.settings.identity && (
         <p className="-mt-1 font-mono text-xs text-fog">
           <span className="text-mute">i am </span>
@@ -99,8 +120,9 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         <QuoteCard quote={quote} compact />
       </div>
 
+      {/* phone: plan → log → the rest. desktop: plan + rest on the left, log on the right */}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-start">
-        <div className="space-y-4">
+        <div className="space-y-4 lg:col-start-1 lg:row-start-1">
           {showWhy && (
             <section className="rise rounded-2xl border border-white/15 bg-black/60 p-5">
               <div className="label mb-2">remember why</div>
@@ -148,7 +170,13 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
           </Card>
 
           <TodoList date={date} todos={result?.todos ?? []} readOnly={future} />
+        </div>
 
+        <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <QuickLog key={date} initial={log} plan={plan} readOnly={future} />
+        </div>
+
+        <div className="space-y-4 lg:col-start-1 lg:row-start-2">
           {/* rings */}
           <Card>
             <Rings
@@ -237,8 +265,6 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
             </Card>
           )}
         </div>
-
-        <QuickLog key={date} initial={log} plan={plan} readOnly={future} />
       </div>
     </>
   );
@@ -265,7 +291,7 @@ function PlanRow({
       <div className="min-w-0 flex-1">
         <div className="font-semibold leading-snug">
           {title}
-          {boss && <span className="ml-2 rounded border border-white/25 px-1 py-px align-middle font-mono text-[9px] tracking-widest text-white/80">BOSS</span>}
+          {boss && <span className="boss-glow ml-2 rounded border border-fire/50 px-1 py-px align-middle font-mono text-[9px] tracking-widest text-fire">BOSS</span>}
         </div>
         {sub && <div className="text-xs text-mute">{sub}</div>}
       </div>

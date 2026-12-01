@@ -1,7 +1,9 @@
 import { ClaimButton, JarPaid } from "@/components/forms";
-import { IconCheck, IconFlame, IconLock } from "@/components/icons";
+import { CountUp } from "@/components/CountUp";
+import { StreakFlame } from "@/components/Flame";
+import { IconCheck, IconLock } from "@/components/icons";
 import { Bar, Card, CardTitle, PageTitle } from "@/components/ui";
-import { fmtShort } from "@/lib/dates";
+import { diffDays, fmtShort } from "@/lib/dates";
 import { XP_FINES } from "@/lib/game";
 import { getApp } from "@/lib/load";
 
@@ -21,7 +23,9 @@ export default async function RewardsPage() {
       <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
         <Card>
           <div className="flex items-center gap-5">
-            <div className="display text-7xl text-xp">{level.level}</div>
+            <div className="display text-7xl text-xp">
+              <CountUp value={level.level} duration={1200} />
+            </div>
             <div className="flex-1">
               <div className="label">level</div>
               <div className="text-lg font-bold">{level.name}</div>
@@ -39,11 +43,7 @@ export default async function RewardsPage() {
             <div className="label !text-[10px]">streak</div>
             <div className="mt-1 flex items-center gap-1.5 text-3xl font-black tabular-nums">
               {game.streak}
-              {game.streak > 0 && (
-                <span className="text-fire">
-                  <IconFlame size={18} />
-                </span>
-              )}
+              <StreakFlame streak={game.streak} size={18} />
             </div>
           </Card>
           <Card className="flex flex-col justify-center p-3">
@@ -83,7 +83,7 @@ export default async function RewardsPage() {
           <CardTitle>the big ones</CardTitle>
           <div className="space-y-3">
             {rewards.map((r, i) => (
-              <div key={r.id} className={`rounded-xl border p-3 ${r.unlocked ? "border-yellow-300/60" : "border-white/[0.05]"}`}>
+              <div key={r.id} className={`rounded-xl border p-3 ${r.unlocked ? "border-yellow-300/60" : "border-white/[0.05]"} ${r.unlocked && !r.claimedAt ? "shimmer" : ""}`}>
                 <div className="flex items-center gap-3">
                   <div className="font-mono text-xs text-mute">0{i + 1}</div>
                   <div className="min-w-0 flex-1">
@@ -146,11 +146,16 @@ export default async function RewardsPage() {
           {badges.map((b) => (
             <div key={b.id} className={`rounded-xl border p-3 text-center ${b.earned ? "border-gem/30 bg-gem/[0.04]" : "border-white/[0.04] opacity-35"}`}>
               <div
-                className={`mx-auto grid h-12 w-12 place-items-center rounded-full border font-mono text-[11px] font-bold ${
+                className={`relative mx-auto grid h-12 w-12 place-items-center rounded-full border font-mono text-[11px] font-bold ${
                   b.earned ? "border-gem/80 text-gem" : "border-dashed border-white/30 text-white/50"
                 }`}
               >
                 {b.code}
+                {b.earned && b.date && diffDays(data.today, b.date) <= 3 && (
+                  <svg viewBox="0 0 56 56" className="pointer-events-none absolute -inset-1.5 h-[60px] w-[60px] -rotate-90" aria-hidden>
+                    <circle cx="28" cy="28" r="25.5" fill="none" stroke="#facc15" strokeWidth="1.5" className="badge-ring" />
+                  </svg>
+                )}
               </div>
               <div className="mt-2 text-xs font-semibold leading-tight">{b.name}</div>
               <div className="font-mono text-[10px] leading-tight text-mute">{b.earned && b.date ? fmtShort(b.date).toLowerCase() : b.desc}</div>

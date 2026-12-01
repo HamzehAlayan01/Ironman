@@ -19,8 +19,11 @@ conversation; this file carries that context. Read it before changing anything.
 - **Weeks run Sat → Fri.** W0 = 1–4 Dec (half week), W1 starts Sat 5 Dec, W17 ends on race day.
 - Saturday meal prep is a must. Thursday is rest (walk + mobility).
 - Schedule: flexible 9-hour job (start 7–11, leave 4–8, 30–60 min commute); second job Sun + Tue 6:30–9:30 PM; Fri/Sat off.
-- Daily habits: 6.5k steps, ACV, creatine (5 g — he wanted 10 g, 3–5 g is enough), magnesium, electrolytes,
-  protein, calorie target, eating window/fast, sleep 7 h+.
+- **Habits (7, his call on 1 Dec):** diet on target (kcal + keto carbs), protein, training as planned (lift and/or run;
+  rest day = walk + mobility tick), 6.5k steps, window/fast, supplements (one habit, ticked as creatine 5 g, magnesium,
+  omega-3, zinc), ACV. **Green day = 5 of 7 and diet must be one of them.** No sleep, no electrolytes tracking.
+- **To-dos (not scored, bonus XP):** meal prep (Saturday, nags until done that week), log top sets on lift days,
+  check-ins every second Saturday (`CHECKIN_DATES`).
 - Uses Android (PWA install via Chrome). Lives in Amman → all "today" logic uses `Asia/Amman`.
 
 The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.test.ts` checks the weekly km against it
@@ -30,7 +33,7 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
 
 - Points reward **controllable behaviour** (habits, workouts, logging), never the scale — weight swings with keto,
   Ramadan and carbs coming back. Weight only appears as a reward *milestone*.
-- Green day = 7+/9 habits. "Never miss twice": one non-green day per Sat→Fri week is covered by a freeze; a second in a
+- Green day = 5/7 with diet. "Never miss twice": one non-green day per Sat→Fri week is covered by a freeze; a second in a
   row breaks the streak and costs the jar.
 - Punishment is **money in a jar** given away (missed long run, no meal prep, double miss) — never extra cardio or
   skipped meals.
@@ -58,6 +61,14 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
   ghost of the same days last week · fresh-start quotes on Saturdays/phase starts · a single "perfect." moment at 9/9 ·
   jar can fine XP (`jar_mode` "xp", default) instead of money.
 
+- **Motion** (`globals.css`, bottom): slow and quiet — fog-rise entrances (`.stagger`), heading wipe (`.reveal`),
+  count-ups (`CountUp`), tick draw, habit-bar sweep, ring draw, chart/sparkline draw, heatmap wave, +xp chip, streak
+  flame flicker from 7 (hotter at 14/30), level-up / streak-milestone / card-drop moments (`Moments.tsx`, once each via
+  localStorage), badge ring draw, reward shimmer, desktop flashlight glow (`.lit` + `Flashlight.tsx`), haptics on
+  Android. The 3D road shows signposts for the next station, drizzles after a missed day, flares lamps on level-up and
+  puts up a finish arch in race week. Everything respects prefers-reduced-motion.
+- He likes small motivational touches (e.g. the flame flicker) — add them where they fit, quietly.
+
 ## Code map
 
 - `src/lib/plan.ts` — day-by-day plan generator (`planFor`, `KEY` dates, `MACROS`, week helpers).
@@ -65,7 +76,8 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
 - `src/lib/data.ts` — Supabase reads + **demo mode** (no env vars → generated data; `DEMO_TODAY=YYYY-MM-DD`).
 - `src/lib/load.ts` — `getApp()` = data + computed game, `cache()`d per request (layout and page share it).
 - `src/app/actions.ts` — all writes (server actions, validated). `saveDay` upserts partial patches.
-- `src/app/(app)/*` — Today, Progress, Rewards, Plan, More. `src/components/QuickLog.tsx` autosaves (700 ms debounce).
+- `src/app/(app)/*` — Today, Progress (+ check-ins), Train (lift cards, PRs, running records), Rewards, Plan (= "the
+  road": next stop, stations, long-run elevation, then week by week), More (settings, behind a gear on phones). `src/components/QuickLog.tsx` autosaves (700 ms debounce).
 - `src/lib/telegram.ts` + `src/app/api/cron/*` — 9 PM nudge and Saturday 7 AM report (`vercel.json`, UTC schedules).
 - `supabase/schema.sql` — tables + grants + RLS ("own rows" policy on every table). Re-runnable.
 

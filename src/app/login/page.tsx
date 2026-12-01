@@ -18,7 +18,13 @@ export default function LoginPage() {
           <div className="font-mono text-xs uppercase tracking-[0.3em] text-fog">road to 42k · 2 apr 2027</div>
           <h1 className="display mt-4 text-white">
             <span className="block text-xl font-bold tracking-tight md:text-2xl">time for the</span>
-            <span className="block text-[4.5rem] md:text-[7rem] lg:text-[8.5rem]">comeback.</span>
+            <span className="block text-[4.5rem] md:text-[7rem] lg:text-[8.5rem]" aria-label="comeback.">
+              {"comeback.".split("").map((ch, i) => (
+                <span key={i} aria-hidden className="letter" style={{ animationDelay: `${0.25 + i * 0.07}s` }}>
+                  {ch}
+                </span>
+              ))}
+            </span>
           </h1>
           <p className="mt-4 max-w-md font-mono text-sm text-fog">Cut. Lift. Run. Log it every day. Until it&apos;s done, tell none.</p>
         </div>

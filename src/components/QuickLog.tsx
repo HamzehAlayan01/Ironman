@@ -13,7 +13,7 @@ type BoolKey = "acv" | "creatine" | "magnesium" | "omega3" | "zinc" | "window_ke
 
 function buzz(p: number | number[]) {
   try {
-    navigator.vibrate?.(p);
+    (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive && navigator.vibrate?.(p);
   } catch {}
 }
 
@@ -218,7 +218,7 @@ export function QuickLog({ initial, plan, readOnly }: { initial: DayLog; plan: D
             </button>
           )}
         </div>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
           {SUPPLEMENTS.map((sp) => (
             <Toggle key={sp.key} on={!!log[sp.key]} onClick={() => setBool(sp.key)} label={sp.label} disabled={readOnly} compact />
           ))}

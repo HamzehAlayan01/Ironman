@@ -49,7 +49,7 @@ export function TodoList({ date, todos, readOnly }: { date: string; todos: Todo[
                     const v = !done;
                     setLocal((l) => ({ ...l, [t.id]: v }));
                     try {
-                      navigator.vibrate?.(10);
+                      (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive && navigator.vibrate?.(10);
                     } catch {}
                     start(async () => {
                       const r = await saveDay(date, { meal_prep: v });

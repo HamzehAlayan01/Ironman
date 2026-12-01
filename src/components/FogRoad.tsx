@@ -63,7 +63,46 @@ function glowTexture(): THREE.Texture {
   return t;
 }
 
-export default function FogRoad({ clarity, still, scene: sceneId = "night" }: { clarity: number; still?: boolean; scene?: SceneId }) {
+function textTexture(lines: string[], w = 512, h = 160, bg = "#0b1410", fg = "#e8ecf0"): THREE.Texture {
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const g = c.getContext("2d")!;
+  g.fillStyle = bg;
+  g.fillRect(0, 0, w, h);
+  g.strokeStyle = "rgba(232,236,240,0.7)";
+  g.lineWidth = 4;
+  g.strokeRect(8, 8, w - 16, h - 16);
+  g.fillStyle = fg;
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  lines.forEach((line, i) => {
+    g.font = i === 0 ? "bold 58px 'Courier Prime', monospace" : "bold 40px 'Courier Prime', monospace";
+    g.fillText(line, w / 2, lines.length === 1 ? h / 2 : h * (0.36 + i * 0.34));
+  });
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+export default function FogRoad({
+  clarity,
+  still,
+  scene: sceneId = "night",
+  sign,
+  drizzle,
+  finish,
+}: {
+  clarity: number;
+  still?: boolean;
+  scene?: SceneId;
+  /** roadside sign, e.g. ["RAMADAN", "17 DAYS"] */
+  sign?: string[];
+  /** light rain the day after a missed day */
+  drizzle?: boolean;
+  /** race week: a finish arch on the road */
+  finish?: boolean;
+}) {
   const mount = useRef<HTMLDivElement>(null);
   const target = useRef(clarity);
   target.current = clarity;
@@ -167,6 +206,48 @@ export default function FogRoad({ clarity, still, scene: sceneId = "night" }: { 
       movers.push(lamp);
     }
 
+    // roadside signposts with the next station
+    const extraTex: THREE.Texture[] = [];
+    if (sign && sign.length) {
+      const tex = textTexture(sign);
+      extraTex.push(tex);
+      for (let k = 0; k < 2; k++) {
+        const post = new THREE.Group();
+        const legMat = new THREE.MeshLambertMaterial({ color: "#0d1014" });
+        for (const dx of [-1.2, 1.2]) {
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.6, 6), legMat);
+          leg.position.set(dx, 1.3, 0);
+          post.add(leg);
+        }
+        const board = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.0), new THREE.MeshBasicMaterial({ map: tex, fog: true }));
+        board.position.set(0, 2.9, 0);
+        post.add(board);
+        post.position.set(6.2, 0, -LENGTH / 2 - k * (LENGTH / 2) + 30);
+        post.rotation.y = -0.18;
+        scene.add(post);
+        movers.push(post);
+      }
+    }
+
+    // race week: a finish arch
+    if (finish) {
+      const tex = textTexture(["FINISH · 42.2"], 1024, 140, "#1a1608", "#facc15");
+      extraTex.push(tex);
+      const arch = new THREE.Group();
+      const m2 = new THREE.MeshLambertMaterial({ color: "#14161a" });
+      for (const dx of [-5, 5]) {
+        const pole = new THREE.Mesh(new THREE.BoxGeometry(0.3, 6, 0.3), m2);
+        pole.position.set(dx, 3, 0);
+        arch.add(pole);
+      }
+      const banner = new THREE.Mesh(new THREE.PlaneGeometry(10.3, 1.3), new THREE.MeshBasicMaterial({ map: tex, fog: true }));
+      banner.position.set(0, 5.6, 0);
+      arch.add(banner);
+      arch.position.z = -LENGTH * 0.75;
+      scene.add(arch);
+      movers.push(arch);
+    }
+
     // trees: dark cones either side
     const treeCount = small ? 70 : 140;
     const rocks = P.props === "rocks";
@@ -188,7 +269,7 @@ export default function FogRoad({ clarity, still, scene: sceneId = "night" }: { 
     scene.add(trees);
 
     // drifting mist / drizzle
-    const rain = P.particles === "rain";
+    const rain = P.particles === "rain" || !!drizzle;
     const pCount = (small ? 350 : 700) * (rain ? 2 : 1);
     const pos = new Float32Array(pCount * 3);
     for (let i = 0; i < pCount; i++) {
@@ -230,13 +311,30 @@ export default function FogRoad({ clarity, still, scene: sceneId = "night" }: { 
       trees.instanceMatrix.needsUpdate = true;
     }
 
+    let flare = 0;
+    const onFlare = () => {
+      flare = 2.4;
+      if (still) {
+        last = performance.now();
+        raf = requestAnimationFrame(frameFlare);
+      }
+    };
+    function frameFlare(now: number) {
+      frame(now);
+      if (flare > 0) raf = requestAnimationFrame(frameFlare);
+    }
+    window.addEventListener("r42k-flare", onFlare);
+
     function frame(now: number) {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       t += dt;
       c += (target.current - c) * Math.min(1, dt * 1.5);
       fog.density = P.density[0] - c * (P.density[0] - P.density[1]);
-      for (const g of glowMats) g.opacity = Math.min(1, (0.55 + c * 0.4) * P.lamps);
+      const f = flare > 0 ? Math.sin(Math.min(1, flare / 2.4) * Math.PI) : 0; // level-up: lamps flare, fog parts
+      flare = Math.max(0, flare - dt);
+      fog.density = Math.max(0.006, fog.density * (1 - f * 0.6));
+      for (const g of glowMats) g.opacity = Math.min(1, (0.55 + c * 0.4) * P.lamps + f * 0.6);
       for (const p of poolMats) p.opacity = Math.min(1, (0.35 + c * 0.3) * P.lamps);
 
       const speed = still ? 0 : 3.2; // m/s, an easy jog
@@ -253,7 +351,7 @@ export default function FogRoad({ clarity, still, scene: sceneId = "night" }: { 
       const a = pGeo.attributes.position as THREE.BufferAttribute;
       for (let i = 0; i < pCount; i++) {
         let z = a.getZ(i) + step + dt * 0.6;
-        let y = a.getY(i) - dt * (rain ? 14 : P.particles === "dust" ? 0.1 : 0.35);
+        let y = a.getY(i) - dt * (rain ? (drizzle && P.particles !== "rain" ? 8 : 14) : P.particles === "dust" ? 0.1 : 0.35);
         if (z > 2) z -= 60;
         if (y < 0) y += 9;
         a.setZ(i, z);
@@ -288,6 +386,8 @@ export default function FogRoad({ clarity, still, scene: sceneId = "night" }: { 
     document.addEventListener("visibilitychange", onVis);
 
     return () => {
+      window.removeEventListener("r42k-flare", onFlare);
+      extraTex.forEach((t) => t.dispose());
       running = false;
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", onResize);
@@ -303,7 +403,7 @@ export default function FogRoad({ clarity, still, scene: sceneId = "night" }: { 
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [still, sceneId]);
+  }, [still, sceneId, sign?.join("|"), drizzle, finish]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return <div ref={mount} aria-hidden className="fixed inset-0 z-0" />;
 }

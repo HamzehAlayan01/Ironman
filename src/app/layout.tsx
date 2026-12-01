@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { Flashlight } from "@/components/Flashlight";
 import { RegisterSW } from "@/components/RegisterSW";
 import "@fontsource-variable/inter-tight";
 import "@fontsource/courier-prime/400.css";
@@ -26,6 +27,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body className="min-h-dvh font-sans antialiased">
         {children}
         <RegisterSW />
+        <Flashlight />
       </body>
     </html>
   );

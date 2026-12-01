@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <section className={`rounded-2xl border border-white/[0.06] bg-panel/80 p-4 md:p-5 lg:bg-panel/70 lg:backdrop-blur-sm ${className}`}>
+    <section className={`lit rounded-2xl border border-white/[0.06] bg-panel/80 p-4 md:p-5 lg:bg-panel/70 lg:backdrop-blur-sm ${className}`}>
       {children}
     </section>
   );
@@ -22,7 +22,7 @@ export function PageTitle({ title, sub, right }: { title: string; sub?: ReactNod
   return (
     <div className="rise flex items-end justify-between gap-4 pb-1 pt-2 lg:pb-4">
       <div>
-        <h1 className="display text-[3.4rem] text-white md:text-7xl lg:text-8xl">
+        <h1 className="reveal display text-[3.4rem] text-white md:text-7xl lg:text-8xl">
           {title}
           <span className="text-mute">.</span>
         </h1>

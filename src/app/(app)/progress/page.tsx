@@ -1,3 +1,4 @@
+import { CountUp } from "@/components/CountUp";
 import { CheckinForm } from "@/components/forms";
 import { KmChart, StrengthChart, WeightChart, XpChart } from "@/components/charts";
 import { Heatmap } from "@/components/Heatmap";
@@ -37,7 +38,18 @@ export default async function ProgressPage() {
         sub={`${lost != null ? `${lost} kg down` : "no weigh-ins yet"} · ${running.totalKm} km run · ${game.totalPoints.toLocaleString()} xp`}
       />
       <Card>
-        <CardTitle right={delta != null && <Pill color={deltaColor(delta)}>{delta <= 0 ? "Ahead" : "Behind"} {Math.abs(delta)} kg</Pill>}>
+        <CardTitle
+          right={
+            <span className="flex gap-2">
+              {weight.latestAvg != null && weight.latestAvg === weight.bestAvg && weight.latestAvg < weight.start && (
+                <span className="shimmer rounded-full">
+                  <Pill color="#facc15">lowest yet</Pill>
+                </span>
+              )}
+              {delta != null && <Pill color={deltaColor(delta)}>{delta <= 0 ? "Ahead" : "Behind"} {Math.abs(delta)} kg</Pill>}
+            </span>
+          }
+        >
           body
         </CardTitle>
         <div className="mb-3">
@@ -51,8 +63,8 @@ export default async function ProgressPage() {
           </div>
         </div>
         <div className="grid grid-cols-3 gap-2 lg:gap-3">
-          <Stat label="7-day avg" value={weight.latestAvg ?? "—"} sub="kg" color={deltaColor(delta)} />
-          <Stat label="Lost" value={lost != null ? lost : "—"} sub="kg" color="#3ddc84" />
+          <Stat label="7-day avg" value={weight.latestAvg != null ? <CountUp value={weight.latestAvg} decimals={1} /> : "—"} sub="kg" color={deltaColor(delta)} />
+          <Stat label="Lost" value={lost != null ? <CountUp value={lost} decimals={1} /> : "—"} sub="kg" color="#3ddc84" />
           <Stat label="To go" value={toGo != null ? Math.max(0, toGo) : "—"} sub={`target today ${game.weight.targetToday}`} />
         </div>
         <div className="mt-4">
@@ -70,7 +82,7 @@ export default async function ProgressPage() {
       <Card>
         <CardTitle>running</CardTitle>
         <div className="grid grid-cols-3 gap-2">
-          <Stat label="Total" value={running.totalKm} sub="km" color="#5fb4ff" />
+          <Stat label="Total" value={<CountUp value={running.totalKm} decimals={1} />} sub="km" color="#5fb4ff" />
           <Stat label="Longest" value={running.longestRun || "—"} sub="km" color={running.longestRun >= 30 ? "#2dd4bf" : undefined} />
           <Stat
             label="Marathon est."

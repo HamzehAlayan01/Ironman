@@ -37,7 +37,19 @@ export function savePref(key: string, value: string) {
 }
 
 /** Fixed background: 3D fog road (or a static gradient), vignette and film grain. */
-export function Backdrop({ clarity, unlocked = ["night"] }: { clarity: number; unlocked?: string[] }) {
+export function Backdrop({
+  clarity,
+  unlocked = ["night"],
+  sign,
+  drizzle,
+  finish,
+}: {
+  clarity: number;
+  unlocked?: string[];
+  sign?: string[];
+  drizzle?: boolean;
+  finish?: boolean;
+}) {
   const [motion, setMotion] = useState<MotionPref | null>(null);
   const [scene, setScene] = useState<SceneId>("night");
   const [reduced, setReduced] = useState(false);
@@ -67,7 +79,9 @@ export function Backdrop({ clarity, unlocked = ["night"] }: { clarity: number; u
         className="fixed inset-0 z-0"
         style={{ background: "radial-gradient(ellipse at 60% 25%, #10161d 0%, #05070a 55%, #020304 85%), #020304" }}
       />
-      {mode && mode !== "off" && <FogRoad clarity={clarity} still={mode === "still"} scene={activeScene} />}
+      {mode && mode !== "off" && (
+        <FogRoad clarity={clarity} still={mode === "still"} scene={activeScene} sign={sign} drizzle={drizzle} finish={finish} />
+      )}
       <div className="vignette" aria-hidden />
       <div className="grain" aria-hidden />
     </>

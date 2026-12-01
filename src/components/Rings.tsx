@@ -1,3 +1,4 @@
+import type React from "react";
 type Ring = { label: string; value: number; color: string; detail: string };
 
 export function Rings({ rings }: { rings: Ring[] }) {
@@ -13,17 +14,28 @@ export function Rings({ rings }: { rings: Ring[] }) {
           return (
             <g key={r.label}>
               <circle cx={size / 2} cy={size / 2} r={rad} fill="none" stroke={r.color} strokeOpacity={0.18} strokeWidth={stroke} />
-              {v > 0 && <circle
-                cx={size / 2}
-                cy={size / 2}
-                r={rad}
-                fill="none"
-                stroke={r.color}
-                strokeWidth={stroke}
-                strokeLinecap="round"
-                strokeDasharray={`${c * v} ${c}`}
-                style={{ filter: v >= 1 ? `drop-shadow(0 0 6px ${r.color})` : undefined, transition: "stroke-dasharray .6s" }}
-              />}
+              {v > 0 && (
+                <circle
+                  cx={size / 2}
+                  cy={size / 2}
+                  r={rad}
+                  fill="none"
+                  stroke={r.color}
+                  strokeWidth={stroke}
+                  strokeLinecap="round"
+                  strokeDasharray={c}
+                  strokeDashoffset={c * (1 - v)}
+                  className="ring-draw"
+                  style={
+                    {
+                      "--c": c,
+                      "--o": c * (1 - v),
+                      filter: v >= 1 ? `drop-shadow(0 0 6px ${r.color})` : undefined,
+                      transition: "stroke-dashoffset .6s",
+                    } as React.CSSProperties
+                  }
+                />
+              )}
             </g>
           );
         })}

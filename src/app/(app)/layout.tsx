@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Backdrop } from "@/components/Backdrop";
 import { BottomNav, SideNav } from "@/components/BottomNav";
 import { Header, StatusBlock } from "@/components/Header";
+import { Moments } from "@/components/Moments";
 import { QuoteCard } from "@/components/QuoteCard";
 import { addDays } from "@/lib/dates";
 import { HABIT_COUNT } from "@/lib/game";
@@ -18,10 +19,17 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const y = game.results[yesterday];
   const quote = quoteFor(today, { missedYesterday: yesterday >= KEY.start && !y?.green });
   const clarity = (game.results[today]?.score ?? 0) / HABIT_COUNT;
+  const nextStop = game.road.nextIdx >= 0 ? game.road.stations[game.road.nextIdx] : null;
 
   return (
     <>
-      <Backdrop clarity={clarity} unlocked={game.scenes.filter((x) => x.unlocked).map((x) => x.id)} />
+      <Backdrop
+        clarity={clarity}
+        unlocked={game.scenes.filter((x) => x.unlocked).map((x) => x.id)}
+        sign={nextStop ? [nextStop.name.toUpperCase(), nextStop.daysAway === 1 ? "TOMORROW" : `${nextStop.daysAway} DAYS`] : undefined}
+        drizzle={yesterday >= KEY.start && !y?.green}
+        finish={today >= addDays(KEY.race, -6) && today <= KEY.race}
+      />
       <div className="relative z-10 min-h-dvh">
         <aside className="fixed inset-y-0 left-0 z-20 hidden w-72 flex-col gap-6 overflow-y-auto border-r border-white/5 bg-ink/55 p-6 backdrop-blur-md lg:flex">
           <div className="display text-5xl text-white">
@@ -41,11 +49,18 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             </div>
           )}
           <Header game={game} />
-          <main className="mx-auto w-full max-w-xl space-y-4 px-4 pb-28 pt-4 md:max-w-3xl md:px-6 lg:max-w-6xl lg:px-10 lg:pb-14 lg:pt-10">
+          <main className="stagger mx-auto w-full max-w-xl space-y-4 px-4 pb-28 pt-4 md:max-w-3xl md:px-6 lg:max-w-6xl lg:px-10 lg:pb-14 lg:pt-10">
             {children}
           </main>
         </div>
         <BottomNav />
+        <Moments
+          level={game.level.level}
+          levelName={game.level.name}
+          streak={game.streak}
+          card={game.results[today]?.card ? (game.cards.list[game.cards.collected - 1] ?? null) : null}
+          today={today}
+        />
       </div>
     </>
   );

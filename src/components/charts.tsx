@@ -43,7 +43,7 @@ export function WeightChart({
         <Tooltip {...TIP} formatter={(v) => (v == null ? "—" : `${v} kg`)} />
         <Line dataKey="target" name="Target" stroke="#8a94a8" strokeWidth={1.5} strokeDasharray="5 4" dot={false} isAnimationActive={false} />
         <Line dataKey="weight" name="Weigh-in" stroke="none" dot={{ r: 2, fill: "#7c8693" }} activeDot={{ r: 4 }} isAnimationActive={false} />
-        <Line dataKey="avg7" name="7-day avg" stroke={color} strokeWidth={3} dot={false} connectNulls isAnimationActive={false} />
+        <Line dataKey="avg7" name="7-day avg" stroke={color} strokeWidth={3} dot={false} connectNulls animationDuration={1400} animationEasing="ease-out" />
       </ComposedChart>
     </ResponsiveContainer>
   );
@@ -111,7 +111,7 @@ export function XpChart({
             label={{ value: t.label, fill: "#facc15", fontSize: 11, position: "insideTopLeft" }}
           />
         ))}
-        <Area dataKey="points" stroke="#8b9cff" strokeWidth={2.5} fill="url(#xp)" isAnimationActive={false} />
+        <Area dataKey="points" stroke="#8b9cff" strokeWidth={2.5} fill="url(#xp)" animationDuration={1400} animationEasing="ease-out" />
       </AreaChart>
     </ResponsiveContainer>
   );

@@ -82,7 +82,7 @@ export function LiftCard(p: Props) {
               if (r.ok) {
                 setOpen(false);
                 try {
-                  navigator.vibrate?.(12);
+                  (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive && navigator.vibrate?.(12);
                 } catch {}
               }
             });

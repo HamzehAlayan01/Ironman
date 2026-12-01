@@ -25,7 +25,7 @@ export function Heatmap({ cells, today }: { cells: Cell[]; today: ISODate }) {
             </div>
           ))}
         </div>
-        {[...weeks.entries()].map(([w, col]) => (
+        {[...weeks.entries()].map(([w, col], wi) => (
           <div key={w} className="flex flex-1 flex-col gap-[3px]">
             {col.map((c, i) =>
               c ? (
@@ -33,8 +33,9 @@ export function Heatmap({ cells, today }: { cells: Cell[]; today: ISODate }) {
                   key={c.date}
                   href={`/?d=${c.date}`}
                   title={`${fmtDay(c.date)}${c.score != null ? ` · ${c.score}/7` : ""}`}
-                  className="block h-4 rounded-[4px]"
+                  className="cell-in block h-4 rounded-[4px]"
                   style={{
+                    animationDelay: `${(wi + i) * 22}ms`,
                     background: c.future ? "transparent" : scoreColor(c.score, c.green),
                     border: c.future ? "1px solid rgba(255,255,255,0.08)" : undefined,
                     outline: c.date === today ? "2px solid #fff" : c.date === KEY.race || c.date === KEY.half ? "2px solid #facc15" : undefined,
