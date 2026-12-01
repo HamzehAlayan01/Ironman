@@ -1,0 +1,77 @@
+# Road to 42K — context for AI assistants
+
+Personal tracker for Hamzeh's cut + lifting + marathon block. Built with Claude on 1 Dec 2026 from a planning
+conversation; this file carries that context. Read it before changing anything.
+
+## The athlete and the plan (source of truth for `src/lib/plan.ts`)
+
+- 25, 187 cm. Start 1 Dec 2026: 95.5 kg, ~24% body fat. Goal: **85 kg by the marathon on Fri 2 Apr 2027**;
+  ~10% body fat is the summer goal, after the race. Did keto before (140 → 95 kg).
+- Half marathon run solo in Amman (King Hussein Park) on Fri 4 Dec 2026.
+- **Diet:** strict keto Sun 6 Dec → Fri 26 Feb (≤ 30 g net carbs), kept through Ramadan. Carbs come back Sat 27 Feb,
+  carb load Wed 31 Mar – Thu 1 Apr. 16:8 eating window outside Ramadan. Macros per day type in `MACROS`.
+- **Ramadan ≈ 8 Feb – 8 Mar 2027** (moon sighting may shift a day; Eid ≈ 9 Mar). He fasts; 2 meals + a shake.
+  Lifting moves to after iftar on Sat/Mon/Wed/Thu (Sun/Tue clash with his second job). Long runs after iftar, cap 26 km.
+- **Lifting:** 4 days — Legs (+ farmer walks) Sat, Push Sun, Pull Mon, Arms Tue (Jeff Nippard Min-Max based, logged in
+  MacroFactor). Drops to 3 days after Ramadan (Legs light / Push / Pull + Arms). No legs in race week.
+- **Running:** 3 runs/week — Mon short 3–4 km, Wed run home from the office (5 → 10 km, race-pace work from Feb),
+  Fri long run (must). Peak 30–32 km on Fri 12 Mar, taper from 20 Mar. Cutback weeks W5, W9, W12.
+- **Weeks run Sat → Fri.** W0 = 1–4 Dec (half week), W1 starts Sat 5 Dec, W17 ends on race day.
+- Saturday meal prep is a must. Thursday is rest (walk + mobility).
+- Schedule: flexible 9-hour job (start 7–11, leave 4–8, 30–60 min commute); second job Sun + Tue 6:30–9:30 PM; Fri/Sat off.
+- Daily habits: 6.5k steps, ACV, creatine (5 g — he wanted 10 g, 3–5 g is enough), magnesium, electrolytes,
+  protein, calorie target, eating window/fast, sleep 7 h+.
+- Uses Android (PWA install via Chrome). Lives in Amman → all "today" logic uses `Asia/Amman`.
+
+The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.test.ts` checks the weekly km against it
+(W0…W17 = 25.1, 18, 22, 25, 27, 23, 31, 34, 36, 28, 30, 35, 27, 37, 43, 38, 28, 51.2). Change both or neither.
+
+## Game design decisions (keep these unless he asks)
+
+- Points reward **controllable behaviour** (habits, workouts, logging), never the scale — weight swings with keto,
+  Ramadan and carbs coming back. Weight only appears as a reward *milestone*.
+- Green day = 7+/9 habits. "Never miss twice": one non-green day per Sat→Fri week is covered by a freeze; a second in a
+  row breaks the streak and costs the jar.
+- Punishment is **money in a jar** given away (missed long run, no meal prep, double miss) — never extra cardio or
+  skipped meals.
+- Rewards need XP **and** a milestone: running shoes (2.5k, ≤ 90 kg) → race kit (5k, 30 km run) → Hamilton Jazzmaster
+  Open Heart (9k, marathon + 85 kg) → new cello (13k, ≤ 10% body fat). He already owns a Tissot PRX.
+- Everything in `game.ts` is derived from logs at request time (nothing stored), so rule changes re-score history.
+- Colours: score 9 teal, 7–8 green, 5–6 amber, ≤4 red, unlogged grey (`src/lib/colors.ts`). Dark, high-contrast,
+  "dopamine" look — he asked for colour coding explicitly.
+
+## Code map
+
+- `src/lib/plan.ts` — day-by-day plan generator (`planFor`, `KEY` dates, `MACROS`, week helpers).
+- `src/lib/game.ts` — habit score, XP, levels, streaks/freezes, jar, badges, rewards, series for charts, Riegel prediction.
+- `src/lib/data.ts` — Supabase reads + **demo mode** (no env vars → generated data; `DEMO_TODAY=YYYY-MM-DD`).
+- `src/lib/load.ts` — `getApp()` = data + computed game, `cache()`d per request (layout and page share it).
+- `src/app/actions.ts` — all writes (server actions, validated). `saveDay` upserts partial patches.
+- `src/app/(app)/*` — Today, Progress, Rewards, Plan, More. `src/components/QuickLog.tsx` autosaves (700 ms debounce).
+- `src/lib/telegram.ts` + `src/app/api/cron/*` — 9 PM nudge and Saturday 7 AM report (`vercel.json`, UTC schedules).
+- `supabase/schema.sql` — tables + grants + RLS ("own rows" policy on every table). Re-runnable.
+
+## Conventions
+
+- Dates are `"YYYY-MM-DD"` strings; math in UTC via `src/lib/dates.ts`. JS weekday: 0 = Sun … 6 = Sat.
+- Files in `src/lib` that tests import use explicit `.ts` import paths and no enums/namespaces
+  (tests run with `node --experimental-strip-types`).
+- Next.js 15 App Router, React 19, Tailwind 4 (`@theme` tokens in `globals.css`), Recharts 3. Server components by default.
+- Mobile-first, `max-w-md`. Check new UI at phone width.
+
+## Commands
+
+```bash
+npm run dev          # demo mode if .env.local has no Supabase keys
+npm test             # plan + scoring tests
+npm run typecheck
+npm run build
+```
+
+Deploy: push to `main` → Vercel production (functions in `fra1`, next to Supabase Frankfurt). Other branches/PRs get
+preview URLs. Env vars: see `.env.example`.
+
+## Backlog ideas
+
+Strava sync for runs · progress photos with a before/after slider (Supabase Storage) · iftar/suhoor times in Ramadan
+(Aladhan API) · Ironman phase after the summer (bike + swim).
