@@ -65,24 +65,23 @@ export function normSettings(s: Record<string, unknown> | null): Settings {
 export async function loadData(): Promise<AppData> {
   if (!supabaseConfigured()) return demoData();
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) throw new Error("Not signed in");
 
-  const [logs, strength, checkins, settings, claims] = await Promise.all([
+  const [auth, logs, strength, checkins, settings, claims] = await Promise.all([
+    supabase.auth.getClaims(),
     supabase.from("daily_logs").select("*").order("date"),
     supabase.from("strength_logs").select("id,date,lift,kg,reps").order("date"),
     supabase.from("checkins").select("date,waist_cm,body_fat,notes").order("date"),
     supabase.from("settings").select("*").maybeSingle(),
     supabase.from("reward_claims").select("reward_id,claimed_at"),
   ]);
+  const user = auth.data?.claims;
+  if (!user) throw new Error("Not signed in");
   const err = logs.error ?? strength.error ?? checkins.error ?? settings.error ?? claims.error;
   if (err) throw new Error(`Database error: ${err.message}. Did you run supabase/schema.sql?`);
 
   return {
     demo: false,
-    email: user.email ?? null,
+    email: typeof user.email === "string" ? user.email : null,
     today: todayISO(),
     settings: normSettings(settings.data),
     logs: (logs.data ?? []).map(normLog),

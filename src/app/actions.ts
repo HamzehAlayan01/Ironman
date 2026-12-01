@@ -11,11 +11,10 @@ type Result = { ok: true } | { ok: false; error: string };
 async function userClient() {
   if (!supabaseConfigured()) return null;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) throw new Error("Not signed in");
-  return { supabase, user };
+  const { data } = await supabase.auth.getClaims();
+  const id = data?.claims?.sub;
+  if (!id) throw new Error("Not signed in");
+  return { supabase, user: { id } };
 }
 
 const DEMO: Result = { ok: false, error: "Demo mode — connect Supabase to save." };

@@ -9,6 +9,9 @@ export async function middleware(request: NextRequest) {
   const key = supabaseKey();
   if (!url || !key) return NextResponse.next(); // demo mode
 
+  const path = request.nextUrl.pathname;
+  if (path.startsWith("/api/cron")) return NextResponse.next();
+
   let response = NextResponse.next({ request });
   const supabase = createServerClient(url, key, {
     cookies: {
@@ -23,11 +26,9 @@ export async function middleware(request: NextRequest) {
     },
   });
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims;
 
-  const path = request.nextUrl.pathname;
   if (!user && !PUBLIC.some((p) => path.startsWith(p))) {
     const to = request.nextUrl.clone();
     to.pathname = "/login";
