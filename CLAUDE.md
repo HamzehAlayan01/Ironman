@@ -17,7 +17,8 @@ conversation; this file carries that context. Read it before changing anything.
 - **Running:** 3 runs/week — Mon short 3–4 km, Wed run home from the office (5 → 10 km, race-pace work from Feb),
   Fri long run (must). Peak 30–32 km on Fri 12 Mar, taper from 20 Mar. Cutback weeks W5, W9, W12.
 - **Weeks run Sat → Fri.** W0 = 1–4 Dec (half week), W1 starts Sat 5 Dec, W17 ends on race day.
-- Saturday meal prep is a must. Thursday is rest (walk + mobility).
+- Saturday meal prep is a must. Thursday is rest (walk + mobility) — including Thu 10 Dec (he removed the moved legs day).
+- Key lifts tracked on Train: Incline DB press (kg per hand, replaced bench), hack squat/squat, row, OHP, pull-ups, EZ curl.
 - Schedule: flexible 9-hour job (start 7–11, leave 4–8, 30–60 min commute); second job Sun + Tue 6:30–9:30 PM; Fri/Sat off.
 - **Habits (7, his call on 1 Dec):** diet on target (kcal + keto carbs), protein, training as planned (lift and/or run;
   rest day = walk + mobility tick), 6.5k steps, window/fast, supplements (one habit, ticked as creatine 5 g, magnesium,
@@ -74,6 +75,12 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
   empty states. Mood (eyes/posture) follows the day. Lines credited to David Goggins are only his real catchphrases
   ("Stay hard.", "Who's gonna carry the boats?") — never invent quotes for real people.
 
+- **Photos** (`src/lib/photos.ts`, `PhotoUploader`, `PhotoGrid`, `BeforeAfter`): private Supabase Storage bucket `r42k`,
+  files under `<user id>/<kind>/<date>/…`, rows in `photos` (kind `checkin` with pose front/side/back, or `vision` with a
+  board: physique, runner, ironman, diet, mind). Compressed to ≤1600 px in the browser, shown via signed URLs.
+  Check-in photos + then-vs-now slider on Progress; the vision board is its own page (`/vision`) and one vision image a
+  day shows on Today. Only his own uploads — never fetch other people's images.
+
 ## Code map
 
 - `src/lib/plan.ts` — day-by-day plan generator (`planFor`, `KEY` dates, `MACROS`, week helpers).
@@ -108,5 +115,5 @@ preview URLs. Env vars: see `.env.example`.
 
 ## Backlog ideas
 
-Strava sync for runs · progress photos with a before/after slider (Supabase Storage) · iftar/suhoor times in Ramadan
+Strava sync for runs · iftar/suhoor times in Ramadan
 (Aladhan API) · Ironman phase after the summer (bike + swim).

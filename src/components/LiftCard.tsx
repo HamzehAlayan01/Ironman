@@ -49,7 +49,7 @@ export function LiftCard(p: Props) {
       </div>
       <div className="mt-2 flex items-end gap-2">
         <div className="text-4xl font-black tabular-nums tracking-tight">{p.best != null ? <CountUp value={p.best} decimals={1} /> : "—"}</div>
-        <div className="pb-1 font-mono text-xs text-mute">{p.unit === "kg" ? "kg e1rm" : "reps-eq"}</div>
+        <div className="pb-1 font-mono text-xs text-mute">{p.unit === "kg" ? (/DB/.test(p.lift) ? "kg/hand e1rm" : "kg e1rm") : "reps-eq"}</div>
       </div>
       <div className="font-mono text-[11px] text-mute">
         {p.bestSet ? `best ${p.bestSet.kg ? `${p.bestSet.kg} × ` : ""}${p.bestSet.reps} · ${fmtShort(p.bestSet.date).toLowerCase()}` : "no sets yet"}

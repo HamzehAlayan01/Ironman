@@ -1,4 +1,5 @@
 import { BackgroundPicker, SettingsForm, SignOutButton } from "@/components/forms";
+import Link from "next/link";
 import { Card, CardTitle, PageTitle } from "@/components/ui";
 import { getApp } from "@/lib/load";
 
@@ -24,6 +25,11 @@ export default async function MorePage() {
         </div>
 
         <div className="space-y-4">
+          <Link href="/vision" className="lit block rounded-2xl border border-white/[0.06] bg-panel/80 p-5 lg:hidden">
+            <div className="label">vision board</div>
+            <div className="display mt-2 text-4xl">vision<span className="text-mute">.</span></div>
+          </Link>
+
           <Card>
             <CardTitle>background</CardTitle>
             <BackgroundPicker scenes={game.scenes} />

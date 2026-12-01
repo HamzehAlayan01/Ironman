@@ -182,3 +182,45 @@ export async function signOut() {
   }
   redirect("/login");
 }
+
+const PHOTO_KINDS = ["checkin", "vision"] as const;
+
+/** Called after the browser uploaded the file to Storage: records it. */
+export async function addPhoto(p: {
+  kind: string;
+  date: string;
+  path: string;
+  pose?: string | null;
+  board?: string | null;
+  caption?: string | null;
+}): Promise<Result> {
+  if (!(PHOTO_KINDS as readonly string[]).includes(p.kind) || !isISODate(p.date)) return { ok: false, error: "Bad photo" };
+  const c = await userClient();
+  if (!c) return DEMO;
+  if (!p.path.startsWith(`${c.user.id}/`) || p.path.includes("..")) return { ok: false, error: "Bad path" };
+  const clean = (v: string | null | undefined, n: number) => (v ? String(v).trim().slice(0, n) || null : null);
+  const { error } = await c.supabase.from("photos").insert({
+    user_id: c.user.id,
+    kind: p.kind,
+    date: p.date,
+    path: p.path,
+    pose: clean(p.pose, 20),
+    board: clean(p.board, 30),
+    caption: clean(p.caption, 140),
+  });
+  if (error) return { ok: false, error: error.message };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function deletePhoto(id: string): Promise<Result> {
+  const c = await userClient();
+  if (!c) return DEMO;
+  const { data, error } = await c.supabase.from("photos").select("path").eq("id", id).maybeSingle();
+  if (error || !data) return { ok: false, error: error?.message ?? "Not found" };
+  await c.supabase.storage.from("r42k").remove([data.path]);
+  const del = await c.supabase.from("photos").delete().eq("id", id);
+  if (del.error) return { ok: false, error: del.error.message };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}

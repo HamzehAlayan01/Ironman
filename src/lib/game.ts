@@ -473,7 +473,7 @@ export function computeGame(input: GameInput) {
     }
     const last = list.length ? list[list.length - 1] : null;
     const pull = lift === "Pull-ups";
-    const inc = /squat/i.test(lift) ? 5 : 2.5;
+    const inc = /squat/i.test(lift) ? 5 : /DB/.test(lift) ? 2 : 2.5; // DB press: next dumbbell, per hand
     let next = "Set a baseline: one honest top set";
     if (last) {
       if (last.reps >= 10) next = pull ? `+2.5 kg × 6` : `${last.kg + inc} kg × 6`;

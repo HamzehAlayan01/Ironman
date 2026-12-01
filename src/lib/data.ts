@@ -158,7 +158,7 @@ export function demoData(): AppData {
   let i = 0;
   for (const d of end >= KEY.week1 ? dateRange(KEY.week1, end).filter((x) => planFor(x).dayName === "Sun") : []) {
     LIFTS.forEach((lift, k) => {
-      const base = [90, 140, 70, 50, 0, 32][k];
+      const base = [30, 140, 70, 50, 0, 32][k];
       strength.push({
         id: String(i++),
         date: d,

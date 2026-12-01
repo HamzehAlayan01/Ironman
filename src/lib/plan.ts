@@ -141,7 +141,7 @@ const SPECIAL_LIFT: Record<ISODate, string> = {
   "2026-12-02": "—",
   "2026-12-03": "Rest day — walk + mobility",
   "2026-12-05": "Rest — recover from half · meal prep",
-  "2026-12-10": "Legs — light (moved from Sat)",
+  "2026-12-10": "Rest day — walk + mobility",
   "2027-02-10": "Arms (after iftar)",
   "2027-02-11": "Rest day — walk + mobility",
   "2027-03-08": "Push (after iftar)",

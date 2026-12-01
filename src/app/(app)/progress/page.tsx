@@ -1,5 +1,9 @@
 import { CountUp } from "@/components/CountUp";
+import { BeforeAfter } from "@/components/BeforeAfter";
 import { CheckinForm } from "@/components/forms";
+import { PhotoGrid } from "@/components/PhotoGrid";
+import { PhotoUploader } from "@/components/PhotoUploader";
+import { getPhotos, POSES } from "@/lib/photos";
 import { KmChart, StrengthChart, WeightChart, XpChart } from "@/components/charts";
 import { Heatmap } from "@/components/Heatmap";
 import { Card, CardTitle, PageTitle, Pill, Stat } from "@/components/ui";
@@ -10,7 +14,14 @@ import { getApp } from "@/lib/load";
 import { weekOf } from "@/lib/plan";
 
 export default async function ProgressPage() {
-  const { data, game } = await getApp();
+  const [{ data, game }, photos] = await Promise.all([getApp(), getPhotos()]);
+  const shots = photos.filter((p) => p.kind === "checkin");
+  const pairs = POSES.map((pose) => {
+    const list = shots.filter((p) => p.pose === pose);
+    return list.length >= 2 && list[0].date !== list[list.length - 1].date
+      ? { pose, before: list[0], after: list[list.length - 1] }
+      : null;
+  }).filter((x): x is NonNullable<typeof x> => !!x);
   const { weight, running } = game;
   const today = data.today;
   const delta = weight.latestAvg != null ? Math.round((weight.latestAvg - game.weight.targetToday) * 10) / 10 : null;
@@ -186,7 +197,27 @@ export default async function ProgressPage() {
       <section id="checkin" className="scroll-mt-24">
         <Card>
           <CardTitle>check-ins</CardTitle>
-          <CheckinForm today={data.today} checkins={data.checkins} />
+          <div className="grid gap-6 lg:grid-cols-2">
+            <div>
+              <CheckinForm today={data.today} checkins={data.checkins} />
+            </div>
+            <div className="space-y-3">
+              <div className="label">photos · front, side, back · same light, same spot</div>
+              <PhotoUploader kind="checkin" tags={POSES.map((p) => ({ id: p, label: p }))} date={data.today} demo={data.demo} />
+            </div>
+          </div>
+          {pairs.length > 0 && (
+            <div className="mt-6 border-t border-white/[0.06] pt-5">
+              <div className="label mb-3">then vs now · drag</div>
+              <BeforeAfter pairs={pairs} />
+            </div>
+          )}
+          {shots.length > 0 && (
+            <div className="mt-6 border-t border-white/[0.06] pt-5">
+              <div className="label mb-3">all check-in photos</div>
+              <PhotoGrid photos={[...shots].reverse()} columns="columns-3 sm:columns-4 lg:columns-6" label={(p) => `${p.date.slice(5)} · ${p.pose ?? ""}`} />
+            </div>
+          )}
         </Card>
       </section>
     </>

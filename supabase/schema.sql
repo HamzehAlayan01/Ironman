@@ -72,12 +72,26 @@ create table if not exists public.reward_claims (
   primary key (user_id, reward_id)
 );
 
+-- photos: check-in progress pictures and the vision board (files live in the private "r42k" bucket)
+create table if not exists public.photos (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  kind       text not null check (kind in ('checkin', 'vision')),
+  date       date not null default current_date,
+  pose       text,
+  board      text,
+  caption    text,
+  path       text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists photos_user_kind on public.photos (user_id, kind, date);
+
 -- Let the API reach these tables (needed when "Grant API access to new tables" is off).
 grant select, insert, update, delete on
-  public.daily_logs, public.strength_logs, public.checkins, public.settings, public.reward_claims
+  public.daily_logs, public.strength_logs, public.checkins, public.settings, public.reward_claims, public.photos
   to authenticated;
 grant all on
-  public.daily_logs, public.strength_logs, public.checkins, public.settings, public.reward_claims
+  public.daily_logs, public.strength_logs, public.checkins, public.settings, public.reward_claims, public.photos
   to service_role;
 
 alter table public.daily_logs    enable row level security;
@@ -85,14 +99,30 @@ alter table public.strength_logs enable row level security;
 alter table public.checkins      enable row level security;
 alter table public.settings      enable row level security;
 alter table public.reward_claims enable row level security;
+alter table public.photos        enable row level security;
 
 do $$
 declare t text;
 begin
-  foreach t in array array['daily_logs', 'strength_logs', 'checkins', 'settings', 'reward_claims'] loop
+  foreach t in array array['daily_logs', 'strength_logs', 'checkins', 'settings', 'reward_claims', 'photos'] loop
     execute format('drop policy if exists "own rows" on public.%I', t);
     execute format(
       'create policy "own rows" on public.%I for all to authenticated
          using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id)', t);
   end loop;
 end $$;
+
+-- private storage bucket: each user can only touch files under their own folder (<user id>/...)
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('r42k', 'r42k', false, 10485760, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do nothing;
+
+drop policy if exists "r42k own read" on storage.objects;
+drop policy if exists "r42k own write" on storage.objects;
+drop policy if exists "r42k own delete" on storage.objects;
+create policy "r42k own read" on storage.objects for select to authenticated
+  using (bucket_id = 'r42k' and (storage.foldername(name))[1] = (select auth.uid())::text);
+create policy "r42k own write" on storage.objects for insert to authenticated
+  with check (bucket_id = 'r42k' and (storage.foldername(name))[1] = (select auth.uid())::text);
+create policy "r42k own delete" on storage.objects for delete to authenticated
+  using (bucket_id = 'r42k' and (storage.foldername(name))[1] = (select auth.uid())::text);

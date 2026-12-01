@@ -115,7 +115,7 @@ export const DEFAULT_SETTINGS: Settings = {
 export type RewardClaim = { reward_id: string; claimed_at: string };
 
 export const LIFTS = [
-  "Bench press",
+  "Incline DB press",
   "Hack squat / squat",
   "Row",
   "Overhead press",
