@@ -36,7 +36,7 @@ export function Heatmap({ cells, today }: { cells: Cell[]; today: ISODate }) {
                   className="block h-4 rounded-[4px]"
                   style={{
                     background: c.future ? "transparent" : scoreColor(c.score),
-                    border: c.future ? "1px solid #232c3d" : undefined,
+                    border: c.future ? "1px solid rgba(255,255,255,0.08)" : undefined,
                     outline: c.date === today ? "2px solid #fff" : c.date === KEY.race || c.date === KEY.half ? "2px solid #facc15" : undefined,
                     outlineOffset: 1,
                     boxShadow: c.score === 9 ? "0 0 8px #2dd4bf" : undefined,

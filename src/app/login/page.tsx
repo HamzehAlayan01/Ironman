@@ -2,50 +2,53 @@
 
 import { useActionState, useState } from "react";
 import { signIn } from "@/app/actions";
+import { Backdrop } from "@/components/Backdrop";
+
+const field =
+  "w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3.5 outline-none backdrop-blur placeholder:text-mute focus:border-white/50";
 
 export default function LoginPage() {
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [state, action, pending] = useActionState(signIn, {});
   return (
-    <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-6">
-      <div className="mb-8 text-center">
-        <div className="mx-auto mb-3 grid h-20 w-20 place-items-center rounded-3xl bg-gem/15 text-3xl font-black text-gem glow-gem">
-          42K
+    <>
+      <Backdrop clarity={0.15} />
+      <main className="relative z-10 mx-auto grid min-h-dvh max-w-6xl items-center gap-10 px-6 py-12 lg:grid-cols-[1.3fr_1fr]">
+        <div className="rise">
+          <div className="font-mono text-xs uppercase tracking-[0.3em] text-fog">road to 42k · 2 apr 2027</div>
+          <h1 className="display mt-4 text-white">
+            <span className="block text-xl font-bold tracking-tight md:text-2xl">time for the</span>
+            <span className="block text-[4.5rem] md:text-[7rem] lg:text-[8.5rem]">comeback.</span>
+          </h1>
+          <p className="mt-4 max-w-md font-mono text-sm text-fog">Cut. Lift. Run. Log it every day. Until it&apos;s done, tell none.</p>
         </div>
-        <h1 className="text-2xl font-black">Road to 42K</h1>
-        <p className="text-sm text-mute">Cut. Lift. Run. Earn the Jazzmaster.</p>
-      </div>
-      <form action={action} className="space-y-3">
-        <input type="hidden" name="mode" value={mode} />
-        <input
-          name="email"
-          type="email"
-          required
-          autoComplete="email"
-          placeholder="Email"
-          className="w-full rounded-xl bg-panel2 px-4 py-3 outline-none focus:ring-2 focus:ring-gem"
-        />
-        <input
-          name="password"
-          type="password"
-          required
-          minLength={8}
-          autoComplete={mode === "signup" ? "new-password" : "current-password"}
-          placeholder="Password"
-          className="w-full rounded-xl bg-panel2 px-4 py-3 outline-none focus:ring-2 focus:ring-gem"
-        />
-        {state?.error && <p className="text-sm text-bad">{state.error}</p>}
-        {state?.message && <p className="text-sm text-go">{state.message}</p>}
-        <button disabled={pending} className="w-full rounded-xl bg-gem py-3 font-bold text-ink disabled:opacity-50">
-          {mode === "signin" ? "Sign in" : "Create account"}
-        </button>
-      </form>
-      <button
-        onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
-        className="mt-4 text-center text-sm text-mute"
-      >
-        {mode === "signin" ? "First time? Create your account" : "Have an account? Sign in"}
-      </button>
-    </main>
+        <div className="w-full max-w-sm justify-self-center lg:justify-self-end">
+          <form action={action} className="space-y-3">
+            <input type="hidden" name="mode" value={mode} />
+            <input name="email" type="email" required autoComplete="email" placeholder="Email" className={field} />
+            <input
+              name="password"
+              type="password"
+              required
+              minLength={8}
+              autoComplete={mode === "signup" ? "new-password" : "current-password"}
+              placeholder="Password"
+              className={field}
+            />
+            {state?.error && <p className="text-sm text-bad">{state.error}</p>}
+            {state?.message && <p className="text-sm text-go">{state.message}</p>}
+            <button disabled={pending} className="w-full rounded-xl bg-white py-3.5 font-bold text-ink transition hover:bg-gem disabled:opacity-50">
+              {mode === "signin" ? "Sign in" : "Create account"}
+            </button>
+          </form>
+          <button
+            onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
+            className="mt-4 w-full text-center font-mono text-xs text-mute hover:text-white"
+          >
+            {mode === "signin" ? "first time? create your account" : "have an account? sign in"}
+          </button>
+        </div>
+      </main>
+    </>
   );
 }

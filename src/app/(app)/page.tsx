@@ -2,12 +2,14 @@ import Link from "next/link";
 import { PhaseTimeline } from "@/components/PhaseTimeline";
 import { QuickLog } from "@/components/QuickLog";
 import { Rings } from "@/components/Rings";
-import { Card, CardTitle, Pill } from "@/components/ui";
+import { QuoteCard } from "@/components/QuoteCard";
+import { Card, CardTitle, PageTitle, Pill } from "@/components/ui";
 import { PHASE_COLOR } from "@/lib/colors";
 import { addDays, fmtDay, isISODate } from "@/lib/dates";
-import { STEP_GOAL } from "@/lib/game";
+import { GREEN_SCORE, STEP_GOAL } from "@/lib/game";
 import { getApp } from "@/lib/load";
 import { KEY, planFor } from "@/lib/plan";
+import { quoteFor } from "@/lib/quotes";
 import { emptyLog } from "@/lib/types";
 
 export default async function TodayPage({ searchParams }: { searchParams: Promise<{ d?: string }> }) {
@@ -44,85 +46,107 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     trainLabel = "Rest day — recover (sleep 7h)";
   }
 
+  const quote = quoteFor(date, {
+    missedYesterday: date > KEY.start && (game.results[addDays(date, -1)]?.score ?? 0) < GREEN_SCORE,
+  });
+
   return (
     <>
+      <PageTitle
+        title={isToday ? "today" : future ? "later" : "then"}
+        sub={
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span>{fmtDay(date).toLowerCase()}</span>
+            <span>w{plan.week}</span>
+            <span style={{ color: PHASE_COLOR[plan.phase] }}>{plan.phase.toLowerCase()}</span>
+            {!isToday && (
+              <Link href="/" className="text-white underline decoration-white/30 underline-offset-4">
+                back to today
+              </Link>
+            )}
+          </span>
+        }
+        right={
+          <div className="flex gap-2 pb-1">
+            <Link href={`/?d=${addDays(date, -1)}`} aria-label="Previous day" className="grid h-11 w-11 place-items-center rounded-full border border-white/10 bg-white/[0.04] text-xl hover:bg-white/10">
+              ‹
+            </Link>
+            <Link href={`/?d=${addDays(date, 1)}`} aria-label="Next day" className="grid h-11 w-11 place-items-center rounded-full border border-white/10 bg-white/[0.04] text-xl hover:bg-white/10">
+              ›
+            </Link>
+          </div>
+        }
+      />
+
       <PhaseTimeline today={today} />
 
-      {/* date switcher */}
-      <div className="flex items-center justify-between">
-        <Link href={`/?d=${addDays(date, -1)}`} className="rounded-xl bg-panel2 px-3 py-2 text-lg">
-          ‹
-        </Link>
-        <div className="text-center">
-          <div className="text-lg font-bold">{isToday ? "Today" : fmtDay(date)}</div>
-          <div className="text-xs text-mute">
-            {isToday ? fmtDay(date) : <Link href="/" className="text-gem">Back to today</Link>} · W{plan.week}
-          </div>
-        </div>
-        <Link href={`/?d=${addDays(date, 1)}`} className="rounded-xl bg-panel2 px-3 py-2 text-lg">
-          ›
-        </Link>
+      <div className="lg:hidden">
+        <QuoteCard quote={quote} compact />
       </div>
 
-      {/* plan */}
-      <Card className={plan.isRace ? "border-yellow-400/60 bg-yellow-400/5" : ""}>
-        <CardTitle right={<Pill color={PHASE_COLOR[plan.phase] ?? "#8a94a8"}>{plan.phase}</Pill>}>The plan</CardTitle>
-        <div className="space-y-2.5">
-          <PlanRow icon="🏋️" title={plan.lift === "—" ? "No lift today" : plan.lift} dim={!plan.liftPlanned} />
-          <PlanRow
-            icon="🏃"
-            title={plan.km ? plan.run : "No run"}
-            right={plan.km ? `${plan.km} km` : undefined}
-            dim={!plan.km}
-            boss={plan.isLongRun || plan.isRace}
-          />
-          <PlanRow
-            icon="🍽️"
-            title={plan.dayType}
-            sub={`${plan.macros.kcal.toLocaleString()} kcal · P ${plan.macros.protein} g · C ${plan.keto ? "≤30" : plan.macros.carbs} g · F ${plan.macros.fat} g`}
-          />
-          {plan.ramadan && (
-            <div className="rounded-xl bg-xp/10 px-3 py-2 text-xs text-xp">
-              🌙 Ramadan: two meals (iftar + suhoor) + a shake. Lift ~1–1.5 h after iftar. Salt + water between iftar and suhoor.
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-start">
+        <div className="space-y-4">
+          {/* plan */}
+          <Card className={plan.isRace ? "!border-yellow-300/40" : ""}>
+            <CardTitle right={<Pill color={PHASE_COLOR[plan.phase] ?? "#7c8693"}>{plan.phase}</Pill>}>the plan</CardTitle>
+            <div className="space-y-3">
+              <PlanRow icon="🏋️" title={plan.lift === "—" ? "No lift today" : plan.lift} dim={!plan.liftPlanned} />
+              <PlanRow
+                icon="🏃"
+                title={plan.km ? plan.run : "No run"}
+                right={plan.km ? `${plan.km} km` : undefined}
+                dim={!plan.km}
+                boss={plan.isLongRun || plan.isRace}
+              />
+              <PlanRow
+                icon="🍽️"
+                title={plan.dayType}
+                sub={`${plan.macros.kcal.toLocaleString()} kcal · P ${plan.macros.protein} g · C ${plan.keto ? "≤30" : plan.macros.carbs} g · F ${plan.macros.fat} g`}
+              />
+              {plan.ramadan && (
+                <div className="rounded-xl border border-xp/20 bg-xp/[0.06] px-3 py-2 text-xs text-xp">
+                  🌙 Ramadan: two meals (iftar + suhoor) + a shake. Lift ~1–1.5 h after iftar. Salt + water between iftar and suhoor.
+                </div>
+              )}
             </div>
+          </Card>
+
+          {/* rings */}
+          <Card>
+            <Rings
+              rings={[
+                { label: "Move", value: move, color: "#ef4565", detail: `${(log.steps ?? 0).toLocaleString()} / ${STEP_GOAL.toLocaleString()} steps` },
+                { label: "Fuel", value: fuel, color: "#3ddc84", detail: "Protein, calories, window" },
+                { label: "Train", value: train, color: "#5fb4ff", detail: trainLabel },
+              ]}
+            />
+          </Card>
+
+          {/* xp breakdown */}
+          {result && result.breakdown.length > 0 && (
+            <Card>
+              <CardTitle right={<span className="text-xl font-black text-xp">+{result.points} xp</span>}>earned</CardTitle>
+              <ul className="space-y-1.5 text-sm">
+                {result.breakdown.map((b) => (
+                  <li key={b.label} className="flex justify-between">
+                    <span className="text-white/85">{b.label}</span>
+                    <span className="font-mono font-bold tabular-nums text-xp">+{b.pts}</span>
+                  </li>
+                ))}
+                {result.streakBonus > 0 && (
+                  <li className="flex justify-between">
+                    <span className="text-white/85">🔥 Streak bonus</span>
+                    <span className="font-mono font-bold tabular-nums text-fire">+{result.streakBonus}</span>
+                  </li>
+                )}
+                {result.freeze && <li className="font-mono text-xs text-mute">🧊 streak freeze used on this day</li>}
+              </ul>
+            </Card>
           )}
         </div>
-      </Card>
 
-      {/* rings */}
-      <Card>
-        <Rings
-          rings={[
-            { label: "Move", value: move, color: "#f43f5e", detail: `${(log.steps ?? 0).toLocaleString()} / ${STEP_GOAL.toLocaleString()} steps` },
-            { label: "Fuel", value: fuel, color: "#22c55e", detail: "Protein, calories, window" },
-            { label: "Train", value: train, color: "#38bdf8", detail: trainLabel },
-          ]}
-        />
-      </Card>
-
-      <QuickLog key={date} initial={log} plan={plan} readOnly={future} />
-
-      {/* xp breakdown */}
-      {result && result.breakdown.length > 0 && (
-        <Card>
-          <CardTitle right={<span className="text-lg font-black text-xp">+{result.points} XP</span>}>XP this day</CardTitle>
-          <ul className="space-y-1 text-sm">
-            {result.breakdown.map((b) => (
-              <li key={b.label} className="flex justify-between">
-                <span>{b.label}</span>
-                <span className="font-semibold tabular-nums text-xp">+{b.pts}</span>
-              </li>
-            ))}
-            {result.streakBonus > 0 && (
-              <li className="flex justify-between">
-                <span>🔥 Streak bonus</span>
-                <span className="font-semibold tabular-nums text-fire">+{result.streakBonus}</span>
-              </li>
-            )}
-            {result.freeze && <li className="text-xs text-mute">🧊 Streak freeze used on this day</li>}
-          </ul>
-        </Card>
-      )}
+        <QuickLog key={date} initial={log} plan={plan} readOnly={future} />
+      </div>
     </>
   );
 }
@@ -152,7 +176,7 @@ function PlanRow({
         </div>
         {sub && <div className="text-xs text-mute">{sub}</div>}
       </div>
-      {right && <span className="shrink-0 rounded-lg bg-panel2 px-2 py-0.5 text-sm font-bold">{right}</span>}
+      {right && <span className="shrink-0 rounded-lg border border-white/10 px-2 py-0.5 font-mono text-sm font-bold">{right}</span>}
     </div>
   );
 }

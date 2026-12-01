@@ -5,10 +5,12 @@ import { addStrength, claimReward, deleteStrength, saveCheckin, saveSettings, si
 import { fmtDuration, fmtShort, parseDuration, type ISODate } from "@/lib/dates";
 import { e1rm } from "@/lib/game";
 import { LIFTS, type CheckIn, type Settings, type StrengthLog } from "@/lib/types";
+import { MOTION_KEY, readMotion, type MotionPref } from "./Backdrop";
+import { useEffect } from "react";
 
 const input =
-  "w-full rounded-xl bg-panel2 px-3 py-2.5 text-base font-semibold outline-none placeholder:text-mute/50 focus:ring-2 focus:ring-gem";
-const btn = "rounded-xl bg-gem px-4 py-2.5 text-sm font-bold text-ink active:scale-95 disabled:opacity-50";
+  "w-full rounded-xl border border-white/[0.08] bg-black/30 px-3 py-2.5 text-base font-semibold outline-none placeholder:text-mute/50 focus:border-white/40";
+const btn = "rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-ink transition hover:bg-gem active:scale-95 disabled:opacity-50";
 
 function useAction() {
   const [pending, start] = useTransition();
@@ -195,7 +197,39 @@ export function SettingsForm({ settings }: { settings: Settings }) {
 export function SignOutButton() {
   return (
     <form action={signOut}>
-      <button className="w-full rounded-xl border border-line py-2.5 text-sm text-mute">Sign out</button>
+      <button className="w-full rounded-xl border border-white/10 py-2.5 font-mono text-xs uppercase tracking-widest text-mute hover:text-white">sign out</button>
     </form>
+  );
+}
+
+export function MotionToggle() {
+  const [pref, setPref] = useState<MotionPref>("on");
+  useEffect(() => setPref(readMotion()), []);
+  const set = (p: MotionPref) => {
+    setPref(p);
+    try {
+      localStorage.setItem(MOTION_KEY, p);
+    } catch {}
+    window.dispatchEvent(new Event(MOTION_KEY));
+  };
+  const opts: { id: MotionPref; label: string; note: string }[] = [
+    { id: "on", label: "Moving", note: "the road drifts past" },
+    { id: "still", label: "Still", note: "one frame, no animation" },
+    { id: "off", label: "Off", note: "plain fog gradient" },
+  ];
+  return (
+    <div className="grid grid-cols-3 gap-2">
+      {opts.map((o) => (
+        <button
+          key={o.id}
+          type="button"
+          onClick={() => set(o.id)}
+          className={`rounded-xl border p-3 text-left transition ${pref === o.id ? "border-white/50 bg-white/10" : "border-white/[0.06] bg-black/20 hover:border-white/20"}`}
+        >
+          <div className="text-sm font-bold">{o.label}</div>
+          <div className="text-[11px] leading-tight text-mute">{o.note}</div>
+        </button>
+      ))}
+    </div>
   );
 }

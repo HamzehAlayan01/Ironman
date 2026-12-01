@@ -18,9 +18,9 @@ import {
   YAxis,
 } from "recharts";
 
-const AXIS = { stroke: "#5b6579", fontSize: 11, tickLine: false, axisLine: false } as const;
+const AXIS = { stroke: "#6b7480", fontSize: 11, tickLine: false, axisLine: false } as const;
 const TIP = {
-  contentStyle: { background: "#121826", border: "1px solid #232c3d", borderRadius: 12, fontSize: 12 },
+  contentStyle: { background: "#0c1016", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 12, fontSize: 12 },
   labelStyle: { color: "#e6eaf2", fontWeight: 700 },
 };
 
@@ -37,12 +37,12 @@ export function WeightChart({
   return (
     <ResponsiveContainer width="100%" height={240}>
       <ComposedChart data={data} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
-        <CartesianGrid stroke="#1c2433" vertical={false} />
+        <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
         <XAxis dataKey="label" {...AXIS} interval="preserveStartEnd" minTickGap={40} />
         <YAxis domain={[lo, hi]} {...AXIS} allowDecimals={false} />
         <Tooltip {...TIP} formatter={(v) => (v == null ? "—" : `${v} kg`)} />
         <Line dataKey="target" name="Target" stroke="#8a94a8" strokeWidth={1.5} strokeDasharray="5 4" dot={false} isAnimationActive={false} />
-        <Line dataKey="weight" name="Weigh-in" stroke="none" dot={{ r: 2, fill: "#5b6579" }} activeDot={{ r: 4 }} isAnimationActive={false} />
+        <Line dataKey="weight" name="Weigh-in" stroke="none" dot={{ r: 2, fill: "#7c8693" }} activeDot={{ r: 4 }} isAnimationActive={false} />
         <Line dataKey="avg7" name="7-day avg" stroke={color} strokeWidth={3} dot={false} connectNulls isAnimationActive={false} />
       </ComposedChart>
     </ResponsiveContainer>
@@ -55,21 +55,21 @@ export function KmChart({
   data: { label: string; plannedKm: number; actualKm: number; past: boolean; current: boolean }[];
 }) {
   const colorFor = (d: (typeof data)[number]) => {
-    if (!d.past && !d.current) return "#334155";
+    if (!d.past && !d.current) return "rgba(255,255,255,0.05)";
     const r = d.plannedKm ? d.actualKm / d.plannedKm : 1;
-    if (d.current) return "#38bdf8";
-    if (r >= 0.9) return "#22c55e";
-    if (r >= 0.6) return "#f59e0b";
-    return "#f43f5e";
+    if (d.current) return "#5fb4ff";
+    if (r >= 0.9) return "#3ddc84";
+    if (r >= 0.6) return "#f0a43a";
+    return "#ef4565";
   };
   return (
     <ResponsiveContainer width="100%" height={210}>
       <BarChart data={data} margin={{ top: 8, right: 4, left: -22, bottom: 0 }} barGap={1}>
-        <CartesianGrid stroke="#1c2433" vertical={false} />
+        <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
         <XAxis dataKey="label" {...AXIS} interval={1} />
         <YAxis {...AXIS} />
         <Tooltip {...TIP} cursor={{ fill: "#ffffff08" }} formatter={(v) => `${v} km`} />
-        <Bar dataKey="plannedKm" name="Planned" fill="#2a3446" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+        <Bar dataKey="plannedKm" name="Planned" fill="rgba(255,255,255,0.10)" radius={[4, 4, 0, 0]} isAnimationActive={false} />
         <Bar dataKey="actualKm" name="Actual" radius={[4, 4, 0, 0]} isAnimationActive={false}>
           {data.map((d) => (
             <Cell key={d.label} fill={colorFor(d)} />
@@ -94,11 +94,11 @@ export function XpChart({
       <AreaChart data={data} margin={{ top: 8, right: 8, left: -10, bottom: 0 }}>
         <defs>
           <linearGradient id="xp" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#a78bfa" stopOpacity={0.6} />
-            <stop offset="100%" stopColor="#a78bfa" stopOpacity={0} />
+            <stop offset="0%" stopColor="#8b9cff" stopOpacity={0.6} />
+            <stop offset="100%" stopColor="#8b9cff" stopOpacity={0} />
           </linearGradient>
         </defs>
-        <CartesianGrid stroke="#1c2433" vertical={false} />
+        <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
         <XAxis dataKey="label" {...AXIS} minTickGap={40} />
         <YAxis {...AXIS} />
         <Tooltip {...TIP} formatter={(v) => `${Number(v).toLocaleString()} XP`} />
@@ -111,19 +111,19 @@ export function XpChart({
             label={{ value: t.label, fill: "#facc15", fontSize: 11, position: "insideTopLeft" }}
           />
         ))}
-        <Area dataKey="points" stroke="#a78bfa" strokeWidth={2.5} fill="url(#xp)" isAnimationActive={false} />
+        <Area dataKey="points" stroke="#8b9cff" strokeWidth={2.5} fill="url(#xp)" isAnimationActive={false} />
       </AreaChart>
     </ResponsiveContainer>
   );
 }
 
-const LIFT_COLORS = ["#f43f5e", "#22c55e", "#38bdf8", "#f59e0b", "#a78bfa", "#2dd4bf"];
+const LIFT_COLORS = ["#ef4565", "#3ddc84", "#5fb4ff", "#f0a43a", "#8b9cff", "#2dd4bf"];
 
 export function StrengthChart({ rows, lifts }: { rows: Record<string, string | number>[]; lifts: string[] }) {
   return (
     <ResponsiveContainer width="100%" height={230}>
       <LineChart data={rows} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
-        <CartesianGrid stroke="#1c2433" vertical={false} />
+        <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
         <XAxis dataKey="label" {...AXIS} minTickGap={30} />
         <YAxis {...AXIS} />
         <Tooltip {...TIP} />

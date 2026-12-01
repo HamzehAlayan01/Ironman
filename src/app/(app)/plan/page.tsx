@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Pill } from "@/components/ui";
+import { PageTitle, Pill } from "@/components/ui";
 import { PHASE_COLOR, scoreColor } from "@/lib/colors";
 import { dateRange, fmtShort } from "@/lib/dates";
 import { getApp } from "@/lib/load";
@@ -12,21 +12,23 @@ export default async function PlanPage() {
 
   return (
     <>
+      <PageTitle title="the plan" sub="17 weeks · 3 runs a week · weeks run sat → fri" />
       <div className="grid grid-cols-3 gap-2 text-center text-xs">
-        <div className="rounded-xl bg-panel p-2">
+        <div className="rounded-xl border border-white/[0.06] bg-panel/80 p-2">
           <div className="text-mute">Mon</div>
           <div className="font-bold">Short run</div>
         </div>
-        <div className="rounded-xl bg-panel p-2">
+        <div className="rounded-xl border border-white/[0.06] bg-panel/80 p-2">
           <div className="text-mute">Wed</div>
           <div className="font-bold">Run home</div>
         </div>
-        <div className="rounded-xl bg-panel p-2">
+        <div className="rounded-xl border border-white/[0.06] bg-panel/80 p-2">
           <div className="text-mute">Fri</div>
           <div className="font-bold">🐉 Long run</div>
         </div>
       </div>
 
+      <div className="grid gap-3 lg:grid-cols-2 lg:items-start">
       {weeks.map((w) => {
         const days = dateRange(w.start, w.end).map(planFor);
         const phase = weekPhase(w.week);
@@ -36,7 +38,7 @@ export default async function PlanPage() {
           <details
             key={w.week}
             open={w.week === cur}
-            className={`group rounded-2xl border bg-panel ${w.week === cur ? "border-gem" : "border-line"} ${past ? "opacity-70" : ""}`}
+            className={`group rounded-2xl border bg-panel/80 ${w.week === cur ? "border-white/40" : "border-white/[0.06]"} ${past ? "opacity-70" : ""}`}
           >
             <summary className="flex cursor-pointer list-none items-center gap-3 p-3">
               <div className="w-10 text-lg font-black" style={{ color }}>
@@ -53,14 +55,14 @@ export default async function PlanPage() {
               <Pill color={color}>{phase}</Pill>
             </summary>
             <div className="space-y-1 px-3 pb-3">
-              {RUN_NOTES[w.week] && <p className="mb-2 rounded-lg bg-panel2 p-2 text-xs text-mute">{RUN_NOTES[w.week]}</p>}
+              {RUN_NOTES[w.week] && <p className="mb-2 rounded-lg bg-white/[0.03] p-2 font-mono text-[11px] text-mute">{RUN_NOTES[w.week]}</p>}
               {days.map((d) => {
                 const r = game.results[d.date];
                 return (
                   <Link
                     key={d.date}
                     href={`/?d=${d.date}`}
-                    className={`flex items-start gap-2 rounded-lg px-2 py-1.5 text-sm ${d.date === data.today ? "bg-gem/10" : ""} ${d.isRace ? "bg-yellow-400/10" : ""}`}
+                    className={`flex items-start gap-2 rounded-lg px-2 py-1.5 text-sm ${d.date === data.today ? "bg-white/10" : "hover:bg-white/[0.04]"} ${d.isRace ? "bg-yellow-400/10" : ""}`}
                   >
                     <span
                       className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full"
@@ -72,7 +74,7 @@ export default async function PlanPage() {
                     <span className="min-w-0 flex-1 leading-snug">
                       <span className={d.liftPlanned ? "" : "text-mute"}>{d.lift}</span>
                       {d.km ? (
-                        <span className="block text-xs text-gem">
+                        <span className="block text-xs text-fog">
                           {d.isLongRun || d.isRace ? "🐉 " : ""}
                           {d.run} · {d.km} km
                         </span>
@@ -85,6 +87,7 @@ export default async function PlanPage() {
           </details>
         );
       })}
+      </div>
     </>
   );
 }

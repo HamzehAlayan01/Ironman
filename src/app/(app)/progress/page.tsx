@@ -1,6 +1,6 @@
 import { KmChart, StrengthChart, WeightChart, XpChart } from "@/components/charts";
 import { Heatmap } from "@/components/Heatmap";
-import { Card, CardTitle, Pill, Stat } from "@/components/ui";
+import { Card, CardTitle, PageTitle, Pill, Stat } from "@/components/ui";
 import { deltaColor } from "@/lib/colors";
 import { fmtDuration, fmtShort } from "@/lib/dates";
 import { e1rm } from "@/lib/game";
@@ -31,9 +31,13 @@ export default async function ProgressPage() {
 
   return (
     <>
+      <PageTitle
+        title="progress"
+        sub={`${lost != null ? `${lost} kg down` : "no weigh-ins yet"} · ${running.totalKm} km run · ${game.totalPoints.toLocaleString()} xp`}
+      />
       <Card>
         <CardTitle right={delta != null && <Pill color={deltaColor(delta)}>{delta <= 0 ? "Ahead" : "Behind"} {Math.abs(delta)} kg</Pill>}>
-          Body
+          body
         </CardTitle>
         <div className="mb-3">
           <div className="mb-1 flex justify-between text-xs text-mute">
@@ -41,11 +45,11 @@ export default async function ProgressPage() {
             <span className="font-bold text-white">{Math.round(pct * 100)}% to goal</span>
             <span>{weight.goal} kg</span>
           </div>
-          <div className="h-3 overflow-hidden rounded-full bg-panel2">
+          <div className="h-2 overflow-hidden rounded-full bg-white/[0.06]">
             <div className="h-full rounded-full bg-gradient-to-r from-go to-gem" style={{ width: `${pct * 100}%` }} />
           </div>
         </div>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-3 gap-2 lg:gap-3">
           <Stat label="7-day avg" value={weight.latestAvg ?? "—"} sub="kg" color={deltaColor(delta)} />
           <Stat label="Lost" value={lost != null ? lost : "—"} sub="kg" color="#22c55e" />
           <Stat label="To go" value={toGo != null ? Math.max(0, toGo) : "—"} sub={`target today ${game.weight.targetToday}`} />
@@ -56,13 +60,14 @@ export default async function ProgressPage() {
         <p className="mt-1 text-center text-[11px] text-mute">Grey dots = weigh-ins · line = 7-day average · dashed = target path</p>
       </Card>
 
+      <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
       <Card>
-        <CardTitle right={<span className="text-xs text-mute">tap a day to open it</span>}>Habit heatmap</CardTitle>
+        <CardTitle right={<span className="font-mono text-[11px] text-mute">tap a day</span>}>habit heatmap</CardTitle>
         <Heatmap cells={game.series.map((s) => ({ date: s.date, score: s.score, future: s.future }))} today={today} />
       </Card>
 
       <Card>
-        <CardTitle>Running</CardTitle>
+        <CardTitle>running</CardTitle>
         <div className="grid grid-cols-3 gap-2">
           <Stat label="Total" value={running.totalKm} sub="km" color="#38bdf8" />
           <Stat label="Longest" value={running.longestRun || "—"} sub="km" color={running.longestRun >= 30 ? "#2dd4bf" : undefined} />
@@ -88,8 +93,11 @@ export default async function ProgressPage() {
         <p className="text-center text-[11px] text-mute">Grey = planned · green ≥ 90% · amber ≥ 60% · red &lt; 60% · blue = this week</p>
       </Card>
 
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
       <Card>
-        <CardTitle>XP over time</CardTitle>
+        <CardTitle>xp over time</CardTitle>
         <XpChart
           data={game.series.filter((s) => !s.future).map((s) => ({ label: s.label, points: s.points }))}
           thresholds={game.rewards.map((r) => ({ label: `${r.emoji} ${r.points.toLocaleString()}`, points: r.points }))}
@@ -97,7 +105,7 @@ export default async function ProgressPage() {
       </Card>
 
       <Card>
-        <CardTitle right={game.strength.prCount > 0 && <Pill color="#f59e0b">📈 {game.strength.prCount} PRs</Pill>}>Strength (e1RM)</CardTitle>
+        <CardTitle right={game.strength.prCount > 0 && <Pill color="#f59e0b">📈 {game.strength.prCount} PRs</Pill>}>strength · e1rm</CardTitle>
         {strengthRows.length ? (
           <>
             <StrengthChart rows={strengthRows} lifts={lifts} />
@@ -122,8 +130,10 @@ export default async function ProgressPage() {
         )}
       </Card>
 
+      </div>
+
       <Card>
-        <CardTitle>Weeks</CardTitle>
+        <CardTitle>weeks</CardTitle>
         <div className="-mx-1 overflow-x-auto">
           <table className="w-full text-xs tabular-nums">
             <thead className="text-mute">

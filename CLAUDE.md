@@ -37,8 +37,17 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
 - Rewards need XP **and** a milestone: running shoes (2.5k, ≤ 90 kg) → race kit (5k, 30 km run) → Hamilton Jazzmaster
   Open Heart (9k, marathon + 85 kg) → new cello (13k, ≤ 10% body fat). He already owns a Tissot PRX.
 - Everything in `game.ts` is derived from logs at request time (nothing stored), so rule changes re-score history.
-- Colours: score 9 teal, 7–8 green, 5–6 amber, ≤4 red, unlogged grey (`src/lib/colors.ts`). Dark, high-contrast,
-  "dopamine" look — he asked for colour coding explicitly.
+- Colours: score 9 teal, 7–8 green, 5–6 amber, ≤4 red, unlogged grey (`src/lib/colors.ts`). He asked for colour coding
+  explicitly — colour lives on the data only; the chrome is monochrome.
+- **Look ("dark fog", Pinterest-style):** near-black/fog-grey palette (`@theme` in `globals.css`), heavy lowercase
+  headings with a full stop ("today."), Inter Tight + Courier Prime (typewriter) via fontsource, film grain + vignette,
+  quotes on an off-white "paper" card. Real people's photos are never used.
+- **3D background:** `FogRoad.tsx` (plain three.js, loaded client-only through `Backdrop.tsx`): a night road with street
+  lamps drifting past. Fog density follows today's score (`clarity` = score/9) — the fog lifts as he shows up.
+  Respects prefers-reduced-motion, pauses on hidden tabs, and More → Background toggles moving/still/off (localStorage).
+- **Quotes** (`src/lib/quotes.ts`): short, dry, no exclamation marks, no clichés or misattributions. One per day by date;
+  race week, a missed yesterday, Friday long runs and Ramadan get their own pools.
+- **Responsive:** phones get the top bar + bottom nav; `lg` gets a fixed sidebar (status, nav, quote) and 2-column pages.
 
 ## Code map
 
@@ -57,7 +66,7 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
 - Files in `src/lib` that tests import use explicit `.ts` import paths and no enums/namespaces
   (tests run with `node --experimental-strip-types`).
 - Next.js 15 App Router, React 19, Tailwind 4 (`@theme` tokens in `globals.css`), Recharts 3. Server components by default.
-- Mobile-first, `max-w-md`. Check new UI at phone width.
+- Mobile-first; check new UI at phone width (Pixel 7) and at 1440 px desktop.
 
 ## Commands
 

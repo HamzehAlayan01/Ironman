@@ -8,7 +8,7 @@ export function PhaseTimeline({ today }: { today: ISODate }) {
   const next = TIMELINE.find((t) => t.from > today);
   return (
     <div>
-      <div className="relative flex h-3 gap-[2px] overflow-hidden rounded-full">
+      <div className="relative flex h-2 gap-[2px] overflow-hidden rounded-full">
         {TIMELINE.map((t) => {
           const w = (diffDays(t.to, t.from) + 1) / total;
           const past = t.to < today;
@@ -27,7 +27,7 @@ export function PhaseTimeline({ today }: { today: ISODate }) {
           ▲
         </div>
       </div>
-      <div className="flex justify-between text-xs text-mute">
+      <div className="flex justify-between font-mono text-[11px] text-mute">
         <span>
           Now:{" "}
           <b className="text-white" style={{ color: current?.color }}>

@@ -103,11 +103,11 @@ export function QuickLog({ initial, plan, readOnly }: { initial: DayLog; plan: D
   return (
     <div className="space-y-4">
       {/* score */}
-      <div className="rounded-2xl border border-line bg-panel p-4">
+      <div className="rounded-2xl border border-white/[0.06] bg-panel/80 p-4 md:p-5">
         <div className="flex items-end justify-between">
           <div>
-            <div className="text-xs uppercase tracking-wider text-mute">Habits</div>
-            <div className="text-4xl font-black tabular-nums" style={{ color }}>
+            <div className="label">habits</div>
+            <div className="text-5xl font-black tabular-nums tracking-tighter" style={{ color }}>
               {score}
               <span className="text-xl text-mute">/9</span>
             </div>
@@ -130,7 +130,7 @@ export function QuickLog({ initial, plan, readOnly }: { initial: DayLog; plan: D
               key={h.key}
               title={h.label}
               className={`grid h-9 place-items-center rounded-lg text-base transition ${habits[h.key] ? "pop" : "opacity-40 grayscale"}`}
-              style={{ background: habits[h.key] ? `${color}33` : "#1c2433" }}
+              style={{ background: habits[h.key] ? `${color}2e` : "rgba(255,255,255,0.04)" }}
             >
               {h.emoji}
             </div>
@@ -139,7 +139,7 @@ export function QuickLog({ initial, plan, readOnly }: { initial: DayLog; plan: D
       </div>
 
       {/* toggles */}
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         <Toggle on={!!log.acv} onClick={() => setBool("acv")} emoji="🍎" label="ACV" disabled={readOnly} />
         <Toggle on={!!log.creatine} onClick={() => setBool("creatine")} emoji="💪" label="Creatine 5 g" disabled={readOnly} />
         <Toggle on={!!log.magnesium} onClick={() => setBool("magnesium")} emoji="🌙" label="Magnesium" disabled={readOnly} />
@@ -157,7 +157,7 @@ export function QuickLog({ initial, plan, readOnly }: { initial: DayLog; plan: D
       </div>
 
       {/* numbers */}
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         <Num label="Weight" unit="kg" value={text.weight} onChange={(v) => setNum("weight", v)} disabled={readOnly} decimal />
         <Num
           label="Steps"
@@ -195,15 +195,15 @@ export function QuickLog({ initial, plan, readOnly }: { initial: DayLog; plan: D
       </div>
 
       {/* run */}
-      <div className="rounded-2xl border border-line bg-panel p-3">
+      <div className="rounded-2xl border border-white/[0.06] bg-panel/80 p-3 md:p-4">
         <div className="mb-2 flex items-center justify-between text-xs">
-          <span className="font-semibold uppercase tracking-wider text-mute">🏃 Run {plan.km ? `· plan ${plan.km} km` : ""}</span>
+          <span className="label">run {plan.km ? `· plan ${plan.km} km` : ""}</span>
           {run.pts > 0 && <span className="font-bold text-gem">+{run.pts} XP</span>}
         </div>
         <div className="grid grid-cols-3 gap-2">
           <Num label="Km" value={text.run_km} onChange={(v) => setNum("run_km", v)} disabled={readOnly} decimal ok={run.done || undefined} />
           <Num label="Time" unit="h:mm:ss" value={text.run_time} onChange={setRunTime} disabled={readOnly} textMode />
-          <div className="rounded-xl bg-panel2 px-3 py-2">
+          <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2">
             <div className="text-[11px] text-mute">Pace</div>
             <div className="mt-1 text-lg font-bold tabular-nums">{pace ? `${pace}` : "—"}</div>
           </div>
@@ -211,8 +211,8 @@ export function QuickLog({ initial, plan, readOnly }: { initial: DayLog; plan: D
       </div>
 
       {/* energy + notes */}
-      <div className="rounded-2xl border border-line bg-panel p-3">
-        <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-mute">Energy</div>
+      <div className="rounded-2xl border border-white/[0.06] bg-panel/80 p-3 md:p-4">
+        <div className="label mb-3">energy</div>
         <div className="grid grid-cols-5 gap-2">
           {ENERGY.map((e, i) => {
             const on = log.energy === i + 1;
@@ -226,7 +226,7 @@ export function QuickLog({ initial, plan, readOnly }: { initial: DayLog; plan: D
                   setLog((l) => ({ ...l, energy: v }));
                   queue({ energy: v });
                 }}
-                className={`rounded-xl py-2 text-2xl transition ${on ? "bg-gem/25 ring-2 ring-gem" : "bg-panel2 opacity-60"}`}
+                className={`rounded-xl py-2 text-2xl transition ${on ? "bg-white/15 ring-1 ring-white/60" : "bg-white/[0.03] opacity-60 hover:opacity-90"}`}
               >
                 {e}
               </button>
@@ -244,7 +244,7 @@ export function QuickLog({ initial, plan, readOnly }: { initial: DayLog; plan: D
           }}
           placeholder="Notes — how the run felt, what you ate out, anything"
           rows={2}
-          className="mt-3 w-full resize-none rounded-xl bg-panel2 p-3 text-sm outline-none placeholder:text-mute/60 focus:ring-2 focus:ring-gem"
+          className="mt-3 w-full resize-none rounded-xl border border-white/[0.06] bg-black/30 p-3 font-mono text-sm outline-none placeholder:text-mute/60 focus:ring-2 focus:ring-gem"
         />
       </div>
     </div>
@@ -287,7 +287,7 @@ function Toggle({
       disabled={disabled}
       onClick={onClick}
       className={`flex items-center gap-2 rounded-xl border px-3 py-3 text-left text-sm font-semibold transition active:scale-95 ${
-        on ? "pop border-go bg-go/15 text-go glow-go" : `border-line bg-panel2 text-white/80 ${big ? "ring-1 ring-xp/50" : ""}`
+        on ? "pop border-go bg-go/15 text-go glow-go" : `border-white/[0.06] bg-panel/80 text-white/80 hover:border-white/15 ${big ? "ring-1 ring-xp/40" : ""}`
       }`}
     >
       <span className={`text-xl ${on ? "" : "opacity-60"}`}>{on ? "✅" : emoji}</span>
@@ -315,9 +315,9 @@ function Num({
   ok?: boolean;
   textMode?: boolean;
 }) {
-  const border = ok === true ? "border-go" : ok === false && value !== "" ? "border-warn" : "border-transparent";
+  const border = ok === true ? "border-go" : ok === false && value !== "" ? "border-warn" : "border-white/[0.06]";
   return (
-    <label className={`block rounded-xl border bg-panel2 px-3 py-2 ${border}`}>
+    <label className={`block rounded-xl border bg-panel/80 px-3 py-2 ${border}`}>
       <div className="flex justify-between text-[11px] text-mute">
         <span>{label}</span>
         {unit && <span>{unit}</span>}
@@ -328,7 +328,7 @@ function Num({
         inputMode={textMode ? "text" : decimal ? "decimal" : "numeric"}
         onChange={(e) => onChange(e.target.value)}
         placeholder="—"
-        className="mt-1 w-full bg-transparent text-lg font-bold tabular-nums outline-none placeholder:text-mute/40"
+        className="mt-1 w-full bg-transparent text-xl font-black tabular-nums tracking-tight outline-none placeholder:text-mute/40"
       />
     </label>
   );

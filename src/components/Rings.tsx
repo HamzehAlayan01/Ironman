@@ -31,7 +31,7 @@ export function Rings({ rings }: { rings: Ring[] }) {
       <div className="space-y-2">
         {rings.map((r) => (
           <div key={r.label}>
-            <div className="text-sm font-bold" style={{ color: r.color }}>
+            <div className="font-mono text-sm font-bold uppercase tracking-wider" style={{ color: r.color }}>
               {r.label} {Math.round(Math.min(1, r.value) * 100)}%
             </div>
             <div className="text-xs text-mute">{r.detail}</div>

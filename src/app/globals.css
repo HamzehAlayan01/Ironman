@@ -1,25 +1,34 @@
 @import "tailwindcss";
 
+/* Fog palette: near-black blue-grey chrome, colour kept for the data. */
 @theme {
-  --color-ink: #0b0f17;
-  --color-panel: #121826;
-  --color-panel2: #18202f;
-  --color-line: #232c3d;
-  --color-mute: #8a94a8;
-  --color-go: #22c55e;
-  --color-gem: #2dd4bf;
-  --color-warn: #f59e0b;
-  --color-bad: #f43f5e;
-  --color-xp: #a78bfa;
-  --color-fire: #fb923c;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --color-ink: #06080b;
+  --color-panel: #0c1016;
+  --color-panel2: #131922;
+  --color-line: #1c232d;
+  --color-mute: #7c8693;
+  --color-fog: #aab6c3;
+  --color-paper: #dcdad3;
+  --color-go: #3ddc84;
+  --color-gem: #d7e3ee;
+  --color-warn: #f0a43a;
+  --color-bad: #ef4565;
+  --color-xp: #8b9cff;
+  --color-fire: #ff8a4c;
+  --font-sans: "Inter Tight Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-mono: "Courier Prime", ui-monospace, "Courier New", monospace;
 }
 
 html,
 body {
   background: var(--color-ink);
-  color: #e6eaf2;
+  color: #e4e9ef;
   -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: #d7e3ee;
+  color: #06080b;
 }
 
 input[type="number"]::-webkit-inner-spin-button,
@@ -30,22 +39,88 @@ input[type="number"]::-webkit-outer-spin-button {
 input[type="number"] {
   -moz-appearance: textfield;
 }
+input[type="date"] {
+  color-scheme: dark;
+}
+
+/* heavy lowercase editorial headline: "today." */
+.display {
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 0.9;
+}
+
+.label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-mute);
+}
+
+/* film grain + vignette over everything (pointer-events: none) */
+.grain {
+  position: fixed;
+  inset: -50%;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  animation: grain 1.2s steps(6) infinite;
+}
+@keyframes grain {
+  0% { transform: translate(0, 0); }
+  20% { transform: translate(-3%, 2%); }
+  40% { transform: translate(2%, -3%); }
+  60% { transform: translate(-2%, -1%); }
+  80% { transform: translate(3%, 3%); }
+  100% { transform: translate(0, 0); }
+}
+.vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 40%, transparent 0%, rgb(6 8 11 / 0.25) 55%, rgb(6 8 11 / 0.85) 100%),
+    linear-gradient(to bottom, rgb(6 8 11 / 0.1), rgb(6 8 11 / 0.3));
+}
+
+/* off-white page with a typewritten line */
+.paper {
+  background-color: var(--color-paper);
+  color: #111;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='p'><feTurbulence type='fractalNoise' baseFrequency='0.6' numOctaves='2'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.09 0'/></filter><rect width='100%' height='100%' filter='url(%23p)'/></svg>");
+  box-shadow: 0 20px 60px -20px rgb(0 0 0 / 0.9);
+}
 
 .glow-go {
-  box-shadow: 0 0 18px -4px rgb(34 197 94 / 0.55);
+  box-shadow: 0 0 16px -6px rgb(61 220 132 / 0.5);
 }
 .glow-gem {
-  box-shadow: 0 0 22px -4px rgb(45 212 191 / 0.7);
+  box-shadow: 0 0 30px -8px rgb(215 227 238 / 0.35);
 }
 .glow-xp {
-  box-shadow: 0 0 22px -6px rgb(167 139 250 / 0.7);
+  box-shadow: 0 0 24px -8px rgb(139 156 255 / 0.5);
 }
 
 @keyframes pop {
   0% { transform: scale(1); }
-  40% { transform: scale(1.08); }
+  40% { transform: scale(1.06); }
   100% { transform: scale(1); }
 }
 .pop {
   animation: pop 0.25s ease-out;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.rise {
+  animation: rise 0.5s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grain, .rise, .pop { animation: none; }
 }
