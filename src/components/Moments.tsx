@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { Chapter } from "@/lib/plan";
 import type { Quote } from "@/lib/quotes";
 
-type Moment = { kind: "level" } | { kind: "streak"; n: number } | { kind: "card" };
+type Moment = { kind: "chapter" } | { kind: "level" } | { kind: "streak"; n: number } | { kind: "card" };
 const MILESTONES = [7, 14, 30, 60, 100];
 
 function get(k: string): string | null {
@@ -26,7 +27,9 @@ export function Moments({
   streak,
   card,
   today,
+  chapter,
 }: {
+  chapter: Chapter;
   level: number;
   levelName: string;
   streak: number;
@@ -37,6 +40,10 @@ export function Moments({
 
   useEffect(() => {
     const q: Moment[] = [];
+    if (get("r42k-chapter") !== chapter.id) {
+      q.push({ kind: "chapter" });
+      set("r42k-chapter", chapter.id);
+    }
     const seenLevel = Number(get("r42k-level") ?? 0);
     if (seenLevel && level > seenLevel) q.push({ kind: "level" });
     set("r42k-level", String(level));
@@ -51,7 +58,7 @@ export function Moments({
       set("r42k-card-seen", today);
     }
     setQueue(q);
-  }, [level, streak, card, today]);
+  }, [level, streak, card, today, chapter.id]);
 
   const now = queue[0];
   useEffect(() => {
@@ -60,7 +67,7 @@ export function Moments({
     try {
       (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive && navigator.vibrate?.(now.kind === "card" ? [15, 60, 15] : [30, 50, 30, 50, 60]);
     } catch {}
-    const t = setTimeout(() => setQueue((q) => q.slice(1)), now.kind === "card" ? 6500 : 2800);
+    const t = setTimeout(() => setQueue((q) => q.slice(1)), now.kind === "card" ? 6500 : now.kind === "chapter" ? 7000 : 2800);
     return () => clearTimeout(t);
   }, [now]);
 
@@ -72,6 +79,26 @@ export function Moments({
       onClick={() => setQueue((q) => q.slice(1))}
       className="moment-bg fixed inset-0 z-[70] grid cursor-pointer place-items-center bg-black/75 px-6 backdrop-blur-sm"
     >
+      {now.kind === "chapter" && (
+        <div className="w-full max-w-lg">
+          <div className="font-mono text-xs uppercase tracking-[0.35em]" style={{ color: chapter.color }}>
+            chapter {String(chapter.n).padStart(2, "0")}
+          </div>
+          <div className="moment-text display mt-3 text-7xl text-white md:text-9xl">
+            {chapter.title}
+            <span style={{ color: chapter.color }}>.</span>
+          </div>
+          <ol className="mt-8 space-y-3">
+            {chapter.rules.map((r, i) => (
+              <li key={r} className="rise flex gap-4 font-mono text-sm text-fog" style={{ animationDelay: `${0.9 + i * 0.25}s` }}>
+                <span style={{ color: chapter.color }}>{String(i + 1).padStart(2, "0")}</span>
+                {r}
+              </li>
+            ))}
+          </ol>
+          <div className="mt-10 font-mono text-[11px] text-mute">tap to begin</div>
+        </div>
+      )}
       {now.kind === "level" && (
         <div className="text-center">
           <div className="label">level up</div>

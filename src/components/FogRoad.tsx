@@ -8,6 +8,7 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 
 export type SceneId = "night" | "dawn" | "rain" | "desert";
+export type Season = "none" | "snow" | "ramadan" | "eid" | "peak";
 
 type Preset = {
   fog: string;
@@ -92,6 +93,7 @@ export default function FogRoad({
   sign,
   drizzle,
   finish,
+  season = "none",
 }: {
   clarity: number;
   still?: boolean;
@@ -102,6 +104,8 @@ export default function FogRoad({
   drizzle?: boolean;
   /** race week: a finish arch on the road */
   finish?: boolean;
+  /** seasonal dressing: winter snow, Ramadan lanterns + crescent, Eid lights, red peak sky */
+  season?: Season;
 }) {
   const mount = useRef<HTMLDivElement>(null);
   const target = useRef(clarity);
@@ -118,7 +122,7 @@ export default function FogRoad({
     el.appendChild(renderer.domElement);
 
     const P = PRESETS[sceneId] ?? PRESETS.night;
-    const FOG = new THREE.Color(P.fog);
+    const FOG = new THREE.Color(season === "peak" ? "#1a0b0f" : P.fog);
     const scene = new THREE.Scene();
     scene.background = FOG;
     const fog = new THREE.FogExp2(FOG, P.density[0]);
@@ -128,7 +132,14 @@ export default function FogRoad({
     camera.position.set(0.6, 1.55, 0);
     camera.lookAt(0.2, 1.3, -40);
 
-    scene.add(new THREE.HemisphereLight(P.hemi[0], P.hemi[1], P.hemi[2]));
+    scene.add(
+      season === "peak"
+        ? new THREE.HemisphereLight("#7a3a44", "#050203", 1.0)
+        : new THREE.HemisphereLight(P.hemi[0], P.hemi[1], P.hemi[2]),
+    );
+    const lampTint = season === "ramadan" ? "#ffb05c" : "#ffd9a8";
+    const festive = ["#ffd166", "#ef476f", "#06d6a0", "#5fb4ff", "#a78bfa"];
+    const twinkle: THREE.SpriteMaterial[] = [];
 
     // road + verges
     const road = new THREE.Mesh(
@@ -176,7 +187,7 @@ export default function FogRoad({
       lamp.add(head);
       const gm = new THREE.SpriteMaterial({
         map: glowTex,
-        color: "#ffd9a8",
+        color: lampTint,
         transparent: true,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
@@ -201,9 +212,60 @@ export default function FogRoad({
       pool.rotation.x = -Math.PI / 2;
       pool.position.set(side * 2.6, 0.02, 0);
       lamp.add(pool);
+      if (season === "ramadan") {
+        // a fanous hanging under each lamp head
+        const lantern = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.16, 0.22, 0.5, 6),
+          new THREE.MeshBasicMaterial({ color: "#ffb05c", fog: true }),
+        );
+        lantern.position.set(side * 4.25, 5.35, 0);
+        lamp.add(lantern);
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.25, 6), new THREE.MeshBasicMaterial({ color: "#3a2a12", fog: true }));
+        cap.position.set(side * 4.25, 5.72, 0);
+        lamp.add(cap);
+      }
+      if (season === "eid") {
+        // string lights from the lamp towards the middle of the road
+        for (let k = 0; k < 7; k++) {
+          const sm = new THREE.SpriteMaterial({
+            map: glowTex,
+            color: festive[(k + i) % festive.length],
+            transparent: true,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+          });
+          twinkle.push(sm);
+          const bulb = new THREE.Sprite(sm);
+          const tx = side * (4.2 - k * 0.62);
+          bulb.position.set(tx, 5.6 - Math.sin((k / 6) * Math.PI) * 0.7, 0);
+          bulb.scale.setScalar(0.55);
+          lamp.add(bulb);
+        }
+      }
       lamp.position.z = -i * SEGMENT - 6;
       scene.add(lamp);
       movers.push(lamp);
+    }
+
+    // a crescent over the road in Ramadan
+    if (season === "ramadan") {
+      const c = document.createElement("canvas");
+      c.width = c.height = 256;
+      const g = c.getContext("2d")!;
+      g.fillStyle = "#f6e7c1";
+      g.beginPath();
+      g.arc(128, 128, 90, 0, Math.PI * 2);
+      g.fill();
+      g.globalCompositeOperation = "destination-out";
+      g.beginPath();
+      g.arc(165, 105, 82, 0, Math.PI * 2);
+      g.fill();
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, fog: false, transparent: true, opacity: 0.85 }));
+      moon.position.set(20, 22, -80);
+      moon.scale.setScalar(7);
+      scene.add(moon);
     }
 
     // roadside signposts with the next station
@@ -269,7 +331,8 @@ export default function FogRoad({
     scene.add(trees);
 
     // drifting mist / drizzle
-    const rain = P.particles === "rain" || !!drizzle;
+    const snow = season === "snow" && P.particles !== "dust";
+    const rain = !snow && (P.particles === "rain" || !!drizzle);
     const pCount = (small ? 350 : 700) * (rain ? 2 : 1);
     const pos = new Float32Array(pCount * 3);
     for (let i = 0; i < pCount; i++) {
@@ -280,8 +343,8 @@ export default function FogRoad({
     const pGeo = new THREE.BufferGeometry();
     pGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
     const pMat = new THREE.PointsMaterial({
-      color: P.particleColor,
-      size: rain ? 0.05 : 0.09,
+      color: snow ? "#f2f6fa" : P.particleColor,
+      size: rain ? 0.05 : snow ? 0.12 : 0.09,
       map: glowTex,
       transparent: true,
       opacity: 0.35,
@@ -351,13 +414,15 @@ export default function FogRoad({
       const a = pGeo.attributes.position as THREE.BufferAttribute;
       for (let i = 0; i < pCount; i++) {
         let z = a.getZ(i) + step + dt * 0.6;
-        let y = a.getY(i) - dt * (rain ? (drizzle && P.particles !== "rain" ? 8 : 14) : P.particles === "dust" ? 0.1 : 0.35);
+        let y = a.getY(i) - dt * (rain ? (drizzle && P.particles !== "rain" ? 8 : 14) : snow ? 0.9 : P.particles === "dust" ? 0.1 : 0.35);
+        if (snow) a.setX(i, a.getX(i) + Math.sin(t * 0.8 + i) * dt * 0.25);
         if (z > 2) z -= 60;
         if (y < 0) y += 9;
         a.setZ(i, z);
         a.setY(i, y);
       }
       a.needsUpdate = true;
+      for (let k = 0; k < twinkle.length; k++) twinkle[k].opacity = 0.55 + 0.45 * Math.sin(t * 2.2 + k * 1.7);
       if (!still) {
         camera.position.y = 1.55 + Math.sin(t * 5.2) * 0.025; // stride
         camera.position.x = 0.6 + Math.sin(t * 2.6) * 0.03;
@@ -403,7 +468,7 @@ export default function FogRoad({
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [still, sceneId, sign?.join("|"), drizzle, finish]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [still, sceneId, sign?.join("|"), drizzle, finish, season]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return <div ref={mount} aria-hidden className="fixed inset-0 z-0" />;
 }

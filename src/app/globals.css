@@ -307,3 +307,18 @@ input[type="date"] {
     animation: none !important;
   }
 }
+
+/* contact sheet: sprocket holes along both edges of each strip */
+.film::before,
+.film::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 8px;
+  background: repeating-linear-gradient(90deg, transparent 0 6px, rgba(232, 220, 200, 0.18) 6px 14px, transparent 14px 22px);
+  background-clip: content-box;
+  padding: 0 4px;
+}
+.film::before { top: 5px; }
+.film::after { bottom: 5px; }

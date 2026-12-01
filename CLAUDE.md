@@ -81,6 +81,16 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
   Check-in photos + then-vs-now slider on Progress; the vision board is its own page (`/vision`) and one vision image a
   day shows on Today. Only his own uploads — never fetch other people's images.
 
+- **Chapters** (`CHAPTERS` in plan.ts): each phase opens once with a full-screen cover + three rules (`Moments.tsx`).
+- **Seasons** (`seasonFor`): the 3D road gets snow mid-Dec → Ramadan, fanous lanterns + a crescent in Ramadan, Eid
+  string lights, a red sky in peak week, the finish arch in race week.
+- **Posters** (`/poster`, `PosterStudio.tsx`, canvas): Saturday week poster (1080×1920) and an Android lock screen
+  (1080×2400, days to 42.2 + the phase bar + quote); saved/shared from the phone. Saturday to-do links there.
+- **Contact sheet**: check-in photos as film strips (sprockets, orange date stamps) on Progress.
+- **The letter**: an offline task — he writes it by hand and seals it; a to-do (settings `letter_written`) until done.
+- **Race-day mode** (`RaceMode.tsx`): takes over Today on 2 Apr (preview at `/race`): clock, splits at goal pace (first
+  5 km +10 s/km), gel schedule, kit checklist, "open the letter."
+
 ## Code map
 
 - `src/lib/plan.ts` — day-by-day plan generator (`planFor`, `KEY` dates, `MACROS`, week helpers).

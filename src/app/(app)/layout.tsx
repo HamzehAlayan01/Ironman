@@ -9,7 +9,7 @@ import { addDays, TZ } from "@/lib/dates";
 import { hoodLine } from "@/lib/hood";
 import { HABIT_COUNT } from "@/lib/game";
 import { getApp } from "@/lib/load";
-import { KEY } from "@/lib/plan";
+import { chapterFor, KEY, seasonFor } from "@/lib/plan";
 import { quoteFor } from "@/lib/quotes";
 
 export const dynamic = "force-dynamic";
@@ -33,6 +33,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         sign={nextStop ? [nextStop.name.toUpperCase(), nextStop.daysAway === 1 ? "TOMORROW" : `${nextStop.daysAway} DAYS`] : undefined}
         drizzle={yesterday >= KEY.start && !y?.green}
         finish={today >= addDays(KEY.race, -6) && today <= KEY.race}
+        season={seasonFor(today)}
       />
       <div className="relative z-10 min-h-dvh">
         <aside className="fixed inset-y-0 left-0 z-20 hidden w-72 flex-col gap-6 overflow-y-auto border-r border-white/5 bg-ink/55 p-6 backdrop-blur-md lg:flex">
@@ -65,6 +66,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           streak={game.streak}
           card={game.results[today]?.card ? (game.cards.list[game.cards.collected - 1] ?? null) : null}
           today={today}
+          chapter={chapterFor(today)}
         />
       </div>
     </>

@@ -74,7 +74,14 @@ export function Stations({ road }: { road: Road }) {
             </span>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                <span className="font-bold">{st.name}</span>
+                <span className="font-bold">
+                  {st.name}
+                  {st.name === "Marathon" && (
+                    <a href="/race" className="ml-2 font-mono text-[11px] font-normal text-yellow-300 underline decoration-yellow-300/30 underline-offset-4">
+                      race-day page →
+                    </a>
+                  )}
+                </span>
                 <span className="font-mono text-[11px] text-mute">{fmtShort(st.date).toLowerCase()}</span>
               </div>
               <div className="font-mono text-[11px] text-fog">

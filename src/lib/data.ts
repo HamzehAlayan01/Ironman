@@ -65,6 +65,7 @@ export function normSettings(s: Record<string, unknown> | null): Settings {
     why_text: (s.why_text as string) ?? null,
     identity: (s.identity as string) ?? null,
     bundle: (s.bundle as string) ?? null,
+    letter_written: !!s.letter_written,
   };
 }
 

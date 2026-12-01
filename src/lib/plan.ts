@@ -325,3 +325,29 @@ export const TIMELINE: { label: string; from: ISODate; to: ISODate; color: strin
   { label: "Taper", from: KEY.taper, to: "2027-04-01", color: "#2dd4bf" },
   { label: "Race", from: KEY.race, to: KEY.race, color: "#facc15" },
 ];
+
+/** The block as chapters: each opens with a full-screen cover and three rules. */
+export type Chapter = { n: number; id: string; title: string; from: ISODate; color: string; rules: string[] };
+export const CHAPTERS: Chapter[] = [
+  { n: 1, id: "half", title: "the half", from: KEY.start, color: "#f0a43a", rules: ["First 5 km slow.", "Water at the car, every lap.", "Finish. The time doesn't matter."] },
+  { n: 2, id: "recovery", title: "recovery", from: "2026-12-05", color: "#5fb4ff", rules: ["Everything easy.", "Keto starts Sunday. Salt your food.", "Patience is the workout."] },
+  { n: 3, id: "keto", title: "keto build", from: "2026-12-19", color: "#3ddc84", rules: ["30 g net carbs. Count the sauces.", "The Friday long run doesn't move.", "Meal prep Saturday, or the week falls apart."] },
+  { n: 4, id: "ramadan", title: "ramadan", from: KEY.ramadanStart, color: "#a78bfa", rules: ["Two meals and a shake. Protein first.", "Lift 1–1.5 h after iftar.", "Long runs after iftar, headlamp on."] },
+  { n: 5, id: "peak", title: "the peak", from: "2027-03-09", color: "#ef4565", rules: ["Carbs are fuel now. Practise the gels.", "30–32 km on Friday: the full rehearsal.", "Legs light. Nothing heroic in the gym."] },
+  { n: 6, id: "taper", title: "taper", from: KEY.taper, color: "#2dd4bf", rules: ["Less volume, same rhythm.", "Feeling flat is normal. Trust it.", "No new shoes, food or ideas."] },
+  { n: 7, id: "race", title: "race", from: KEY.race, color: "#facc15", rules: ["Slow first 5 km.", "A gel every 35 minutes.", "Run the mile you're in."] },
+  { n: 8, id: "summer", title: "summer cut", from: "2027-04-03", color: "#ff8a4c", rules: ["Two weeks easy. Then chase 10%.", "Keep lifting heavy.", "The Ironman is next."] },
+];
+
+export function chapterFor(d: ISODate): Chapter {
+  return [...CHAPTERS].reverse().find((c) => c.from <= d) ?? CHAPTERS[0];
+}
+
+/** Seasonal dressing for the 3D road. */
+export function seasonFor(d: ISODate): "none" | "snow" | "ramadan" | "eid" | "peak" {
+  if (isRamadan(d)) return "ramadan";
+  if (d >= KEY.eid && d <= addDays(KEY.eid, 2)) return "eid";
+  if (d >= "2027-03-09" && d <= "2027-03-19") return "peak";
+  if (d >= "2026-12-15" && d < KEY.ramadanStart) return "snow";
+  return "none";
+}

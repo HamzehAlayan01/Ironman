@@ -86,7 +86,7 @@ export function todosFor(
   d: ISODate,
   plan: DayPlan,
   log: DayLog | undefined,
-  ctx: { strengthDates: Set<ISODate>; checkinDates: Set<ISODate>; weekPrepped: boolean },
+  ctx: { strengthDates: Set<ISODate>; checkinDates: Set<ISODate>; weekPrepped: boolean; letterWritten: boolean; today: ISODate },
 ): Todo[] {
   const out: Todo[] = [];
   const isSat = plan.dayName === "Sat";
@@ -95,6 +95,13 @@ export function todosFor(
   }
   if (plan.liftPlanned) {
     out.push({ id: "top_sets", label: "Log today's top sets", done: ctx.strengthDates.has(d), xp: 10, href: "/train" });
+  }
+  // the letter: written by hand, sealed, opened on race morning. Asked for from the first Saturday until it's done.
+  if (d === ctx.today && d >= "2026-12-05" && d < KEY.race && !ctx.letterWritten) {
+    out.push({ id: "letter", label: "Write a letter to race-day you — by hand, seal it, open it on 2 Apr", done: false, xp: 50 });
+  }
+  if (plan.dayName === "Sat" && plan.week >= 1 && d <= KEY.race) {
+    out.push({ id: "poster", label: `Save your W${plan.week - 1} poster`, done: false, xp: 0, href: "/poster" });
   }
   if (CHECKIN_DATES.includes(d)) {
     out.push({ id: "checkin", label: "Check-in: waist, body fat, photos", done: ctx.checkinDates.has(d), xp: 20, href: "/progress#checkin" });
@@ -327,7 +334,13 @@ export function computeGame(input: GameInput) {
     }
     const drop = green ? dropFor(d) : { xp: 0, card: false };
     if (drop.card) cards++;
-    const todos = todosFor(d, p, logMap.get(d), { strengthDates, checkinDates, weekPrepped: preppedWeeks.has(p.week) });
+    const todos = todosFor(d, p, logMap.get(d), {
+      strengthDates,
+      checkinDates,
+      weekPrepped: preppedWeeks.has(p.week),
+      letterWritten: s.letter_written,
+      today,
+    });
     const todoXp = todos.filter((t) => t.done).reduce((a, t) => a + t.xp, 0);
     const breakdown = [...r.breakdown, ...todos.filter((t) => t.done).map((t) => ({ label: t.label.split(" —")[0], pts: t.xp }))];
     const points = r.basePoints + bonus + drop.xp + todoXp;

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { saveDay } from "@/app/actions";
+import { saveDay, saveSettings } from "@/app/actions";
 import type { Todo } from "@/lib/game";
 
 /** Situational to-dos: cross them off. Bonus XP, never part of the score or streak. */
@@ -34,11 +34,11 @@ export function TodoList({ date, todos, readOnly }: { date: string; todos: Todo[
             <>
               {box}
               <span className={`strike flex-1 text-sm ${done ? "is-done text-mute" : "text-white/90"}`}>{t.label}</span>
-              <span className={`font-mono text-[11px] ${done ? "text-xp" : "text-mute"}`}>+{t.xp}</span>
+              {t.xp > 0 && <span className={`font-mono text-[11px] ${done ? "text-xp" : "text-mute"}`}>+{t.xp}</span>}
             </>
           );
           const cls = "flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-white/[0.03]";
-          if (t.id === "meal_prep") {
+          if (t.id === "meal_prep" || t.id === "letter") {
             return (
               <li key={t.id}>
                 <button
@@ -52,7 +52,7 @@ export function TodoList({ date, todos, readOnly }: { date: string; todos: Todo[
                       (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive && navigator.vibrate?.(10);
                     } catch {}
                     start(async () => {
-                      const r = await saveDay(date, { meal_prep: v });
+                      const r = t.id === "letter" ? await saveSettings({ letter_written: v }) : await saveDay(date, { meal_prep: v });
                       if (!r.ok) setLocal((l) => ({ ...l, [t.id]: !v }));
                     });
                   }}

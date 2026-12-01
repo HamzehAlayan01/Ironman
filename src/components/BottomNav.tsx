@@ -15,6 +15,12 @@ const VISION = {
   icon: I(<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z" />),
 };
 
+const POSTERS = {
+  href: "/poster",
+  label: "Posters",
+  icon: I(<path d="M6 3h12v18H6zM9 7h6M9 11h6M9 17h3" />),
+};
+
 const MORE = { href: "/more", label: "More", icon: I(<path d="M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4" />) };
 
 export const NAV = [
@@ -73,7 +79,7 @@ export function SideNav() {
   const { isActive, tap } = useActive();
   return (
     <nav className="space-y-1">
-      {[...NAV, VISION, MORE].map((it) => {
+      {[...NAV, VISION, POSTERS, MORE].map((it) => {
         const active = isActive(it.href);
         return (
           <Link

@@ -119,6 +119,7 @@ export async function saveSettings(patch: Partial<Settings>): Promise<Result> {
     if ("jar_double_miss" in patch) row.jar_double_miss = cleanNumber(patch.jar_double_miss, 0, 1000);
     if ("jar_paid" in patch) row.jar_paid = cleanNumber(patch.jar_paid, 0, 100000);
     if ("jar_mode" in patch) row.jar_mode = patch.jar_mode === "jd" ? "jd" : "xp";
+    if ("letter_written" in patch) row.letter_written = !!patch.letter_written;
     for (const k of ["why_text", "identity", "bundle"] as const) {
       if (k in patch) row[k] = String(patch[k] ?? "").trim().slice(0, 300) || null;
     }

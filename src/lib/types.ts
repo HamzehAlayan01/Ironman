@@ -95,6 +95,7 @@ export type Settings = {
   why_text: string | null; // shown when a day goes badly
   identity: string | null; // "I'm someone who…"
   bundle: string | null; // temptation bundling: only during runs/lifts
+  letter_written: boolean; // the offline letter to race-day him
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -110,6 +111,7 @@ export const DEFAULT_SETTINGS: Settings = {
   why_text: null,
   identity: null,
   bundle: null,
+  letter_written: false,
 };
 
 export type RewardClaim = { reward_id: string; claimed_at: string };

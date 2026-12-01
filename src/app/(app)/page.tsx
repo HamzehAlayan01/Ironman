@@ -4,6 +4,7 @@ import { PhaseTimeline } from "@/components/PhaseTimeline";
 import { QuickLog } from "@/components/QuickLog";
 import { Rings } from "@/components/Rings";
 import { QuoteCard } from "@/components/QuoteCard";
+import { RaceMode } from "@/components/RaceMode";
 import { TodoList } from "@/components/TodoList";
 import { IconEat, IconLift, IconRun } from "@/components/icons";
 import { Bar, Card, CardTitle, PageTitle, Pill } from "@/components/ui";
@@ -96,6 +97,10 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
           </div>
         }
       />
+
+      {isToday && date === KEY.race && (
+        <RaceMode paceS={data.settings.goal_pace_s} letterWritten={data.settings.letter_written} />
+      )}
 
       {late && (
         <div

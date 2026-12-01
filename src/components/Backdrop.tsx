@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
-import type { SceneId } from "./FogRoad";
+import type { SceneId, Season } from "./FogRoad";
 
 const FogRoad = dynamic(() => import("./FogRoad"), { ssr: false });
 
@@ -43,12 +43,14 @@ export function Backdrop({
   sign,
   drizzle,
   finish,
+  season,
 }: {
   clarity: number;
   unlocked?: string[];
   sign?: string[];
   drizzle?: boolean;
   finish?: boolean;
+  season?: Season;
 }) {
   const [motion, setMotion] = useState<MotionPref | null>(null);
   const [scene, setScene] = useState<SceneId>("night");
@@ -80,7 +82,7 @@ export function Backdrop({
         style={{ background: "radial-gradient(ellipse at 60% 25%, #10161d 0%, #05070a 55%, #020304 85%), #020304" }}
       />
       {mode && mode !== "off" && (
-        <FogRoad clarity={clarity} still={mode === "still"} scene={activeScene} sign={sign} drizzle={drizzle} finish={finish} />
+        <FogRoad clarity={clarity} still={mode === "still"} scene={activeScene} sign={sign} drizzle={drizzle} finish={finish} season={season} />
       )}
       <div className="vignette" aria-hidden />
       <div className="grain" aria-hidden />

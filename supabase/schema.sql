@@ -62,6 +62,7 @@ alter table public.settings add column if not exists jar_mode text not null defa
 alter table public.settings add column if not exists why_text text;
 alter table public.settings add column if not exists identity text;
 alter table public.settings add column if not exists bundle text;
+alter table public.settings add column if not exists letter_written boolean not null default false;
 alter table public.daily_logs add column if not exists omega3 boolean;
 alter table public.daily_logs add column if not exists zinc boolean;
 

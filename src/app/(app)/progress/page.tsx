@@ -1,5 +1,6 @@
 import { CountUp } from "@/components/CountUp";
 import { BeforeAfter } from "@/components/BeforeAfter";
+import { ContactSheet } from "@/components/ContactSheet";
 import { CheckinForm } from "@/components/forms";
 import { PhotoGrid } from "@/components/PhotoGrid";
 import { PhotoUploader } from "@/components/PhotoUploader";
@@ -214,8 +215,14 @@ export default async function ProgressPage() {
           )}
           {shots.length > 0 && (
             <div className="mt-6 border-t border-white/[0.06] pt-5">
-              <div className="label mb-3">all check-in photos</div>
-              <PhotoGrid photos={[...shots].reverse()} columns="columns-3 sm:columns-4 lg:columns-6" label={(p) => `${p.date.slice(5)} · ${p.pose ?? ""}`} />
+              <div className="label mb-3">contact sheet</div>
+              <ContactSheet photos={shots} />
+              <details className="mt-4">
+                <summary className="cursor-pointer font-mono text-[11px] text-mute hover:text-white">edit / delete photos</summary>
+                <div className="mt-3">
+                  <PhotoGrid photos={[...shots].reverse()} columns="columns-3 sm:columns-4 lg:columns-6" label={(p) => `${p.date.slice(5)} · ${p.pose ?? ""}`} />
+                </div>
+              </details>
             </div>
           )}
         </Card>
