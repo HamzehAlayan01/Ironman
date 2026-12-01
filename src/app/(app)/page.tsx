@@ -4,11 +4,12 @@ import { PhaseTimeline } from "@/components/PhaseTimeline";
 import { QuickLog } from "@/components/QuickLog";
 import { Rings } from "@/components/Rings";
 import { QuoteCard } from "@/components/QuoteCard";
+import { TodoList } from "@/components/TodoList";
 import { IconEat, IconLift, IconRun } from "@/components/icons";
 import { Bar, Card, CardTitle, PageTitle, Pill } from "@/components/ui";
 import { PHASE_COLOR } from "@/lib/colors";
 import { addDays, fmtDay, isISODate } from "@/lib/dates";
-import { GREEN_SCORE, STEP_GOAL } from "@/lib/game";
+import { STEP_GOAL } from "@/lib/game";
 import { getApp } from "@/lib/load";
 import { KEY, planFor } from "@/lib/plan";
 import { quoteFor } from "@/lib/quotes";
@@ -44,15 +45,15 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     train = Math.min(1, (log.run_km ?? 0) / plan.km);
     trainLabel = `${log.run_km ?? 0} / ${plan.km} km`;
   } else {
-    train = Math.min(1, (log.sleep_h ?? 0) / 7);
-    trainLabel = "Rest day — recover (sleep 7h)";
+    train = log.lift_done ? 1 : 0;
+    trainLabel = "Rest day — walk + mobility";
   }
 
   const quote = quoteFor(date, {
-    missedYesterday: date > KEY.start && (game.results[addDays(date, -1)]?.score ?? 0) < GREEN_SCORE,
+    missedYesterday: date > KEY.start && !game.results[addDays(date, -1)]?.green,
   });
 
-  const yesterdayMissed = date > KEY.start && (game.results[addDays(date, -1)]?.score ?? 0) < GREEN_SCORE;
+  const yesterdayMissed = date > KEY.start && !game.results[addDays(date, -1)]?.green;
   const lowEnergy = log.energy != null && log.energy <= 2;
   const showWhy = !!data.settings.why_text && (yesterdayMissed || lowEnergy);
   const ghost = isToday ? game.ghost : null;
@@ -145,6 +146,8 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
               </div>
             )}
           </Card>
+
+          <TodoList date={date} todos={result?.todos ?? []} readOnly={future} />
 
           {/* rings */}
           <Card>

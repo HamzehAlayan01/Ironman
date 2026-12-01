@@ -4,7 +4,7 @@ import { BottomNav, SideNav } from "@/components/BottomNav";
 import { Header, StatusBlock } from "@/components/Header";
 import { QuoteCard } from "@/components/QuoteCard";
 import { addDays } from "@/lib/dates";
-import { GREEN_SCORE } from "@/lib/game";
+import { HABIT_COUNT } from "@/lib/game";
 import { getApp } from "@/lib/load";
 import { KEY } from "@/lib/plan";
 import { quoteFor } from "@/lib/quotes";
@@ -16,8 +16,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const today = data.today;
   const yesterday = addDays(today, -1);
   const y = game.results[yesterday];
-  const quote = quoteFor(today, { missedYesterday: yesterday >= KEY.start && (y?.score ?? 0) < GREEN_SCORE });
-  const clarity = (game.results[today]?.score ?? 0) / 9;
+  const quote = quoteFor(today, { missedYesterday: yesterday >= KEY.start && !y?.green });
+  const clarity = (game.results[today]?.score ?? 0) / HABIT_COUNT;
 
   return (
     <>

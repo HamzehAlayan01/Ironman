@@ -30,7 +30,7 @@ export default async function MorePage() {
               <ol className="mt-2 list-decimal space-y-1 pl-4">
                 <li>Open the bot you set up for this app in Telegram and press Start.</li>
                 <li>Message @userinfobot — it replies with your numeric id.</li>
-                <li>Paste that id above and save. You&apos;ll get a nudge at 9 PM if the day isn&apos;t 9/9, and a report every Saturday morning.</li>
+                <li>Paste that id above and save. You&apos;ll get a nudge at 9 PM if the day isn&apos;t 7/7, and a report every Saturday morning.</li>
               </ol>
             </details>
           </Card>

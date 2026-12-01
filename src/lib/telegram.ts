@@ -62,11 +62,11 @@ export function dailyMessage(game: Game, today: ISODate): string | null {
   const lines: string[] = [];
   if (!r || !r.logged) {
     lines.push(`⏰ <b>Nothing logged today yet.</b> Streak 🔥${game.streak} is on the line.`);
-  } else if (r.score < 9) {
+  } else if (r.score < 7) {
     const missing = HABITS.filter((h) => !r.habits[h.key]).map((h) => h.label);
-    lines.push(`📊 <b>${r.score}/9 today</b> (+${r.points} XP). Still open:`);
+    lines.push(`📊 <b>${r.score}/7 today</b> (+${r.points} XP). Still open:`);
     lines.push(missing.join(" · "));
-    if (r.score < 7) lines.push("Below 7 = not a green day. Two in a row costs the jar.");
+    if (!r.green) lines.push(r.habits.diet ? "Not green yet (5 of 7 with diet). Two misses in a row cost the jar." : "Diet decides the day — it isn't in yet.");
   } else {
     return null; // perfect day — no nagging
   }

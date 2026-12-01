@@ -66,7 +66,7 @@ export default async function PlanPage() {
                   >
                     <span
                       className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full"
-                      style={{ background: r?.logged ? scoreColor(r.score) : "rgba(255,255,255,0.08)" }}
+                      style={{ background: r?.logged ? scoreColor(r.score, r.green) : "rgba(255,255,255,0.08)" }}
                     />
                     <span className="w-16 shrink-0 text-mute">
                       {d.dayName} {fmtShort(d.date).split(" ")[0]}

@@ -63,7 +63,7 @@ export default async function ProgressPage() {
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
       <Card>
         <CardTitle right={<span className="font-mono text-[11px] text-mute">tap a day</span>}>habit heatmap</CardTitle>
-        <Heatmap cells={game.series.map((s) => ({ date: s.date, score: s.score, future: s.future }))} today={today} />
+        <Heatmap cells={game.series.map((s) => ({ date: s.date, score: s.score, green: s.green, future: s.future }))} today={today} />
       </Card>
 
       <Card>

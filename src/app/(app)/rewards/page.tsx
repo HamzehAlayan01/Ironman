@@ -57,7 +57,7 @@ export default async function RewardsPage() {
         </div>
       </div>
       <p className="-mt-1 px-1 font-mono text-[11px] leading-relaxed text-mute">
-        green day = 7+/9 · one miss a week is covered by the freeze · a second miss in a row breaks the streak · green days can
+        green day = 5+ of 7 habits, diet included · one miss a week is covered by the freeze · a second miss in a row breaks the streak · green days can
         drop bonus xp and quote cards, at random
       </p>
 

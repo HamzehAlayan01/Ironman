@@ -3,35 +3,35 @@
 // rule simply re-scores the whole history.
 
 import { addDays, dateRange, diffDays, fmtDay, fmtShort, type ISODate } from "./dates.ts";
-import { KEY, planFor, weekEnd, weekOf, weekStart, type DayPlan } from "./plan.ts";
+import { CHECKIN_DATES, KEY, planFor, weekEnd, weekOf, weekStart, type DayPlan } from "./plan.ts";
 import { ALL_QUOTES } from "./quotes.ts";
 import type { CheckIn, DayLog, RewardClaim, Settings, StrengthLog } from "./types.ts";
 
 // ---------------------------------------------------------------- habits
 
-export type HabitKey =
-  | "steps"
-  | "acv"
-  | "creatine"
-  | "magnesium"
-  | "electrolytes"
-  | "protein"
-  | "diet"
-  | "window"
-  | "sleep";
+export type HabitKey = "steps" | "protein" | "diet" | "window" | "acv" | "supplements" | "training";
 
 /** `code` is the short typographic label used in the UI instead of an icon. */
 export const HABITS: { key: HabitKey; label: string; code: string; pts: number }[] = [
-  { key: "steps", label: "6.5k steps", code: "STEP", pts: 10 },
+  { key: "diet", label: "Diet on target", code: "DIET", pts: 20 },
   { key: "protein", label: "Protein", code: "PROT", pts: 15 },
-  { key: "diet", label: "Diet on target", code: "DIET", pts: 15 },
+  { key: "training", label: "Training as planned", code: "TRAIN", pts: 10 },
+  { key: "steps", label: "6.5k steps", code: "STEP", pts: 10 },
   { key: "window", label: "Window / fast", code: "FAST", pts: 10 },
-  { key: "sleep", label: "Sleep 7h+", code: "SLP", pts: 10 },
+  { key: "supplements", label: "Supplements", code: "SUPP", pts: 10 },
   { key: "acv", label: "ACV", code: "ACV", pts: 5 },
-  { key: "creatine", label: "Creatine", code: "CRE", pts: 5 },
-  { key: "magnesium", label: "Magnesium", code: "MG", pts: 5 },
-  { key: "electrolytes", label: "Electrolytes", code: "NA+", pts: 5 },
 ];
+
+export const SUPPLEMENTS = [
+  { key: "creatine", label: "Creatine" },
+  { key: "magnesium", label: "Magnesium" },
+  { key: "omega3", label: "Omega-3" },
+  { key: "zinc", label: "Zinc" },
+] as const;
+
+export const STEP_GOAL = 6500;
+export const HABIT_COUNT = HABITS.length; // 7
+export const GREEN_SCORE = 5; // green day = 5+ of 7, and diet must be one of them
 
 /** Fines when the jar runs on XP instead of money. */
 export const XP_FINES = { longRun: 150, mealPrep: 80, doubleMiss: 50 } as const;
@@ -45,8 +45,14 @@ export function dropFor(d: ISODate): { xp: number; card: boolean } {
   return { xp, card: (h >>> 8) % 100 < 45 };
 }
 
-export const STEP_GOAL = 6500;
-export const GREEN_SCORE = 7; // a day with 7+/9 keeps the streak alive
+/** The planned session(s): lift and/or run. Rest days count the walk + mobility tick (lift_done). */
+export function trainingDone(log: DayLog | undefined, plan: DayPlan): boolean {
+  const lift = !!log?.lift_done;
+  const runOk = plan.km ? (log?.run_km ?? 0) >= plan.km * 0.8 : true;
+  if (plan.liftPlanned) return lift && runOk;
+  if (plan.km) return runOk;
+  return lift; // rest day: "walk + mobility" toggle
+}
 
 export function habitStatus(log: DayLog | undefined, plan: DayPlan): Record<HabitKey, boolean> {
   const l = log;
@@ -55,15 +61,40 @@ export function habitStatus(log: DayLog | undefined, plan: DayPlan): Record<Habi
   const carbs = l?.net_carbs ?? null;
   return {
     steps: (l?.steps ?? 0) >= STEP_GOAL,
-    acv: !!l?.acv,
-    creatine: !!l?.creatine,
-    magnesium: !!l?.magnesium,
-    electrolytes: !!l?.electrolytes,
     protein: (l?.protein ?? 0) >= m.protein - 10,
     diet: kcal != null && kcal > 0 && kcal <= m.kcal + 100 && (!plan.keto || (carbs != null && carbs <= 30)),
     window: !!l?.window_kept,
-    sleep: (l?.sleep_h ?? 0) >= 7,
+    acv: !!l?.acv,
+    supplements: !!l?.creatine && !!l?.magnesium && !!l?.omega3 && !!l?.zinc,
+    training: trainingDone(l, plan),
   };
+}
+
+export type Todo = { id: string; label: string; done: boolean; xp: number; href?: string };
+
+/** Situational to-dos: crossed off for a little XP, never part of the score or streak. */
+export function todosFor(
+  d: ISODate,
+  plan: DayPlan,
+  log: DayLog | undefined,
+  ctx: { strengthDates: Set<ISODate>; checkinDates: Set<ISODate>; weekPrepped: boolean },
+): Todo[] {
+  const out: Todo[] = [];
+  const isSat = plan.dayName === "Sat";
+  if (d <= KEY.race && plan.week > 0 && (isSat || !ctx.weekPrepped || !!log?.meal_prep)) {
+    out.push({ id: "meal_prep", label: isSat ? "Meal prep for the week" : "Meal prep — not done this week yet", done: !!log?.meal_prep, xp: 15 });
+  }
+  if (plan.liftPlanned) {
+    out.push({ id: "top_sets", label: "Log today's top sets", done: ctx.strengthDates.has(d), xp: 10, href: "/train" });
+  }
+  if (CHECKIN_DATES.includes(d)) {
+    out.push({ id: "checkin", label: "Check-in: waist, body fat, photos", done: ctx.checkinDates.has(d), xp: 20, href: "/progress#checkin" });
+  }
+  return out;
+}
+
+export function isGreen(score: number, habits: Record<HabitKey, boolean>): boolean {
+  return score >= GREEN_SCORE && habits.diet;
 }
 
 export function isLogged(log: DayLog | undefined): boolean {
@@ -73,12 +104,12 @@ export function isLogged(log: DayLog | undefined): boolean {
     log.steps != null ||
     log.protein != null ||
     log.kcal != null ||
-    log.sleep_h != null ||
     log.run_km != null ||
     !!log.acv ||
     !!log.creatine ||
     !!log.magnesium ||
-    !!log.electrolytes ||
+    !!log.omega3 ||
+    !!log.zinc ||
     !!log.window_kept ||
     !!log.lift_done
   );
@@ -87,7 +118,8 @@ export function isLogged(log: DayLog | undefined): boolean {
 export type DayResult = {
   date: ISODate;
   logged: boolean;
-  score: number; // 0–9
+  score: number; // 0–7
+  green: boolean; // 5+ of 7 with diet
   habits: Record<HabitKey, boolean>;
   basePoints: number; // before the streak bonus
   breakdown: { label: string; pts: number }[];
@@ -123,14 +155,18 @@ export function scoreDay(log: DayLog | undefined, plan: DayPlan): DayResult {
   }
   if (log?.weight != null) breakdown.push({ label: "Weigh-in", pts: 5 });
   const liftDone = !!log?.lift_done;
-  if (liftDone) breakdown.push({ label: plan.liftPlanned ? "Lift" : "Bonus lift", pts: plan.liftPlanned ? 25 : 10 });
+  if (liftDone) {
+    const rest = !plan.liftPlanned && !plan.km;
+    breakdown.push({ label: plan.liftPlanned ? "Lift" : rest ? "Walk + mobility" : "Bonus lift", pts: plan.liftPlanned ? 25 : 10 });
+  }
   const r = runPoints(plan, log?.run_km ?? null);
   if (r.pts) breakdown.push({ label: r.label, pts: r.pts });
-  if (score === 9) breakdown.push({ label: "Perfect day", pts: 20 });
+  if (score === HABIT_COUNT) breakdown.push({ label: "Perfect day", pts: 20 });
   return {
     date: plan.date,
     logged: isLogged(log),
     score,
+    green: isGreen(score, habits),
     habits,
     basePoints: breakdown.reduce((a, b) => a + b.pts, 0),
     breakdown,
@@ -198,6 +234,7 @@ export type SeriesPoint = {
   avg7: number | null;
   target: number;
   score: number | null;
+  green: boolean;
   points: number; // cumulative
   future: boolean;
 };
@@ -238,7 +275,13 @@ export function computeGame(input: GameInput) {
   const last = today < KEY.start ? KEY.start : today;
   const days = dateRange(KEY.start, last > KEY.planEnd ? KEY.planEnd : last);
 
-  const results = new Map<ISODate, DayResult & { streakBonus: number; drop: number; card: boolean; points: number; freeze: boolean }>();
+  const results = new Map<
+    ISODate,
+    DayResult & { streakBonus: number; drop: number; card: boolean; points: number; freeze: boolean; todos: Todo[] }
+  >();
+  const strengthDates = new Set(input.strength.map((x) => x.date));
+  const checkinDates = new Set(input.checkins.map((x) => x.date));
+  const preppedWeeks = new Set(input.logs.filter((l) => l.meal_prep).map((l) => weekOf(l.date)));
   let cards = 0;
   let streak = 0;
   let best = 0;
@@ -251,7 +294,7 @@ export function computeGame(input: GameInput) {
   for (const d of days) {
     const p = planFor(d);
     const r = scoreDay(logMap.get(d), p);
-    const green = r.score >= GREEN_SCORE;
+    const green = r.green;
     let bonus = 0;
     let freeze = false;
     if (green) {
@@ -275,9 +318,12 @@ export function computeGame(input: GameInput) {
     }
     const drop = green ? dropFor(d) : { xp: 0, card: false };
     if (drop.card) cards++;
-    const points = r.basePoints + bonus + drop.xp;
+    const todos = todosFor(d, p, logMap.get(d), { strengthDates, checkinDates, weekPrepped: preppedWeeks.has(p.week) });
+    const todoXp = todos.filter((t) => t.done).reduce((a, t) => a + t.xp, 0);
+    const breakdown = [...r.breakdown, ...todos.filter((t) => t.done).map((t) => ({ label: t.label.split(" —")[0], pts: t.xp }))];
+    const points = r.basePoints + bonus + drop.xp + todoXp;
     total += points;
-    results.set(d, { ...r, streakBonus: bonus, drop: drop.xp, card: drop.card, points, freeze });
+    results.set(d, { ...r, breakdown, streakBonus: bonus, drop: drop.xp, card: drop.card, points, freeze, todos });
 
     // missed long run → jar (race days excluded)
     if (d < today && p.isLongRun && !p.isRace && p.km && (logMap.get(d)?.run_km ?? 0) < p.km * 0.7) {
@@ -337,6 +383,7 @@ export function computeGame(input: GameInput) {
       avg7,
       target: targetWeight(d, s),
       score: r && r.logged ? r.score : null,
+      green: !!r?.green,
       points: cum,
       future,
     });
@@ -361,7 +408,7 @@ export function computeGame(input: GameInput) {
       actualKm: Math.round(ds.reduce((a, d) => a + (logMap.get(d)?.run_km ?? 0), 0) * 10) / 10,
       liftsPlanned: ps.filter((p) => p.liftPlanned).length,
       liftsDone: ds.filter((d) => !!logMap.get(d)?.lift_done).length,
-      greenDays: ds.filter((d) => (results.get(d)?.score ?? 0) >= GREEN_SCORE).length,
+      greenDays: ds.filter((d) => !!results.get(d)?.green).length,
       avgWeight: ws.length ? Math.round((ws.reduce((a, b) => a + b, 0) / ws.length) * 10) / 10 : null,
       points: ds.reduce((a, d) => a + (results.get(d)?.points ?? 0), 0),
       mealPrep: ds.some((d) => !!logMap.get(d)?.meal_prep),
@@ -407,7 +454,7 @@ export function computeGame(input: GameInput) {
     const l = logMap.get(d);
     return planFor(d).keto && l?.net_carbs != null && l.net_carbs <= 30;
   }).length;
-  const ramadanGreen = days.filter((d) => planFor(d).ramadan && (results.get(d)?.score ?? 0) >= GREEN_SCORE).length;
+  const ramadanGreen = days.filter((d) => planFor(d).ramadan && !!results.get(d)?.green).length;
   const ironWeek = weeks.find((w) => w.end < today && w.liftsPlanned >= 3 && w.liftsDone >= w.liftsPlanned);
   const perfectWeek = weeks.find((w) => w.week > 0 && w.greenDays >= 7);
   const runDate = (km: number) => input.logs.filter((l) => (l.run_km ?? 0) >= km).map((l) => l.date).sort()[0];
@@ -415,7 +462,7 @@ export function computeGame(input: GameInput) {
 
   const badges: Badge[] = [
     { id: "first", code: "01", name: "First step", desc: "Log your first day", date: loggedDays[0] },
-    { id: "perfect", code: "9/9", name: "Perfect 9", desc: "A 9/9 day", date: firstWhere((d) => results.get(d)?.score === 9) },
+    { id: "perfect", code: "ALL", name: "Perfect day", desc: "All 7 habits", date: firstWhere((d) => results.get(d)?.score === HABIT_COUNT) },
     { id: "streak7", code: "7D", name: "On fire", desc: "7-day green streak", date: streakDate(days, results, 7) },
     { id: "streak30", code: "30D", name: "Unbreakable", desc: "30-day green streak", date: streakDate(days, results, 30) },
     { id: "half", code: "21K", name: "Half marathoner", desc: "Run 21.1 km", date: runDate(21) },
@@ -522,7 +569,7 @@ export function computeGame(input: GameInput) {
       return {
         km: Math.round(ds.reduce((a, d) => a + (logMap.get(d)?.run_km ?? 0), 0) * 10) / 10,
         lifts: ds.filter((d) => !!logMap.get(d)?.lift_done).length,
-        green: ds.filter((d) => (results.get(d)?.score ?? 0) >= GREEN_SCORE).length,
+        green: ds.filter((d) => !!results.get(d)?.green).length,
       };
     };
     const ws = weekStart(curWeek);
@@ -569,12 +616,12 @@ export type Game = ReturnType<typeof computeGame>;
 
 function streakDate(
   days: ISODate[],
-  results: Map<ISODate, { score: number }>,
+  results: Map<ISODate, { green: boolean }>,
   n: number,
 ): ISODate | undefined {
   let run = 0;
   for (const d of days) {
-    run = (results.get(d)?.score ?? 0) >= GREEN_SCORE ? run + 1 : 0;
+    run = results.get(d)?.green ? run + 1 : 0;
     if (run >= n) return d;
   }
   return undefined;

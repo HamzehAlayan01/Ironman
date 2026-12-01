@@ -4,12 +4,18 @@ import { useEffect, useRef, useState } from "react";
 import { saveDay } from "@/app/actions";
 import { scoreColor, scoreLabel } from "@/lib/colors";
 import { fmtDuration, parseDuration } from "@/lib/dates";
-import { HABITS, habitStatus, runPoints, STEP_GOAL } from "@/lib/game";
+import { GREEN_SCORE, HABIT_COUNT, HABITS, habitStatus, runPoints, STEP_GOAL, SUPPLEMENTS } from "@/lib/game";
 import type { DayPlan } from "@/lib/plan";
 import type { DayLog, DayPatch } from "@/lib/types";
 
-type NumKey = "weight" | "steps" | "protein" | "kcal" | "net_carbs" | "sleep_h" | "run_km";
-type BoolKey = "acv" | "creatine" | "magnesium" | "electrolytes" | "window_kept" | "lift_done" | "meal_prep";
+type NumKey = "weight" | "steps" | "protein" | "kcal" | "net_carbs" | "run_km";
+type BoolKey = "acv" | "creatine" | "magnesium" | "omega3" | "zinc" | "window_kept" | "lift_done";
+
+function buzz(p: number | number[]) {
+  try {
+    navigator.vibrate?.(p);
+  } catch {}
+}
 
 const ENERGY = ["1", "2", "3", "4", "5"];
 
@@ -22,7 +28,9 @@ export function QuickLog({ initial, plan, readOnly }: { initial: DayLog; plan: D
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mounted = useRef(true);
   const [celebrate, setCelebrate] = useState(false);
-  const wasPerfect = useRef(habitStatusScore(initial, plan) === 9);
+  const wasPerfect = useRef(habitStatusScore(initial, plan) === HABIT_COUNT);
+  const [chip, setChip] = useState<{ id: number; text: string } | null>(null);
+  const prevScore = useRef(habitStatusScore(initial, plan));
 
   const pendingDate = useRef(initial.date);
 
@@ -74,6 +82,7 @@ export function QuickLog({ initial, plan, readOnly }: { initial: DayLog; plan: D
 
   function setBool(k: BoolKey) {
     const v = !log[k];
+    buzz(v ? 10 : 5);
     setLog((l) => ({ ...l, [k]: v }));
     queue({ [k]: v });
   }
@@ -97,16 +106,26 @@ export function QuickLog({ initial, plan, readOnly }: { initial: DayLog; plan: D
 
   const habits = habitStatus(log, plan);
   const score = HABITS.filter((h) => habits[h.key]).length;
+  const green = score >= GREEN_SCORE && habits.diet;
   useEffect(() => {
-    if (score === 9 && !wasPerfect.current) {
+    // +XP chip whenever a habit lands
+    if (score > prevScore.current) {
+      const gained = HABITS.filter((h) => habits[h.key]).reduce((a, h) => a + h.pts, 0);
+      const before = prevScore.current;
+      setChip({ id: Date.now(), text: score === HABIT_COUNT ? "all seven" : `+${score - before} habit${score - before > 1 ? "s" : ""} · ${gained} xp` });
+    }
+    prevScore.current = score;
+    if (score === HABIT_COUNT && !wasPerfect.current) {
       wasPerfect.current = true;
       setCelebrate(true);
+      buzz([30, 40, 30]);
       const t = setTimeout(() => setCelebrate(false), 1900);
       return () => clearTimeout(t);
     }
-    if (score < 9) wasPerfect.current = false;
-  }, [score]);
-  const color = scoreColor(score);
+    if (score < HABIT_COUNT) wasPerfect.current = false;
+  }, [score]); // eslint-disable-line react-hooks/exhaustive-deps
+  const color = scoreColor(score, green);
+  const toGreen = !habits.diet ? "diet decides the day" : green ? (score === HABIT_COUNT ? "all seven" : "green — streak safe") : `${GREEN_SCORE - score} more for green`;
   const pace = log.run_km && log.run_seconds ? fmtDuration(log.run_seconds / log.run_km) : null;
   const run = runPoints(plan, log.run_km);
   const fast = plan.ramadan ? "Fast kept" : "16:8 window";
@@ -120,13 +139,19 @@ export function QuickLog({ initial, plan, readOnly }: { initial: DayLog; plan: D
             <div className="label">habits</div>
             <div className="text-5xl font-black tabular-nums tracking-tighter" style={{ color }}>
               {score}
-              <span className="text-xl text-mute">/9</span>
+              <span className="text-xl text-mute">/{HABIT_COUNT}</span>
             </div>
           </div>
           <div className="text-right">
-            <div className="text-sm font-bold" style={{ color }}>
-              {scoreLabel(score)}
+            <div className="relative text-sm font-bold" style={{ color }}>
+              {scoreLabel(score, green)}
+              {chip && (
+                <span key={chip.id} className="xp-float pointer-events-none absolute -top-5 right-0 whitespace-nowrap font-mono text-[11px] text-xp">
+                  {chip.text}
+                </span>
+              )}
             </div>
+            {!readOnly && <div className="font-mono text-[11px] text-fog">{toGreen}</div>}
             <div className="text-xs text-mute">
               {status === "saving" && "Saving…"}
               {status === "saved" && "Saved"}
@@ -135,39 +160,69 @@ export function QuickLog({ initial, plan, readOnly }: { initial: DayLog; plan: D
             </div>
           </div>
         </div>
-        <div className="mt-4 grid grid-cols-9 gap-1">
+        <div className="mt-4 grid grid-cols-7 gap-1.5">
           {HABITS.map((h) => (
             <div key={h.key} title={h.label} className="text-center">
               <div
-                className={`h-1.5 rounded-full transition ${habits[h.key] ? "pop" : ""}`}
+                className={`bar-fill h-1.5 rounded-full ${habits[h.key] ? "is-on" : ""}`}
                 style={{ background: habits[h.key] ? color : "rgba(255,255,255,0.07)" }}
               />
               <div className={`mt-1.5 font-mono text-[9px] tracking-wider ${habits[h.key] ? "text-white" : "text-mute/60"}`}>{h.code}</div>
             </div>
           ))}
         </div>
-        {score === 9 && !readOnly && celebrate && (
+        {score === HABIT_COUNT && !readOnly && celebrate && (
           <div className="pointer-events-none fixed inset-0 z-50 grid place-items-center">
             <div className="perfect display text-7xl text-white md:text-9xl">perfect.</div>
           </div>
         )}
       </div>
 
-      {/* toggles */}
+      {/* habits you tick */}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        <Toggle on={!!log.acv} onClick={() => setBool("acv")} label="ACV" disabled={readOnly} />
-        <Toggle on={!!log.creatine} onClick={() => setBool("creatine")} label="Creatine 5 g" disabled={readOnly} />
-        <Toggle on={!!log.magnesium} onClick={() => setBool("magnesium")} label="Magnesium" disabled={readOnly} />
-        <Toggle on={!!log.electrolytes} onClick={() => setBool("electrolytes")} label="Electrolytes" disabled={readOnly} />
-        <Toggle on={!!log.window_kept} onClick={() => setBool("window_kept")} label={fast} disabled={readOnly} />
         <Toggle
           on={!!log.lift_done}
           onClick={() => setBool("lift_done")}
-          label={plan.liftPlanned ? `${plan.lift.split(/[ (·—]/)[0]} done` : "Bonus lift"}
+          label={
+            plan.liftPlanned
+              ? `${plan.lift.split(/[ (·—]/)[0]} done`
+              : !plan.km
+                ? "Walk + mobility"
+                : "Bonus lift"
+          }
           disabled={readOnly}
-          big={plan.liftPlanned}
+          big={plan.liftPlanned || !plan.km}
         />
-        <Toggle on={!!log.meal_prep} onClick={() => setBool("meal_prep")} label="Meal prep" disabled={readOnly} />
+        <Toggle on={!!log.window_kept} onClick={() => setBool("window_kept")} label={fast} disabled={readOnly} />
+        <Toggle on={!!log.acv} onClick={() => setBool("acv")} label="ACV" disabled={readOnly} />
+      </div>
+
+      {/* supplements: one habit, four ticks */}
+      <div className={`rounded-2xl border p-3 transition md:p-4 ${habits.supplements ? "border-go/40" : "border-white/[0.06]"} bg-panel/80`}>
+        <div className="mb-2.5 flex items-center justify-between">
+          <span className="label">supplements</span>
+          {!readOnly && (
+            <button
+              type="button"
+              onClick={() => {
+                const all = !habits.supplements;
+                const patch: DayPatch = {};
+                for (const sp of SUPPLEMENTS) patch[sp.key] = all;
+                setLog((l) => ({ ...l, ...patch }));
+                queue(patch);
+                buzz(all ? [10, 30, 10] : 8);
+              }}
+              className="rounded-full border border-white/15 px-2.5 py-0.5 font-mono text-[11px] text-white/80 hover:border-white/40"
+            >
+              {habits.supplements ? "clear" : "all taken"}
+            </button>
+          )}
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {SUPPLEMENTS.map((sp) => (
+            <Toggle key={sp.key} on={!!log[sp.key]} onClick={() => setBool(sp.key)} label={sp.label} disabled={readOnly} compact />
+          ))}
+        </div>
       </div>
 
       {/* numbers */}
@@ -205,7 +260,6 @@ export function QuickLog({ initial, plan, readOnly }: { initial: DayLog; plan: D
           disabled={readOnly}
           ok={plan.keto ? log.net_carbs != null && log.net_carbs <= 30 : undefined}
         />
-        <Num label="Sleep" unit="h" value={text.sleep_h} onChange={(v) => setNum("sleep_h", v)} disabled={readOnly} decimal ok={habits.sleep} />
       </div>
 
       {/* run */}
@@ -278,7 +332,6 @@ function toText(l: DayLog): Record<string, string> {
     protein: s(l.protein),
     kcal: s(l.kcal),
     net_carbs: s(l.net_carbs),
-    sleep_h: s(l.sleep_h),
     run_km: s(l.run_km),
     run_time: l.run_seconds ? fmtDuration(l.run_seconds, l.run_seconds >= 3600) : "",
     notes: l.notes ?? "",
@@ -291,19 +344,21 @@ function Toggle({
   label,
   disabled,
   big,
+  compact,
 }: {
   on: boolean;
   onClick: () => void;
   label: string;
   disabled?: boolean;
   big?: boolean;
+  compact?: boolean;
 }) {
   return (
     <button
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className={`flex items-center gap-3 rounded-xl border px-3 py-3 text-left text-sm font-semibold transition active:scale-[0.98] ${
+      className={`flex items-center gap-3 rounded-xl border px-3 ${compact ? "py-2" : "py-3"} text-left text-sm font-semibold transition active:scale-[0.98] ${
         on ? "border-white/30 bg-white/[0.07] text-white" : `border-white/[0.06] bg-panel/80 text-white/70 hover:border-white/15 ${big ? "border-white/20" : ""}`
       }`}
     >
@@ -312,7 +367,7 @@ function Toggle({
       >
         {on && (
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-            <path d="m5 12.5 4.5 4.5L19 7.5" />
+            <path className="tick-draw" d="m5 12.5 4.5 4.5L19 7.5" />
           </svg>
         )}
       </span>

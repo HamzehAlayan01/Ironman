@@ -27,10 +27,11 @@ test("key days", () => {
 
 test("scoring + streak + jar", () => {
   const p = planFor("2026-12-07");
-  const full = { ...emptyLog("2026-12-07"), steps: 8000, acv: true, creatine: true, magnesium: true, electrolytes: true,
+  const full = { ...emptyLog("2026-12-07"), steps: 8000, acv: true, creatine: true, magnesium: true, omega3: true, zinc: true,
     protein: 185, kcal: 2350, net_carbs: 22, window_kept: true, sleep_h: 7.5, weight: 94, lift_done: true, run_km: 3 };
   const r = scoreDay(full, p);
-  assert.equal(r.score, 9);
+  assert.equal(r.score, 7);
+  assert.equal(r.green, true);
   assert.equal(r.basePoints, 80 + 5 + 25 + 20 + 20);
   const logs: DayLog[] = dateRange("2026-12-01", "2026-12-10").map((d) => ({ ...full, date: d }));
   logs[5] = emptyLog(logs[5].date); // one miss → freeze
@@ -62,4 +63,16 @@ test("jar in XP mode costs XP, in JD mode costs nothing", () => {
   assert.ok(xp.jar.xpFined > 0);
   assert.equal(jd.totalPoints - xp.totalPoints, xp.jar.xpFined);
   assert.ok(jd.jar.owed > 0);
+});
+
+test("green needs 5 of 7 with diet", () => {
+  const p = planFor("2026-12-08"); // Tue: Arms
+  const noDiet = { ...emptyLog("2026-12-08"), steps: 9000, acv: true, creatine: true, magnesium: true, omega3: true, zinc: true,
+    protein: 190, window_kept: true, lift_done: true };
+  const r1 = scoreDay(noDiet, p);
+  assert.equal(r1.score, 6);
+  assert.equal(r1.green, false);
+  const r2 = scoreDay({ ...noDiet, kcal: 2300, net_carbs: 20, acv: false, steps: 100 }, p);
+  assert.equal(r2.score, 5);
+  assert.equal(r2.green, true);
 });

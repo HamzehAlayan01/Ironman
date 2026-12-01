@@ -20,6 +20,12 @@ export const KEY = {
   planEnd: "2027-08-31", // keep logging through the summer cut
 } as const;
 
+/** Every second Saturday (plus the baseline and a post-race check). */
+export const CHECKIN_DATES: ISODate[] = [
+  "2026-12-01", "2026-12-19", "2027-01-02", "2027-01-16", "2027-01-30", "2027-02-13",
+  "2027-02-27", "2027-03-13", "2027-03-27", "2027-04-03",
+];
+
 export type Macros = { kcal: number; protein: number; carbs: number; fat: number; note: string };
 
 export const MACROS: Record<string, Macros> = {

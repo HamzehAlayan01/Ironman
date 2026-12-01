@@ -1,16 +1,18 @@
-export function scoreColor(score: number | null | undefined): string {
+/** Day colour from the 7-habit score. A day without diet can't be green. */
+export function scoreColor(score: number | null | undefined, green?: boolean): string {
   if (score == null) return "rgba(255,255,255,0.06)";
-  if (score >= 9) return "#2dd4bf";
-  if (score >= 7) return "#3ddc84";
-  if (score >= 5) return "#f0a43a";
+  if (score >= 7) return "#2dd4bf";
+  if (score >= 5 && green !== false) return "#3ddc84";
+  if (score >= 3) return "#f0a43a";
   return "#ef4565";
 }
 
-export function scoreLabel(score: number | null | undefined): string {
+export function scoreLabel(score: number | null | undefined, green?: boolean): string {
   if (score == null) return "Not logged";
-  if (score >= 9) return "Perfect";
-  if (score >= 7) return "Green";
-  if (score >= 5) return "Meh";
+  if (score >= 7) return "Perfect";
+  if (score >= 5 && green !== false) return "Green";
+  if (score >= 5) return "Diet missed";
+  if (score >= 3) return "Meh";
   return "Rough";
 }
 

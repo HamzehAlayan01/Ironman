@@ -7,12 +7,14 @@ export type DayLog = {
   acv: boolean | null;
   creatine: boolean | null;
   magnesium: boolean | null;
-  electrolytes: boolean | null;
+  omega3: boolean | null;
+  zinc: boolean | null;
+  electrolytes: boolean | null; // legacy, no longer shown
   protein: number | null;
   kcal: number | null;
   net_carbs: number | null;
   window_kept: boolean | null;
-  sleep_h: number | null;
+  sleep_h: number | null; // legacy, no longer shown
   lift_done: boolean | null;
   run_km: number | null;
   run_seconds: number | null;
@@ -36,6 +38,8 @@ export const BOOL_FIELDS = [
   "acv",
   "creatine",
   "magnesium",
+  "omega3",
+  "zinc",
   "electrolytes",
   "window_kept",
   "lift_done",
@@ -52,6 +56,8 @@ export function emptyLog(date: ISODate): DayLog {
     acv: null,
     creatine: null,
     magnesium: null,
+    omega3: null,
+    zinc: null,
     electrolytes: null,
     protein: null,
     kcal: null,
