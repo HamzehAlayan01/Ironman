@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { PageTitle, Pill } from "@/components/ui";
+import { Elevation, NextStop, Stations } from "@/components/Road";
+import { Card, CardTitle, PageTitle, Pill } from "@/components/ui";
 import { PHASE_COLOR, scoreColor } from "@/lib/colors";
 import { dateRange, fmtShort } from "@/lib/dates";
 import { getApp } from "@/lib/load";
@@ -12,7 +13,23 @@ export default async function PlanPage() {
 
   return (
     <>
-      <PageTitle title="the plan" sub="17 weeks · 3 runs a week · weeks run sat → fri" />
+      <PageTitle title="the road" sub="1 dec → 2 apr · 17 weeks · 3 runs a week" />
+
+      <div className="grid gap-4 lg:grid-cols-[1fr_1.2fr] lg:items-start">
+        <div className="space-y-4">
+          <NextStop road={game.road} />
+          <Card>
+            <CardTitle right={<span className="font-mono text-[11px] text-mute">dots = what you ran</span>}>long runs, as a climb</CardTitle>
+            <Elevation road={game.road} />
+          </Card>
+        </div>
+        <Card>
+          <CardTitle>stations</CardTitle>
+          <Stations road={game.road} />
+        </Card>
+      </div>
+
+      <h2 className="label pt-4">week by week</h2>
       <div className="grid grid-cols-3 gap-2 text-center text-xs">
         <div className="rounded-xl border border-white/[0.06] bg-panel/80 p-2">
           <div className="text-mute">Mon</div>

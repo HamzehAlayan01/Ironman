@@ -70,6 +70,15 @@ export function habitStatus(log: DayLog | undefined, plan: DayPlan): Record<Habi
   };
 }
 
+const PHASE_HEX: Record<string, string> = {
+  "Half week": "#f0a43a", Recovery: "#5fb4ff", "Base build": "#3ddc84", Ramadan: "#a78bfa",
+  Peak: "#ef4565", Taper: "#2dd4bf", "RACE DAY": "#facc15", "Summer cut": "#ff8a4c",
+};
+function PHASE_COLOR_BY_DATE(d: ISODate): string {
+  if (d === KEY.carbsBack) return "#ff8a4c";
+  return PHASE_HEX[planFor(d).phase] ?? "#9aa3ad";
+}
+
 export type Todo = { id: string; label: string; done: boolean; xp: number; href?: string };
 
 /** Situational to-dos: crossed off for a little XP, never part of the score or streak. */
@@ -634,6 +643,52 @@ export function computeGame(input: GameInput) {
     ghost = { now: span(ws, today), then: span(addDays(ws, -7), addDays(today, -7)) };
   }
 
+  // ------------------------------------------------ the road: stations from start to race
+  const STATIONS: { date: ISODate; name: string; note: string; km?: number }[] = [
+    { date: KEY.start, name: "Start", note: `${s.start_weight} kg, day one` },
+    { date: KEY.half, name: "Half marathon", note: "21.1 km, solo", km: 21 },
+    { date: KEY.ketoStart, name: "Keto starts", note: "≤ 30 g net carbs" },
+    { date: "2026-12-20", name: "Fat-adapted", note: "keto flu behind you" },
+    { date: "2027-01-15", name: "First 20K", note: "long run hits 20", km: 20 },
+    { date: KEY.ramadanStart, name: "Ramadan", note: "lift after iftar" },
+    { date: KEY.carbsBack, name: "Carbs back", note: "fuel the peak" },
+    { date: KEY.peak, name: "Peak run", note: "30–32 km rehearsal", km: 30 },
+    { date: KEY.taper, name: "Taper", note: "less volume, keep pace" },
+    { date: KEY.race, name: "Marathon", note: "42.2 km", km: 42 },
+  ];
+  const avgNear = (d: ISODate) => {
+    for (let i = 0; i <= 4; i++) {
+      const v = series.find((p) => p.date === addDays(d, -i))?.avg7;
+      if (v != null) return v;
+    }
+    return null;
+  };
+  const nextIdx = STATIONS.findIndex((st) => st.date > today);
+  const stations = STATIONS.map((st, i) => {
+    const passed = st.date <= today;
+    const ranIt = st.km ? input.logs.some((l) => l.date <= addDays(st.date, 3) && (l.run_km ?? 0) >= st.km!) : null;
+    return {
+      ...st,
+      phaseColor: PHASE_COLOR_BY_DATE(st.date),
+      target: targetWeight(st.date, s),
+      actual: passed ? avgNear(st.date) : null,
+      status: passed ? (ranIt === false && st.date < today ? "missed" : "done") : i === nextIdx ? "next" : "ahead",
+      daysAway: Math.max(0, diffDays(st.date, today)),
+    };
+  });
+  const prev = nextIdx > 0 ? STATIONS[nextIdx - 1] : null;
+  const nxt = nextIdx >= 0 ? STATIONS[nextIdx] : null;
+  const legProgress =
+    prev && nxt ? Math.min(1, Math.max(0, diffDays(today, prev.date) / Math.max(1, diffDays(nxt.date, prev.date)))) : 1;
+  const profile = weeks
+    .filter((w) => w.week <= 17)
+    .map((w) => {
+      const longPlan = dateRange(w.start, w.end).map(planFor).find((p) => p.isLongRun || p.isRace)?.km ?? 0;
+      const longDone = dateRange(w.start, w.end).reduce((a, d) => Math.max(a, logMap.get(d)?.run_km ?? 0), 0);
+      return { week: w.week, plan: longPlan, done: longDone, past: w.end < today, current: w.start <= today && today <= w.end };
+    });
+  const road = { stations, nextIdx, legProgress, profile };
+
   // ------------------------------------------------ collectible quote cards (dropped on green days)
   const collected = Math.min(cards, ALL_QUOTES.length);
 
@@ -642,6 +697,7 @@ export function computeGame(input: GameInput) {
     scenes,
     nextUp,
     ghost,
+    road,
     cards: { collected, total: ALL_QUOTES.length, list: ALL_QUOTES.slice(0, collected) },
     totalPoints: total,
     level: lvl,
