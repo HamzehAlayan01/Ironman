@@ -55,7 +55,6 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const yesterdayMissed = date > KEY.start && (game.results[addDays(date, -1)]?.score ?? 0) < GREEN_SCORE;
   const lowEnergy = log.energy != null && log.energy <= 2;
   const showWhy = !!data.settings.why_text && (yesterdayMissed || lowEnergy);
-  const ring = (v: number) => (v >= 1 ? "#3ddc84" : "#e8ecf0");
   const ghost = isToday ? game.ghost : null;
 
   return (
@@ -66,7 +65,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span>{fmtDay(date).toLowerCase()}</span>
             <span>w{plan.week}</span>
-            <span>{plan.phase.toLowerCase()}</span>
+            <span style={{ color: PHASE_COLOR[plan.phase] }}>{plan.phase.toLowerCase()}</span>
             {!isToday && (
               <Link href="/" className="text-white underline decoration-white/30 underline-offset-4">
                 back to today
@@ -151,9 +150,9 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
           <Card>
             <Rings
               rings={[
-                { label: "Move", value: move, color: ring(move), detail: `${(log.steps ?? 0).toLocaleString()} / ${STEP_GOAL.toLocaleString()} steps` },
-                { label: "Fuel", value: fuel, color: ring(fuel), detail: "Protein, calories, window" },
-                { label: "Train", value: train, color: ring(train), detail: trainLabel },
+                { label: "Move", value: move, color: "#ef4565", detail: `${(log.steps ?? 0).toLocaleString()} / ${STEP_GOAL.toLocaleString()} steps` },
+                { label: "Fuel", value: fuel, color: "#3ddc84", detail: "Protein, calories, window" },
+                { label: "Train", value: train, color: "#5fb4ff", detail: trainLabel },
               ]}
             />
           </Card>
@@ -169,7 +168,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
                       <span className="font-semibold">{n.label}</span>
                       <span className="font-mono text-xs text-mute">{n.detail} to go</span>
                     </div>
-                    <Bar value={n.progress} color="#e8ecf0" height={4} />
+                    <Bar value={n.progress} color="#8b9cff" height={4} />
                   </li>
                 ))}
               </ul>
@@ -203,24 +202,24 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
           {/* xp breakdown */}
           {result && result.breakdown.length > 0 && (
             <Card>
-              <CardTitle right={<span className="font-mono text-lg font-bold text-white">+{result.points} xp</span>}>earned</CardTitle>
+              <CardTitle right={<span className="font-mono text-lg font-bold text-xp">+{result.points} xp</span>}>earned</CardTitle>
               <ul className="space-y-1.5 text-sm">
                 {result.breakdown.map((b) => (
                   <li key={b.label} className="flex justify-between">
                     <span className="text-white/75">{b.label}</span>
-                    <span className="font-mono tabular-nums text-white/90">+{b.pts}</span>
+                    <span className="font-mono tabular-nums text-xp">+{b.pts}</span>
                   </li>
                 ))}
                 {result.streakBonus > 0 && (
                   <li className="flex justify-between">
                     <span className="text-white/75">Streak bonus</span>
-                    <span className="font-mono tabular-nums text-white/90">+{result.streakBonus}</span>
+                    <span className="font-mono tabular-nums text-fire">+{result.streakBonus}</span>
                   </li>
                 )}
                 {result.drop > 0 && (
                   <li className="flex justify-between">
-                    <span className="text-white">Lucky drop</span>
-                    <span className="font-mono font-bold tabular-nums text-white">+{result.drop}</span>
+                    <span className="text-yellow-300">Lucky drop</span>
+                    <span className="font-mono font-bold tabular-nums text-yellow-300">+{result.drop}</span>
                   </li>
                 )}
                 {result.card && (
@@ -259,7 +258,7 @@ function PlanRow({
 }) {
   return (
     <div className={`flex items-start gap-3 ${dim ? "opacity-45" : ""}`}>
-      <span className="mt-0.5 text-white/70">{icon}</span>
+      <span className="mt-0.5 text-gem">{icon}</span>
       <div className="min-w-0 flex-1">
         <div className="font-semibold leading-snug">
           {title}

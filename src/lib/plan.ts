@@ -310,12 +310,12 @@ export const RUN_NOTES: Record<number, string> = {
   17: "Race week: no legs, no run home. Carb load Wed–Thu. Fri: 42.2 km.",
 };
 
-export const TIMELINE: { label: string; from: ISODate; to: ISODate }[] = [
-  { label: "Half", from: KEY.start, to: KEY.half },
-  { label: "Recovery", from: "2026-12-05", to: "2026-12-18" },
-  { label: "Keto build", from: "2026-12-19", to: "2027-02-07" },
-  { label: "Ramadan", from: KEY.ramadanStart, to: KEY.ramadanEnd },
-  { label: "Peak", from: "2027-03-09", to: "2027-03-19" },
-  { label: "Taper", from: KEY.taper, to: "2027-04-01" },
-  { label: "Race", from: KEY.race, to: KEY.race },
+export const TIMELINE: { label: string; from: ISODate; to: ISODate; color: string }[] = [
+  { label: "Half", from: KEY.start, to: KEY.half, color: "#f0a43a" },
+  { label: "Recovery", from: "2026-12-05", to: "2026-12-18", color: "#5fb4ff" },
+  { label: "Keto build", from: "2026-12-19", to: "2027-02-07", color: "#3ddc84" },
+  { label: "Ramadan", from: KEY.ramadanStart, to: KEY.ramadanEnd, color: "#a78bfa" },
+  { label: "Peak", from: "2027-03-09", to: "2027-03-19", color: "#ef4565" },
+  { label: "Taper", from: KEY.taper, to: "2027-04-01", color: "#2dd4bf" },
+  { label: "Race", from: KEY.race, to: KEY.race, color: "#facc15" },
 ];

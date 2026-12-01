@@ -94,8 +94,8 @@ export function XpChart({
       <AreaChart data={data} margin={{ top: 8, right: 8, left: -10, bottom: 0 }}>
         <defs>
           <linearGradient id="xp" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#e8ecf0" stopOpacity={0.25} />
-            <stop offset="100%" stopColor="#e8ecf0" stopOpacity={0} />
+            <stop offset="0%" stopColor="#8b9cff" stopOpacity={0.5} />
+            <stop offset="100%" stopColor="#8b9cff" stopOpacity={0} />
           </linearGradient>
         </defs>
         <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
@@ -106,26 +106,25 @@ export function XpChart({
           <ReferenceLine
             key={t.label}
             y={t.points}
-            stroke="#6e757e"
+            stroke="#facc15"
             strokeDasharray="3 3"
-            label={{ value: t.label, fill: "#9aa3ad", fontSize: 11, position: "insideTopLeft" }}
+            label={{ value: t.label, fill: "#facc15", fontSize: 11, position: "insideTopLeft" }}
           />
         ))}
-        <Area dataKey="points" stroke="#e8ecf0" strokeWidth={2} fill="url(#xp)" isAnimationActive={false} />
+        <Area dataKey="points" stroke="#8b9cff" strokeWidth={2.5} fill="url(#xp)" isAnimationActive={false} />
       </AreaChart>
     </ResponsiveContainer>
   );
 }
 
-// greyscale + dash patterns: minimal, still tellable apart
 const LIFT_STYLES = [
-  { stroke: "#f2f4f6" },
-  { stroke: "#f2f4f6", dash: "5 4" },
-  { stroke: "#a6adb5" },
-  { stroke: "#a6adb5", dash: "5 4" },
-  { stroke: "#6b737c" },
-  { stroke: "#6b737c", dash: "5 4" },
-];
+  { stroke: "#ef4565" },
+  { stroke: "#3ddc84" },
+  { stroke: "#5fb4ff" },
+  { stroke: "#f0a43a" },
+  { stroke: "#8b9cff" },
+  { stroke: "#2dd4bf" },
+] as { stroke: string; dash?: string }[];
 
 export function StrengthChart({ rows, lifts }: { rows: Record<string, string | number>[]; lifts: string[] }) {
   return (

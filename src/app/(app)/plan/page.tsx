@@ -38,10 +38,10 @@ export default async function PlanPage() {
           <details
             key={w.week}
             open={w.week === cur}
-            className={`group rounded-2xl border bg-panel/80 ${w.week === cur ? "border-white/40" : "border-white/[0.06]"} ${past ? "opacity-70" : ""}`}
+            className={`group rounded-2xl border bg-panel/80 ${w.week === cur ? "border-gem/60" : "border-white/[0.06]"} ${past ? "opacity-70" : ""}`}
           >
             <summary className="flex cursor-pointer list-none items-center gap-3 p-3">
-              <div className="w-10 font-mono text-sm font-bold text-white/80">
+              <div className="w-10 font-mono text-sm font-bold" style={{ color }}>
                 {w.label}
               </div>
               <div className="min-w-0 flex-1">

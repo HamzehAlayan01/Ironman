@@ -34,7 +34,7 @@ export function Header({ game }: { game: Game }) {
         </div>
       </div>
       <div className="mx-auto mt-2 h-1 max-w-3xl overflow-hidden rounded-full bg-white/5">
-        <div className="h-full rounded-full bg-white/80" style={{ width: `${Math.round(level.progress * 100)}%` }} />
+        <div className="h-full rounded-full bg-gradient-to-r from-xp to-gem" style={{ width: `${Math.round(level.progress * 100)}%` }} />
       </div>
     </header>
   );
@@ -53,7 +53,7 @@ export function StatusBlock({ game }: { game: Game }) {
         <div className="font-mono text-xs tabular-nums text-mute">{totalPoints.toLocaleString()} xp</div>
       </div>
       <div className="h-1 overflow-hidden rounded-full bg-white/5">
-        <div className="h-full rounded-full bg-white/80" style={{ width: `${Math.round(level.progress * 100)}%` }} />
+        <div className="h-full rounded-full bg-gradient-to-r from-xp to-gem" style={{ width: `${Math.round(level.progress * 100)}%` }} />
       </div>
       <div className="grid grid-cols-2 gap-2">
         <div className="rounded-xl border border-white/5 bg-white/[0.03] p-3">

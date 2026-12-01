@@ -21,12 +21,12 @@ export default async function RewardsPage() {
       <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
         <Card>
           <div className="flex items-center gap-5">
-            <div className="display text-7xl text-white">{level.level}</div>
+            <div className="display text-7xl text-xp">{level.level}</div>
             <div className="flex-1">
               <div className="label">level</div>
               <div className="text-lg font-bold">{level.name}</div>
               <div className="mt-2">
-                <Bar value={level.progress} color="#e8ecf0" height={4} />
+                <Bar value={level.progress} color="#8b9cff" height={4} />
               </div>
               <div className="mt-1.5 font-mono text-[11px] text-mute">
                 {game.totalPoints.toLocaleString()} xp · {(level.to - game.totalPoints).toLocaleString()} to level {level.level + 1}
@@ -83,7 +83,7 @@ export default async function RewardsPage() {
           <CardTitle>the big ones</CardTitle>
           <div className="space-y-3">
             {rewards.map((r, i) => (
-              <div key={r.id} className={`rounded-xl border p-3 ${r.unlocked ? "border-white/40" : "border-white/[0.05]"}`}>
+              <div key={r.id} className={`rounded-xl border p-3 ${r.unlocked ? "border-yellow-300/60" : "border-white/[0.05]"}`}>
                 <div className="flex items-center gap-3">
                   <div className="font-mono text-xs text-mute">0{i + 1}</div>
                   <div className="min-w-0 flex-1">
@@ -99,7 +99,7 @@ export default async function RewardsPage() {
                   ) : null}
                 </div>
                 <div className="mt-2">
-                  <Bar value={r.pointsProgress} color={r.unlocked ? "#3ddc84" : "#e8ecf0"} height={3} />
+                  <Bar value={r.pointsProgress} color={r.unlocked ? "#facc15" : "#8b9cff"} height={3} />
                 </div>
                 <ul className="mt-2 space-y-0.5 font-mono text-[11px]">
                   {r.conditions.map((c) => (
@@ -144,10 +144,10 @@ export default async function RewardsPage() {
         <CardTitle right={<span className="font-mono text-[11px] text-mute">{earned}/{badges.length}</span>}>badges</CardTitle>
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
           {badges.map((b) => (
-            <div key={b.id} className={`rounded-xl border p-3 text-center ${b.earned ? "border-white/25" : "border-white/[0.04] opacity-35"}`}>
+            <div key={b.id} className={`rounded-xl border p-3 text-center ${b.earned ? "border-gem/30 bg-gem/[0.04]" : "border-white/[0.04] opacity-35"}`}>
               <div
                 className={`mx-auto grid h-12 w-12 place-items-center rounded-full border font-mono text-[11px] font-bold ${
-                  b.earned ? "border-white text-white" : "border-dashed border-white/30 text-white/50"
+                  b.earned ? "border-gem/80 text-gem" : "border-dashed border-white/30 text-white/50"
                 }`}
               >
                 {b.code}

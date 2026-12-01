@@ -51,7 +51,7 @@ export default async function ProgressPage() {
         </div>
         <div className="grid grid-cols-3 gap-2 lg:gap-3">
           <Stat label="7-day avg" value={weight.latestAvg ?? "—"} sub="kg" color={deltaColor(delta)} />
-          <Stat label="Lost" value={lost != null ? lost : "—"} sub="kg" />
+          <Stat label="Lost" value={lost != null ? lost : "—"} sub="kg" color="#3ddc84" />
           <Stat label="To go" value={toGo != null ? Math.max(0, toGo) : "—"} sub={`target today ${game.weight.targetToday}`} />
         </div>
         <div className="mt-4">
@@ -69,8 +69,8 @@ export default async function ProgressPage() {
       <Card>
         <CardTitle>running</CardTitle>
         <div className="grid grid-cols-3 gap-2">
-          <Stat label="Total" value={running.totalKm} sub="km" />
-          <Stat label="Longest" value={running.longestRun || "—"} sub="km" />
+          <Stat label="Total" value={running.totalKm} sub="km" color="#5fb4ff" />
+          <Stat label="Longest" value={running.longestRun || "—"} sub="km" color={running.longestRun >= 30 ? "#2dd4bf" : undefined} />
           <Stat
             label="Marathon est."
             value={pred ? fmtDuration(pred.seconds, true).slice(0, -3) : "—"}
@@ -105,7 +105,7 @@ export default async function ProgressPage() {
       </Card>
 
       <Card>
-        <CardTitle right={game.strength.prCount > 0 && <Pill color="#e8ecf0">{game.strength.prCount} PRs</Pill>}>strength · e1rm</CardTitle>
+        <CardTitle right={game.strength.prCount > 0 && <Pill color="#f0a43a">{game.strength.prCount} PRs</Pill>}>strength · e1rm</CardTitle>
         {strengthRows.length ? (
           <>
             <StrengthChart rows={strengthRows} lifts={lifts} />
@@ -162,7 +162,7 @@ export default async function ProgressPage() {
                     </td>
                     <td className="px-1">{w.greenDays}/7</td>
                     <td className="px-1">{w.avgWeight ?? "—"}</td>
-                    <td className="px-1 text-white/80">{w.points}</td>
+                    <td className="px-1 text-xp">{w.points}</td>
                     <td className="px-1">{w.week === 0 ? "" : w.mealPrep ? <span className="text-go">✓</span> : w.end < today ? <span className="text-bad">✕</span> : "·"}</td>
                   </tr>
                 ))}

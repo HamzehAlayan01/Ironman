@@ -445,7 +445,7 @@ export function computeGame(input: GameInput) {
     },
     {
       id: "kit",
-      title: "Race-day kit",
+      title: "GPS running watch (Garmin Forerunner)",
       points: 5000,
       conditions: [{ label: "Run 30 km+ (the peak run)", done: longestRun >= 30 }],
     },

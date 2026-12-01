@@ -34,11 +34,11 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
   row breaks the streak and costs the jar.
 - Punishment is **money in a jar** given away (missed long run, no meal prep, double miss) — never extra cardio or
   skipped meals.
-- Rewards need XP **and** a milestone: running shoes (2.5k, ≤ 90 kg) → race kit (5k, 30 km run) → Hamilton Jazzmaster
+- Rewards need XP **and** a milestone: running shoes (2.5k, ≤ 90 kg) → GPS running watch (5k, 30 km run) → Hamilton Jazzmaster
   Open Heart (9k, marathon + 85 kg) → new cello (13k, ≤ 10% body fat). He already owns a Tissot PRX.
 - Everything in `game.ts` is derived from logs at request time (nothing stored), so rule changes re-score history.
 - Colours: score 9 teal, 7–8 green, 5–6 amber, ≤4 red, unlogged grey (`src/lib/colors.ts`). He asked for colour coding
-  explicitly — colour lives on the data only; the chrome is monochrome.
+  explicitly.
 - **Look ("dark fog", Pinterest-style):** near-black/fog-grey palette (`@theme` in `globals.css`), heavy lowercase
   headings with a full stop ("today."), Inter Tight + Courier Prime (typewriter) via fontsource, film grain + vignette,
   quotes on an off-white "paper" card. Real people's photos are never used.
@@ -48,9 +48,9 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
 - **Quotes** (`src/lib/quotes.ts`): short, dry, no exclamation marks, no clichés or misattributions. One per day by date;
   race week, a missed yesterday, Friday long runs and Ramadan get their own pools.
 - **Responsive:** phones get the top bar + bottom nav; `lg` gets a fixed sidebar (status, nav, quote) and 2-column pages.
-- **Minimal, darker (his ask, 1 Dec):** no emoji in the UI — monoline SVG icons (`components/icons.tsx`) and short mono
-  codes (habit bars STEP/PROT/…, badge monograms like 21K, <90). Chrome is black/white/grey; colour only for score,
-  status (ahead/behind, done) and the streak flame. Phases are monochrome.
+- **No emoji, but colour stays (his ask, 1 Dec):** monoline SVG icons (`components/icons.tsx`) and short mono codes
+  (habit bars STEP/PROT/…, badge monograms like 21K, <90) instead of emoji. Dark background; colour is welcome on
+  phases, rings, XP (violet), charts and status — he tried monochrome and wanted the colours back.
 - **Psychology built in (no money needed):** if-then cue per day (`plan.cue`, implementation intentions) · identity line,
   "why" card shown after a missed day or low energy, temptation bundle (settings `identity`, `why_text`, `bundle`) ·
   variable rewards: green days can drop bonus XP and collectible quote cards (`dropFor`, deterministic by date) ·

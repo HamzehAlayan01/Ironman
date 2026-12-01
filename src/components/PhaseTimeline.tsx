@@ -17,10 +17,13 @@ export function PhaseTimeline({ today }: { today: ISODate }) {
             <div
               key={t.label}
               title={t.label}
-              style={{ width: `${w * 100}%` }}
-              className={`h-full min-w-[4px] rounded-full ${
-                state === "now" ? "bg-white" : state === "past" ? "bg-white/25" : "bg-white/[0.08]"
-              }`}
+              style={{
+                width: `${w * 100}%`,
+                background: t.color,
+                opacity: state === "now" ? 1 : state === "past" ? 0.3 : 0.55,
+                boxShadow: state === "now" ? `0 0 12px -2px ${t.color}` : undefined,
+              }}
+              className="h-full min-w-[4px] rounded-full"
             />
           );
         })}
@@ -31,11 +34,11 @@ export function PhaseTimeline({ today }: { today: ISODate }) {
       </div>
       <div className="mt-2.5 flex justify-between font-mono text-[11px] text-mute">
         <span>
-          now <b className="text-white">{(current?.label ?? (today < KEY.start ? "starting soon" : "summer cut")).toLowerCase()}</b>
+          now <b style={{ color: current?.color ?? "#fff" }}>{(current?.label ?? (today < KEY.start ? "starting soon" : "summer cut")).toLowerCase()}</b>
         </span>
         {next && (
           <span>
-            next <b className="text-white/80">{next.label.toLowerCase()}</b> · {fmtShort(next.from).toLowerCase()} ({diffDays(next.from, today)}d)
+            next <b style={{ color: next.color }}>{next.label.toLowerCase()}</b> · {fmtShort(next.from).toLowerCase()} ({diffDays(next.from, today)}d)
           </span>
         )}
       </div>
