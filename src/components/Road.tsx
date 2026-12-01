@@ -1,7 +1,8 @@
 import { Fragment } from "react";
 import type { Game } from "@/lib/game";
 import { fmtShort } from "@/lib/dates";
-import { IconCheck, IconRun } from "./icons";
+import { Hood } from "./Hood";
+import { IconCheck } from "./icons";
 
 type Road = Game["road"];
 
@@ -51,8 +52,8 @@ export function Stations({ road }: { road: Road }) {
         <Fragment key={st.date}>
           {i === road.nextIdx && (
             <li className="relative flex items-center gap-4 py-2 pl-0">
-              <span className="you-dot relative z-10 grid h-8 w-8 place-items-center rounded-full bg-white text-ink">
-                <IconRun size={16} />
+              <span className="relative z-10 grid h-12 w-8 place-items-end justify-center">
+                <Hood pose="stand" size={30} />
               </span>
               <span className="font-mono text-xs text-white">you · {Math.round(road.legProgress * 100)}% to {st.name.toLowerCase()}</span>
             </li>

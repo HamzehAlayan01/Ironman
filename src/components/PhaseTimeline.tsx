@@ -1,15 +1,27 @@
 import { diffDays, fmtShort, type ISODate } from "@/lib/dates";
 import { KEY, TIMELINE } from "@/lib/plan";
+import { Hood, type HoodMood } from "./Hood";
+import { SummonHood } from "./HoodSays";
 
 /** Monochrome phase bar: past dim, current bright, future grey. */
-export function PhaseTimeline({ today }: { today: ISODate }) {
+export function PhaseTimeline({ today, runner }: { today: ISODate; runner?: HoodMood }) {
   const total = diffDays(KEY.race, KEY.start) + 1;
   const pos = Math.min(1, Math.max(0, (diffDays(today, KEY.start) + 0.5) / total));
   const current = TIMELINE.find((t) => today >= t.from && today <= t.to);
   const next = TIMELINE.find((t) => t.from > today);
   return (
-    <div>
+    <div className={runner ? "pt-[58px]" : ""}>
       <div className="relative flex h-1.5 gap-[3px]">
+        {runner && (
+          <div
+            className="absolute bottom-[-2px] z-10 -translate-x-1/2"
+            style={{ left: `clamp(22px, ${pos * 100}%, calc(100% - 22px))` }}
+          >
+            <SummonHood>
+              <Hood pose="rope" mood={runner} size={38} title="The runner — tap for today's line" />
+            </SummonHood>
+          </div>
+        )}
         {TIMELINE.map((t) => {
           const w = (diffDays(t.to, t.from) + 1) / total;
           const state = t.to < today ? "past" : t === current ? "now" : "future";

@@ -1,4 +1,5 @@
 import { StrengthList } from "@/components/forms";
+import { Hood } from "@/components/Hood";
 import { LiftCard } from "@/components/LiftCard";
 import { Card, CardTitle, PageTitle, Stat } from "@/components/ui";
 import { addDays, fmtDuration, fmtShort } from "@/lib/dates";
@@ -82,7 +83,12 @@ export default async function TrainPage() {
       <Card>
         <CardTitle>history</CardTitle>
         <StrengthList logs={data.strength} />
-        {!data.strength.length && <p className="text-sm text-mute">No sets yet. Log a baseline on your next lift day.</p>}
+        {!data.strength.length && (
+          <div className="flex items-end gap-3">
+            <Hood pose="stand" size={34} />
+            <p className="pb-2 font-mono text-xs text-fog">No sets yet. One honest top set is a baseline.</p>
+          </div>
+        )}
       </Card>
     </>
   );

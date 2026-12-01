@@ -1,6 +1,7 @@
 import { ClaimButton, JarPaid } from "@/components/forms";
 import { CountUp } from "@/components/CountUp";
 import { StreakFlame } from "@/components/Flame";
+import { Hood } from "@/components/Hood";
 import { IconCheck, IconLock } from "@/components/icons";
 import { Bar, Card, CardTitle, PageTitle } from "@/components/ui";
 import { diffDays, fmtShort } from "@/lib/dates";
@@ -191,7 +192,10 @@ export default async function RewardsPage() {
             ))}
           </ul>
         ) : (
-          <p className="mb-3 text-sm text-white/80">Empty. Keep it that way.</p>
+          <div className="mb-3 flex items-end gap-3">
+            <Hood pose="stand" mood="high" size={30} />
+            <p className="pb-2 font-mono text-xs text-white/80">Empty. Keep it that way.</p>
+          </div>
         )}
         {!xpJar && (
           <div className="flex items-center justify-between text-sm">

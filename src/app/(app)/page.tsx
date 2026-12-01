@@ -114,7 +114,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         </p>
       )}
 
-      <PhaseTimeline today={today} />
+      <PhaseTimeline today={today} runner={result?.green ? "high" : yesterdayMissed || late ? "low" : "ok"} />
 
       <div className="lg:hidden">
         <QuoteCard quote={quote} compact />

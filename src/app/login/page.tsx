@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { signIn } from "@/app/actions";
 import { Backdrop } from "@/components/Backdrop";
+import { Hood } from "@/components/Hood";
 
 const field =
   "w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3.5 outline-none backdrop-blur placeholder:text-mute focus:border-white/50";
@@ -17,7 +18,10 @@ export default function LoginPage() {
         <div className="rise">
           <div className="font-mono text-xs uppercase tracking-[0.3em] text-fog">road to 42k · 2 apr 2027</div>
           <h1 className="display mt-4 text-white">
-            <span className="block text-xl font-bold tracking-tight md:text-2xl">time for the</span>
+            <span className="flex items-end gap-3 text-xl font-bold tracking-tight md:text-2xl">
+              time for the
+              <Hood pose="rope" size={30} />
+            </span>
             <span className="block text-[4.5rem] md:text-[7rem] lg:text-[8.5rem]" aria-label="comeback.">
               {"comeback.".split("").map((ch, i) => (
                 <span key={i} aria-hidden className="letter" style={{ animationDelay: `${0.25 + i * 0.07}s` }}>

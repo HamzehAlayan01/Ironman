@@ -2,9 +2,11 @@ import type { ReactNode } from "react";
 import { Backdrop } from "@/components/Backdrop";
 import { BottomNav, SideNav } from "@/components/BottomNav";
 import { Header, StatusBlock } from "@/components/Header";
+import { HoodSays } from "@/components/HoodSays";
 import { Moments } from "@/components/Moments";
 import { QuoteCard } from "@/components/QuoteCard";
-import { addDays } from "@/lib/dates";
+import { addDays, TZ } from "@/lib/dates";
+import { hoodLine } from "@/lib/hood";
 import { HABIT_COUNT } from "@/lib/game";
 import { getApp } from "@/lib/load";
 import { KEY } from "@/lib/plan";
@@ -19,6 +21,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const y = game.results[yesterday];
   const quote = quoteFor(today, { missedYesterday: yesterday >= KEY.start && !y?.green });
   const clarity = (game.results[today]?.score ?? 0) / HABIT_COUNT;
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "numeric", hour12: false }).format(new Date()));
+  const line = hoodLine(game, today, data.demo ? 12 : hour);
   const nextStop = game.road.nextIdx >= 0 ? game.road.stations[game.road.nextIdx] : null;
 
   return (
@@ -54,6 +58,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           </main>
         </div>
         <BottomNav />
+        <HoodSays line={line} today={today} />
         <Moments
           level={game.level.level}
           levelName={game.level.name}

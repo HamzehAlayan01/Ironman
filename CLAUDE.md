@@ -68,6 +68,11 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
   Android. The 3D road shows signposts for the next station, drizzles after a missed day, flares lamps on level-up and
   puts up a finish arch in race week. Everything respects prefers-reduced-motion.
 - He likes small motivational touches (e.g. the flame flicker) — add them where they fit, quietly.
+- **The runner** (`Hood.tsx`, lines in `src/lib/hood.ts`): an original hooded night-runner character (face in shadow,
+  two eyes, neon shoes) — NOT a likeness of any real person. Jump-ropes on the phase bar (tap it to hear today's line),
+  peeks in from the corner with one contextual line per day (`HoodSays.tsx`), stands in for "you" on the road and in
+  empty states. Mood (eyes/posture) follows the day. Lines credited to David Goggins are only his real catchphrases
+  ("Stay hard.", "Who's gonna carry the boats?") — never invent quotes for real people.
 
 ## Code map
 

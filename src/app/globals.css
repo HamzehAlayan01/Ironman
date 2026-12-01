@@ -277,3 +277,33 @@ input[type="date"] {
   }
   .tick-draw, .line-draw, .badge-ring { animation: none !important; stroke-dashoffset: 0 !important; }
 }
+
+/* ============================================================== the runner (Hood.tsx) */
+.hood-rope .hood-rope { transform-box: view-box; transform-origin: 24px 40px; animation: rope 0.64s linear infinite; }
+.hood-rope .hood-body { animation: hop 0.64s ease-in-out infinite; }
+.hood-rope .hood-shadow { transform-box: view-box; transform-origin: 24px 69.5px; animation: hop-shadow 0.64s ease-in-out infinite; }
+@keyframes rope { 0% { transform: scaleY(1); } 50% { transform: scaleY(-1); } 100% { transform: scaleY(1); } }
+@keyframes hop { 0%, 100% { transform: translateY(-5px); } 40%, 60% { transform: translateY(0); } }
+@keyframes hop-shadow { 0%, 100% { transform: scaleX(0.7); opacity: 0.25; } 40%, 60% { transform: scaleX(1); opacity: 0.45; } }
+.hood-eyes { transform-box: view-box; transform-origin: 24px 17px; animation: blink 5.5s infinite; }
+@keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
+.hood-stand .hood-body, .hood-peek .hood-body { animation: breath 4s ease-in-out infinite; }
+@keyframes breath { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(0.6px); } }
+
+/* speech bubble: the runner peeks in from the edge */
+@keyframes peek-in { from { transform: translateY(110%); } to { transform: translateY(0); } }
+@keyframes bubble-in {
+  0% { opacity: 0; transform: translateY(6px) scale(0.96); }
+  100% { opacity: 1; transform: none; }
+}
+.peek-in { animation: peek-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.bubble-in { animation: bubble-in 0.45s 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes typing { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.typing { animation: typing 1.1s 0.8s steps(28, end) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hood-rope .hood-rope, .hood-rope .hood-body, .hood-rope .hood-shadow, .hood-eyes,
+  .hood-stand .hood-body, .hood-peek .hood-body, .peek-in, .bubble-in, .typing {
+    animation: none !important;
+  }
+}
