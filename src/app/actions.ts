@@ -146,6 +146,14 @@ export async function claimReward(id: string): Promise<Result> {
   return { ok: true };
 }
 
+function authError(message: string): string {
+  if (/JSON|fetch failed|ENOTFOUND/i.test(message)) {
+    return "Couldn't reach Supabase. Check NEXT_PUBLIC_SUPABASE_URL on Vercel is exactly https://<project-ref>.supabase.co, then redeploy.";
+  }
+  if (/invalid api key/i.test(message)) return "Supabase rejected the key — check NEXT_PUBLIC_SUPABASE_ANON_KEY on Vercel, then redeploy.";
+  return message;
+}
+
 export async function signIn(_: unknown, form: FormData): Promise<{ error?: string; message?: string }> {
   const email = String(form.get("email") ?? "").trim();
   const password = String(form.get("password") ?? "");
@@ -154,11 +162,11 @@ export async function signIn(_: unknown, form: FormData): Promise<{ error?: stri
   const supabase = await createClient();
   if (mode === "signup") {
     const { data, error } = await supabase.auth.signUp({ email, password });
-    if (error) return { error: error.message };
+    if (error) return { error: authError(error.message) };
     if (!data.session) return { message: "Account created — confirm the email Supabase sent you, then sign in." };
   } else {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) return { error: error.message };
+    if (error) return { error: authError(error.message) };
   }
   redirect("/");
 }
