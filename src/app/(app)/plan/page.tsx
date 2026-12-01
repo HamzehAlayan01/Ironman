@@ -24,7 +24,7 @@ export default async function PlanPage() {
         </div>
         <div className="rounded-xl border border-white/[0.06] bg-panel/80 p-2">
           <div className="text-mute">Fri</div>
-          <div className="font-bold">🐉 Long run</div>
+          <div className="font-bold">Long run</div>
         </div>
       </div>
 
@@ -41,7 +41,7 @@ export default async function PlanPage() {
             className={`group rounded-2xl border bg-panel/80 ${w.week === cur ? "border-white/40" : "border-white/[0.06]"} ${past ? "opacity-70" : ""}`}
           >
             <summary className="flex cursor-pointer list-none items-center gap-3 p-3">
-              <div className="w-10 text-lg font-black" style={{ color }}>
+              <div className="w-10 font-mono text-sm font-bold text-white/80">
                 {w.label}
               </div>
               <div className="min-w-0 flex-1">
@@ -62,11 +62,11 @@ export default async function PlanPage() {
                   <Link
                     key={d.date}
                     href={`/?d=${d.date}`}
-                    className={`flex items-start gap-2 rounded-lg px-2 py-1.5 text-sm ${d.date === data.today ? "bg-white/10" : "hover:bg-white/[0.04]"} ${d.isRace ? "bg-yellow-400/10" : ""}`}
+                    className={`flex items-start gap-2 rounded-lg px-2 py-1.5 text-sm ${d.date === data.today ? "bg-white/10" : "hover:bg-white/[0.04]"} ${d.isRace ? "border border-white/20" : ""}`}
                   >
                     <span
                       className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full"
-                      style={{ background: r?.logged ? scoreColor(r.score) : "#232c3d" }}
+                      style={{ background: r?.logged ? scoreColor(r.score) : "rgba(255,255,255,0.08)" }}
                     />
                     <span className="w-16 shrink-0 text-mute">
                       {d.dayName} {fmtShort(d.date).split(" ")[0]}
@@ -75,8 +75,7 @@ export default async function PlanPage() {
                       <span className={d.liftPlanned ? "" : "text-mute"}>{d.lift}</span>
                       {d.km ? (
                         <span className="block text-xs text-fog">
-                          {d.isLongRun || d.isRace ? "🐉 " : ""}
-                          {d.run} · {d.km} km
+                          {d.run} · {d.km} km{d.isLongRun || d.isRace ? " · boss" : ""}
                         </span>
                       ) : null}
                     </span>

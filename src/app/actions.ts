@@ -118,6 +118,10 @@ export async function saveSettings(patch: Partial<Settings>): Promise<Result> {
     if ("jar_meal_prep" in patch) row.jar_meal_prep = cleanNumber(patch.jar_meal_prep, 0, 1000);
     if ("jar_double_miss" in patch) row.jar_double_miss = cleanNumber(patch.jar_double_miss, 0, 1000);
     if ("jar_paid" in patch) row.jar_paid = cleanNumber(patch.jar_paid, 0, 100000);
+    if ("jar_mode" in patch) row.jar_mode = patch.jar_mode === "jd" ? "jd" : "xp";
+    for (const k of ["why_text", "identity", "bundle"] as const) {
+      if (k in patch) row[k] = String(patch[k] ?? "").trim().slice(0, 300) || null;
+    }
     if ("telegram_chat_id" in patch) {
       const t = String(patch.telegram_chat_id ?? "").trim();
       if (t && !/^-?\d{3,20}$/.test(t)) throw new Error("Telegram chat id should be a number");
@@ -126,7 +130,8 @@ export async function saveSettings(patch: Partial<Settings>): Promise<Result> {
   } catch (e) {
     return { ok: false, error: (e as Error).message };
   }
-  for (const k of Object.keys(row)) if (row[k] == null && k !== "telegram_chat_id") delete row[k];
+  const nullable = ["telegram_chat_id", "why_text", "identity", "bundle"];
+  for (const k of Object.keys(row)) if (row[k] == null && !nullable.includes(k)) delete row[k];
   const c = await userClient();
   if (!c) return DEMO;
   const { error } = await c.supabase.from("settings").upsert({ user_id: c.user.id, ...row }, { onConflict: "user_id" });

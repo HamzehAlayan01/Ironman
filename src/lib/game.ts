@@ -4,6 +4,7 @@
 
 import { addDays, dateRange, diffDays, fmtDay, fmtShort, type ISODate } from "./dates.ts";
 import { KEY, planFor, weekEnd, weekOf, weekStart, type DayPlan } from "./plan.ts";
+import { ALL_QUOTES } from "./quotes.ts";
 import type { CheckIn, DayLog, RewardClaim, Settings, StrengthLog } from "./types.ts";
 
 // ---------------------------------------------------------------- habits
@@ -19,17 +20,30 @@ export type HabitKey =
   | "window"
   | "sleep";
 
-export const HABITS: { key: HabitKey; label: string; emoji: string; pts: number }[] = [
-  { key: "steps", label: "6.5k steps", emoji: "👟", pts: 10 },
-  { key: "protein", label: "Protein", emoji: "🥩", pts: 15 },
-  { key: "diet", label: "Diet on target", emoji: "🎯", pts: 15 },
-  { key: "window", label: "Window / fast", emoji: "⏱️", pts: 10 },
-  { key: "sleep", label: "Sleep 7h+", emoji: "😴", pts: 10 },
-  { key: "acv", label: "ACV", emoji: "🍎", pts: 5 },
-  { key: "creatine", label: "Creatine", emoji: "💪", pts: 5 },
-  { key: "magnesium", label: "Magnesium", emoji: "🌙", pts: 5 },
-  { key: "electrolytes", label: "Electrolytes", emoji: "🧂", pts: 5 },
+/** `code` is the short typographic label used in the UI instead of an icon. */
+export const HABITS: { key: HabitKey; label: string; code: string; pts: number }[] = [
+  { key: "steps", label: "6.5k steps", code: "STEP", pts: 10 },
+  { key: "protein", label: "Protein", code: "PROT", pts: 15 },
+  { key: "diet", label: "Diet on target", code: "DIET", pts: 15 },
+  { key: "window", label: "Window / fast", code: "FAST", pts: 10 },
+  { key: "sleep", label: "Sleep 7h+", code: "SLP", pts: 10 },
+  { key: "acv", label: "ACV", code: "ACV", pts: 5 },
+  { key: "creatine", label: "Creatine", code: "CRE", pts: 5 },
+  { key: "magnesium", label: "Magnesium", code: "MG", pts: 5 },
+  { key: "electrolytes", label: "Electrolytes", code: "NA+", pts: 5 },
 ];
+
+/** Fines when the jar runs on XP instead of money. */
+export const XP_FINES = { longRun: 150, mealPrep: 80, doubleMiss: 50 } as const;
+
+/** Variable reward: a deterministic "random" drop for a green day (same date → same drop). */
+export function dropFor(d: ISODate): { xp: number; card: boolean } {
+  let h = 2166136261;
+  for (let i = 0; i < d.length; i++) h = Math.imul(h ^ d.charCodeAt(i), 16777619) >>> 0;
+  const u = h / 4294967296;
+  const xp = u < 0.05 ? 100 : u < 0.15 ? 50 : u < 0.35 ? 25 : 0;
+  return { xp, card: (h >>> 8) % 100 < 45 };
+}
 
 export const STEP_GOAL = 6500;
 export const GREEN_SCORE = 7; // a day with 7+/9 keeps the streak alive
@@ -86,10 +100,10 @@ export function runPoints(plan: DayPlan, km: number | null): { pts: number; labe
   if (ran <= 0) return { pts: 0, label: "", done: false };
   if (plan.km) {
     if (ran >= plan.km * 0.8) {
-      if (plan.date === KEY.race) return { pts: 500, label: "🏁 MARATHON FINISHED", done: true };
-      if (plan.date === KEY.half) return { pts: 200, label: "🏁 Half marathon", done: true };
-      if (plan.km >= 30) return { pts: 150, label: "👹 Final boss: peak run", done: true };
-      if (plan.isLongRun) return { pts: 60, label: "🐉 Boss beaten: long run", done: true };
+      if (plan.date === KEY.race) return { pts: 500, label: "Marathon finished", done: true };
+      if (plan.date === KEY.half) return { pts: 200, label: "Half marathon", done: true };
+      if (plan.km >= 30) return { pts: 150, label: "Peak run · final boss", done: true };
+      if (plan.isLongRun) return { pts: 60, label: "Long run · boss", done: true };
       return { pts: 20, label: "Run done", done: true };
     }
     return { pts: Math.round(ran * 2), label: "Partial run", done: false };
@@ -104,15 +118,15 @@ export function scoreDay(log: DayLog | undefined, plan: DayPlan): DayResult {
   for (const h of HABITS) {
     if (habits[h.key]) {
       score++;
-      breakdown.push({ label: `${h.emoji} ${h.label}`, pts: h.pts });
+      breakdown.push({ label: h.label, pts: h.pts });
     }
   }
-  if (log?.weight != null) breakdown.push({ label: "⚖️ Weigh-in", pts: 5 });
+  if (log?.weight != null) breakdown.push({ label: "Weigh-in", pts: 5 });
   const liftDone = !!log?.lift_done;
-  if (liftDone) breakdown.push({ label: plan.liftPlanned ? "🏋️ Lift done" : "🏋️ Bonus lift", pts: plan.liftPlanned ? 25 : 10 });
+  if (liftDone) breakdown.push({ label: plan.liftPlanned ? "Lift" : "Bonus lift", pts: plan.liftPlanned ? 25 : 10 });
   const r = runPoints(plan, log?.run_km ?? null);
   if (r.pts) breakdown.push({ label: r.label, pts: r.pts });
-  if (score === 9) breakdown.push({ label: "💎 Perfect 9/9", pts: 20 });
+  if (score === 9) breakdown.push({ label: "Perfect day", pts: 20 });
   return {
     date: plan.date,
     logged: isLogged(log),
@@ -165,11 +179,10 @@ export function e1rm(lift: string, kg: number, reps: number): number {
 
 // ---------------------------------------------------------------- the whole game
 
-export type JarCharge = { date: ISODate; reason: string; amount: number };
-export type Badge = { id: string; emoji: string; name: string; desc: string; earned: boolean; date?: ISODate };
+export type JarCharge = { date: ISODate; reason: string; amount: number; xp: number };
+export type Badge = { id: string; code: string; name: string; desc: string; earned: boolean; date?: ISODate };
 export type RewardView = {
   id: string;
-  emoji: string;
   title: string;
   points: number;
   pointsProgress: number;
@@ -225,7 +238,8 @@ export function computeGame(input: GameInput) {
   const last = today < KEY.start ? KEY.start : today;
   const days = dateRange(KEY.start, last > KEY.planEnd ? KEY.planEnd : last);
 
-  const results = new Map<ISODate, DayResult & { streakBonus: number; points: number; freeze: boolean }>();
+  const results = new Map<ISODate, DayResult & { streakBonus: number; drop: number; card: boolean; points: number; freeze: boolean }>();
+  let cards = 0;
   let streak = 0;
   let best = 0;
   let prevMiss = false;
@@ -249,7 +263,7 @@ export function computeGame(input: GameInput) {
       // a missed (non-green) day that is already over
       if (prevMiss) {
         streak = 0;
-        charges.push({ date: d, reason: "Missed twice in a row", amount: s.jar_double_miss });
+        charges.push({ date: d, reason: "Missed twice in a row", amount: s.jar_double_miss, xp: XP_FINES.doubleMiss });
       } else if (freezeWeek !== p.week) {
         freezeWeek = p.week;
         freeze = true;
@@ -259,13 +273,15 @@ export function computeGame(input: GameInput) {
       }
       prevMiss = true;
     }
-    const points = r.basePoints + bonus;
+    const drop = green ? dropFor(d) : { xp: 0, card: false };
+    if (drop.card) cards++;
+    const points = r.basePoints + bonus + drop.xp;
     total += points;
-    results.set(d, { ...r, streakBonus: bonus, points, freeze });
+    results.set(d, { ...r, streakBonus: bonus, drop: drop.xp, card: drop.card, points, freeze });
 
     // missed long run → jar (race days excluded)
     if (d < today && p.isLongRun && !p.isRace && p.km && (logMap.get(d)?.run_km ?? 0) < p.km * 0.7) {
-      charges.push({ date: d, reason: `Missed long run (${p.km} km)`, amount: s.jar_long_run });
+      charges.push({ date: d, reason: `Missed long run (${p.km} km)`, amount: s.jar_long_run, xp: XP_FINES.longRun });
     }
   }
 
@@ -275,10 +291,18 @@ export function computeGame(input: GameInput) {
     const end = weekEnd(w);
     if (end >= today || end > KEY.planEnd) continue;
     const prepped = dateRange(weekStart(w), end).some((d) => !!logMap.get(d)?.meal_prep);
-    if (!prepped) charges.push({ date: end, reason: `No meal prep in W${w}`, amount: s.jar_meal_prep });
+    if (!prepped) charges.push({ date: end, reason: `No meal prep in W${w}`, amount: s.jar_meal_prep, xp: XP_FINES.mealPrep });
   }
   charges.sort((a, b) => (a.date < b.date ? -1 : 1));
   const owed = charges.reduce((a, c) => a + c.amount, 0);
+  const xpFined = s.jar_mode === "xp" ? charges.reduce((a, c) => a + c.xp, 0) : 0;
+  if (xpFined) {
+    total -= xpFined;
+    for (const c of charges) {
+      const r = results.get(c.date);
+      if (r) r.points -= c.xp;
+    }
+  }
 
   // freezes left this week
   const thisWeek = weekOf(today < KEY.start ? KEY.start : today);
@@ -390,24 +414,24 @@ export function computeGame(input: GameInput) {
   const avgDate = (kg: number) => series.find((p) => p.avg7 != null && p.avg7 <= kg)?.date;
 
   const badges: Badge[] = [
-    { id: "first", emoji: "🌱", name: "First step", desc: "Log your first day", date: loggedDays[0] },
-    { id: "perfect", emoji: "💎", name: "Perfect 9", desc: "A 9/9 day", date: firstWhere((d) => results.get(d)?.score === 9) },
-    { id: "streak7", emoji: "🔥", name: "On fire", desc: "7-day green streak", date: streakDate(days, results, 7) },
-    { id: "streak30", emoji: "☄️", name: "Unbreakable", desc: "30-day green streak", date: streakDate(days, results, 30) },
-    { id: "half", emoji: "🥈", name: "Half marathoner", desc: "Run 21.1 km", date: runDate(21) },
-    { id: "k25", emoji: "🦵", name: "25K club", desc: "Run 25 km in one go", date: runDate(25) },
-    { id: "k30", emoji: "👹", name: "Boss slayer", desc: "Run 30 km+", date: runDate(30) },
-    { id: "k42", emoji: "🏅", name: "Marathoner", desc: "Run 42.2 km", date: runDate(42) },
-    { id: "km300", emoji: "🛣️", name: "300 km", desc: "300 km run in total", date: cumulativeDate(input.logs, "run_km", 300) },
-    { id: "steps1m", emoji: "🚶", name: "Millionaire", desc: "1,000,000 steps", date: cumulativeDate(input.logs, "steps", 1_000_000) },
-    { id: "keto30", emoji: "🥑", name: "Keto 30", desc: "30 keto days ≤ 30 g carbs", date: ketoDays >= 30 ? today : undefined },
-    { id: "ramadan", emoji: "🌙", name: "Ramadan warrior", desc: "20 green days in Ramadan", date: ramadanGreen >= 20 ? today : undefined },
-    { id: "ironweek", emoji: "🏋️", name: "Iron week", desc: "Every planned lift in a week", date: ironWeek?.end },
-    { id: "perfectweek", emoji: "🌈", name: "Green week", desc: "7 green days, Sat → Fri", date: perfectWeek?.end },
-    { id: "pr", emoji: "📈", name: "PR breaker", desc: "Beat a strength record", date: firstPr },
-    { id: "sub90", emoji: "🎯", name: "Sub-90", desc: "7-day avg under 90 kg", date: avgDate(89.9) },
-    { id: "sub87", emoji: "⚡", name: "Sub-87", desc: "7-day avg under 87 kg", date: avgDate(86.9) },
-    { id: "goal85", emoji: "🏆", name: "85 club", desc: "7-day avg at 85 kg", date: avgDate(85) },
+    { id: "first", code: "01", name: "First step", desc: "Log your first day", date: loggedDays[0] },
+    { id: "perfect", code: "9/9", name: "Perfect 9", desc: "A 9/9 day", date: firstWhere((d) => results.get(d)?.score === 9) },
+    { id: "streak7", code: "7D", name: "On fire", desc: "7-day green streak", date: streakDate(days, results, 7) },
+    { id: "streak30", code: "30D", name: "Unbreakable", desc: "30-day green streak", date: streakDate(days, results, 30) },
+    { id: "half", code: "21K", name: "Half marathoner", desc: "Run 21.1 km", date: runDate(21) },
+    { id: "k25", code: "25K", name: "25K club", desc: "Run 25 km in one go", date: runDate(25) },
+    { id: "k30", code: "30K", name: "Boss slayer", desc: "Run 30 km+", date: runDate(30) },
+    { id: "k42", code: "42K", name: "Marathoner", desc: "Run 42.2 km", date: runDate(42) },
+    { id: "km300", code: "300", name: "300 km", desc: "300 km run in total", date: cumulativeDate(input.logs, "run_km", 300) },
+    { id: "steps1m", code: "1M", name: "Millionaire", desc: "1,000,000 steps", date: cumulativeDate(input.logs, "steps", 1_000_000) },
+    { id: "keto30", code: "K30", name: "Keto 30", desc: "30 keto days ≤ 30 g carbs", date: ketoDays >= 30 ? today : undefined },
+    { id: "ramadan", code: "RMD", name: "Ramadan warrior", desc: "20 green days in Ramadan", date: ramadanGreen >= 20 ? today : undefined },
+    { id: "ironweek", code: "IRN", name: "Iron week", desc: "Every planned lift in a week", date: ironWeek?.end },
+    { id: "perfectweek", code: "7/7", name: "Green week", desc: "7 green days, Sat → Fri", date: perfectWeek?.end },
+    { id: "pr", code: "PR", name: "PR breaker", desc: "Beat a strength record", date: firstPr },
+    { id: "sub90", code: "<90", name: "Sub-90", desc: "7-day avg under 90 kg", date: avgDate(89.9) },
+    { id: "sub87", code: "<87", name: "Sub-87", desc: "7-day avg under 87 kg", date: avgDate(86.9) },
+    { id: "goal85", code: "85", name: "85 club", desc: "7-day avg at 85 kg", date: avgDate(85) },
   ].map((b) => ({ ...b, earned: !!b.date }));
 
   // ------------------------------------------------ rewards
@@ -415,21 +439,18 @@ export function computeGame(input: GameInput) {
   const rewardDefs = [
     {
       id: "shoes",
-      emoji: "👟",
       title: "New running shoes",
       points: 2500,
       conditions: [{ label: "7-day avg ≤ 90 kg", done: bestAvg != null && bestAvg <= 90 }],
     },
     {
       id: "kit",
-      emoji: "🎽",
       title: "Race-day kit",
       points: 5000,
       conditions: [{ label: "Run 30 km+ (the peak run)", done: longestRun >= 30 }],
     },
     {
       id: "jazzmaster",
-      emoji: "⌚",
       title: "Hamilton Jazzmaster Open Heart",
       points: 9000,
       conditions: [
@@ -439,7 +460,6 @@ export function computeGame(input: GameInput) {
     },
     {
       id: "cello",
-      emoji: "🎻",
       title: "New cello",
       points: 13000,
       conditions: [{ label: "Body fat ≤ 10% at a check-in (summer)", done: bestBodyFat != null && bestBodyFat <= 10 }],
@@ -452,10 +472,74 @@ export function computeGame(input: GameInput) {
     claimedAt: claimMap.get(r.id) ?? null,
   }));
 
+  // ------------------------------------------------ free unlocks: background scenes
+  const lvl = levelFor(total);
+  const scenes = [
+    { id: "night", name: "Night road", how: "Yours from day one", unlocked: true },
+    { id: "dawn", name: "Blue hour", how: "Reach level 6", unlocked: lvl.level >= 6 },
+    { id: "rain", name: "Rain", how: "Run 20 km in one go", unlocked: longestRun >= 20 },
+    { id: "desert", name: "Wadi Rum", how: "7-day avg under 90 kg", unlocked: bestAvg != null && bestAvg < 90 },
+  ];
+
+  // ------------------------------------------------ goal gradient: what's closest
+  type Next = { label: string; detail: string; progress: number };
+  const next: Next[] = [
+    { label: `Level ${lvl.level + 1}`, detail: `${(lvl.to - total).toLocaleString()} xp`, progress: lvl.progress },
+  ];
+  const s7 = badges.find((b) => b.id === "streak7")!;
+  const s30 = badges.find((b) => b.id === "streak30")!;
+  if (!s7.earned) next.push({ label: "7-day streak", detail: `${7 - streak} green days`, progress: streak / 7 });
+  else if (!s30.earned) next.push({ label: "30-day streak", detail: `${30 - streak} green days`, progress: streak / 30 });
+  if (latestAvg != null) {
+    const t = [90, 87, 85].find((x) => latestAvg! >= x);
+    if (t != null) {
+      next.push({
+        label: `Under ${t} kg`,
+        detail: `${Math.max(0.1, Math.round((latestAvg - t + 0.1) * 10) / 10)} kg`,
+        progress: Math.max(0, (s.start_weight - latestAvg) / (s.start_weight - t)),
+      });
+    }
+  }
+  const dist = [21.1, 25, 30, 42.2].find((x) => longestRun < x);
+  if (dist) next.push({ label: `A ${dist} km run`, detail: `longest ${longestRun || 0} km`, progress: longestRun / dist });
+  const nextReward = rewards.find((r) => !r.claimedAt && r.pointsProgress < 1);
+  if (nextReward) {
+    next.push({
+      label: nextReward.title,
+      detail: `${(nextReward.points - total).toLocaleString()} xp`,
+      progress: nextReward.pointsProgress,
+    });
+  }
+  const nextUp = next.filter((n) => n.progress < 1).sort((a, b) => b.progress - a.progress).slice(0, 3);
+
+  // ------------------------------------------------ ghost: this week so far vs the same days last week
+  const curWeek = weekOf(today < KEY.start ? KEY.start : today);
+  let ghost: null | { now: { km: number; lifts: number; green: number }; then: { km: number; lifts: number; green: number } } =
+    null;
+  if (curWeek >= 2 && today <= KEY.planEnd) {
+    const span = (from: ISODate, to: ISODate) => {
+      const ds = dateRange(from, to);
+      return {
+        km: Math.round(ds.reduce((a, d) => a + (logMap.get(d)?.run_km ?? 0), 0) * 10) / 10,
+        lifts: ds.filter((d) => !!logMap.get(d)?.lift_done).length,
+        green: ds.filter((d) => (results.get(d)?.score ?? 0) >= GREEN_SCORE).length,
+      };
+    };
+    const ws = weekStart(curWeek);
+    ghost = { now: span(ws, today), then: span(addDays(ws, -7), addDays(today, -7)) };
+  }
+
+  // ------------------------------------------------ collectible quote cards (dropped on green days)
+  const collected = Math.min(cards, ALL_QUOTES.length);
+
   return {
     today,
+    scenes,
+    nextUp,
+    ghost,
+    cards: { collected, total: ALL_QUOTES.length, list: ALL_QUOTES.slice(0, collected) },
     totalPoints: total,
-    level: levelFor(total),
+    level: lvl,
     streak,
     bestStreak: best,
     freezeAvailable,
@@ -463,7 +547,7 @@ export function computeGame(input: GameInput) {
     results: Object.fromEntries(results),
     series,
     weeks,
-    jar: { charges, owed, paid: s.jar_paid, due: Math.max(0, owed - s.jar_paid) },
+    jar: { charges, owed, paid: s.jar_paid, due: Math.max(0, owed - s.jar_paid), mode: s.jar_mode, xpFined },
     weight: {
       start: s.start_weight,
       goal: s.goal_weight,

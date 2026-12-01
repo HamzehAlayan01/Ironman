@@ -1,6 +1,7 @@
 import { diffDays, fmtShort, type ISODate } from "@/lib/dates";
 import { KEY, TIMELINE } from "@/lib/plan";
 
+/** Monochrome phase bar: past dim, current bright, future grey. */
 export function PhaseTimeline({ today }: { today: ISODate }) {
   const total = diffDays(KEY.race, KEY.start) + 1;
   const pos = Math.min(1, Math.max(0, (diffDays(today, KEY.start) + 0.5) / total));
@@ -8,35 +9,33 @@ export function PhaseTimeline({ today }: { today: ISODate }) {
   const next = TIMELINE.find((t) => t.from > today);
   return (
     <div>
-      <div className="relative flex h-2 gap-[2px] overflow-hidden rounded-full">
+      <div className="relative flex h-1.5 gap-[3px]">
         {TIMELINE.map((t) => {
           const w = (diffDays(t.to, t.from) + 1) / total;
-          const past = t.to < today;
+          const state = t.to < today ? "past" : t === current ? "now" : "future";
           return (
             <div
               key={t.label}
               title={t.label}
-              style={{ width: `${w * 100}%`, background: t.color, opacity: past ? 0.35 : 1 }}
-              className="h-full min-w-[4px]"
+              style={{ width: `${w * 100}%` }}
+              className={`h-full min-w-[4px] rounded-full ${
+                state === "now" ? "bg-white" : state === "past" ? "bg-white/25" : "bg-white/[0.08]"
+              }`}
             />
           );
         })}
+        <div
+          className="absolute -top-1 h-3.5 w-[2px] -translate-x-1/2 rounded-full bg-white shadow-[0_0_10px_rgba(255,255,255,0.8)]"
+          style={{ left: `${pos * 100}%` }}
+        />
       </div>
-      <div className="relative h-4">
-        <div className="absolute -top-1 -translate-x-1/2 text-xs" style={{ left: `${pos * 100}%` }}>
-          ▲
-        </div>
-      </div>
-      <div className="flex justify-between font-mono text-[11px] text-mute">
+      <div className="mt-2.5 flex justify-between font-mono text-[11px] text-mute">
         <span>
-          Now:{" "}
-          <b className="text-white" style={{ color: current?.color }}>
-            {current?.label ?? (today < KEY.start ? "Starting soon" : "Summer cut")}
-          </b>
+          now <b className="text-white">{(current?.label ?? (today < KEY.start ? "starting soon" : "summer cut")).toLowerCase()}</b>
         </span>
         {next && (
           <span>
-            Next: <b style={{ color: next.color }}>{next.label}</b> · {fmtShort(next.from)} ({diffDays(next.from, today)}d)
+            next <b className="text-white/80">{next.label.toLowerCase()}</b> · {fmtShort(next.from).toLowerCase()} ({diffDays(next.from, today)}d)
           </span>
         )}
       </div>

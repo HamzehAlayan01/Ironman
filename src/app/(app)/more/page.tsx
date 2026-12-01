@@ -1,9 +1,9 @@
-import { CheckinForm, MotionToggle, SettingsForm, SignOutButton, StrengthForm, StrengthList } from "@/components/forms";
+import { BackgroundPicker, CheckinForm, SettingsForm, SignOutButton, StrengthForm, StrengthList } from "@/components/forms";
 import { Card, CardTitle, PageTitle } from "@/components/ui";
 import { getApp } from "@/lib/load";
 
 export default async function MorePage() {
-  const { data } = await getApp();
+  const { data, game } = await getApp();
   return (
     <>
       <PageTitle title="more" sub="strength · check-ins · settings" />
@@ -37,8 +37,8 @@ export default async function MorePage() {
 
           <Card>
             <CardTitle>background</CardTitle>
-            <MotionToggle />
-            <p className="mt-3 text-xs text-mute">The fog thins as today&apos;s score goes up. Saved on this device only.</p>
+            <BackgroundPicker scenes={game.scenes} />
+            <p className="mt-3 text-xs text-mute">Scenes unlock as you go. The fog thins as today&apos;s score goes up. Saved on this device.</p>
           </Card>
 
           <Card>

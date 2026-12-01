@@ -57,6 +57,12 @@ create table if not exists public.settings (
   jar_paid         numeric(8, 2) not null default 0
 );
 
+-- added later (re-run this whole file — it's safe)
+alter table public.settings add column if not exists jar_mode text not null default 'xp';
+alter table public.settings add column if not exists why_text text;
+alter table public.settings add column if not exists identity text;
+alter table public.settings add column if not exists bundle text;
+
 create table if not exists public.reward_claims (
   user_id    uuid not null references auth.users (id) on delete cascade,
   reward_id  text not null,

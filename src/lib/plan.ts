@@ -63,6 +63,8 @@ export type DayPlan = {
   km: number | null;
   isLongRun: boolean;
   isRace: boolean;
+  /** implementation intention: "when X → do Y" */
+  cue: string;
 };
 
 const LONG: Record<number, number> = {
@@ -197,7 +199,7 @@ function runOf(d: ISODate): { run: string; km: number | null } {
   }
   if (w === 0) {
     if (d === "2026-12-02") return { run: "Shakeout — easy", km: 4 };
-    if (d === KEY.half) return { run: "🏁 HALF MARATHON — solo, King Hussein Park", km: 21.1 };
+    if (d === KEY.half) return { run: "HALF MARATHON — solo, King Hussein Park", km: 21.1 };
     return { run: "—", km: null };
   }
   if (wd === MON) {
@@ -218,7 +220,7 @@ function runOf(d: ISODate): { run: string; km: number | null } {
     return { run: t, km: WED[w] };
   }
   if (wd === FRI) {
-    if (w === 17) return { run: "🏁 MARATHON 42.2 km", km: 42.2 };
+    if (w === 17) return { run: "MARATHON — 42.2 km", km: 42.2 };
     if (w === 14) return { run: "PEAK long run 30–32 km — race rehearsal", km: LONG[w] };
     let t: string;
     if (isRamadan(d)) t = "Long run — after iftar" + (w === 12 ? " (cutback)" : "");
@@ -230,6 +232,32 @@ function runOf(d: ISODate): { run: string; km: number | null } {
     return { run: t, km: LONG[w] };
   }
   return { run: "—", km: null };
+}
+
+function cueFor(d: ISODate, lift: string, liftPlanned: boolean, km: number | null): string {
+  const wd = dow(d);
+  const ram = isRamadan(d);
+  if (d === KEY.race) return "When the alarm goes → the breakfast you practised, bathroom, start line. Nothing new today.";
+  if (d === KEY.half) return "When the alarm goes → breakfast 3 h before, bottle at the car, first 5 km slow.";
+  const parts: string[] = [];
+  if (liftPlanned) {
+    if (ram) parts.push("1–1.5 h after iftar → straight to the gym");
+    else if (wd === SAT) parts.push("Before noon → legs, then meal prep");
+    else if (wd === SUN || wd === TUE) parts.push("At 4:15 → gym, straight from work, before the lecture");
+    else parts.push("When you leave work → gym before home");
+  }
+  if (km) {
+    if (wd === FRI) parts.push(ram ? "90 min after iftar → long run, bottle and salt in hand" : "When you wake up → water, coffee, shoes, out the door before 8");
+    else if (wd === WED_) parts.push(ram ? "When you leave the office → run home easy, break the fast at the door" : "When you leave the office → shoes on, run home");
+    else if (wd === MON) parts.push(ram ? "30 min before iftar → short easy run" : "When you get home → shoes on before you sit down");
+    else parts.push("When you finish work → easy run");
+  }
+  if (!parts.length) {
+    if (wd === SAT && d <= KEY.race) parts.push("Before noon → meal prep for the week");
+    else if (/Rest day/.test(lift)) parts.push("After dinner → 30-minute walk, then stretch");
+    else parts.push("When you finish work → walk until 6.5k steps");
+  }
+  return parts.join(" · ") + ".";
 }
 
 export function planFor(d: ISODate): DayPlan {
@@ -251,6 +279,7 @@ export function planFor(d: ISODate): DayPlan {
     km,
     isLongRun: dow(d) === FRI && (km ?? 0) >= 10,
     isRace: d === KEY.half || d === KEY.race,
+    cue: cueFor(d, lift, /^(Legs|Push|Pull|Arms)/.test(lift), km),
   };
 }
 
@@ -278,15 +307,15 @@ export const RUN_NOTES: Record<number, string> = {
   14: "Eid ≈ Tue 9 Mar. PEAK 30–32 km Fri morning: rehearse kit, breakfast, gels, pace.",
   15: "Last big week. 3 lifting days, legs light.",
   16: "Taper starts — less volume, keep a little pace.",
-  17: "Race week: no legs, no run home. Carb load Wed–Thu. Fri: 42.2 km 🏁",
+  17: "Race week: no legs, no run home. Carb load Wed–Thu. Fri: 42.2 km.",
 };
 
-export const TIMELINE: { label: string; from: ISODate; to: ISODate; color: string }[] = [
-  { label: "Half", from: KEY.start, to: KEY.half, color: "#f59e0b" },
-  { label: "Recovery", from: "2026-12-05", to: "2026-12-18", color: "#38bdf8" },
-  { label: "Keto build", from: "2026-12-19", to: "2027-02-07", color: "#22c55e" },
-  { label: "Ramadan", from: KEY.ramadanStart, to: KEY.ramadanEnd, color: "#a78bfa" },
-  { label: "Peak", from: "2027-03-09", to: "2027-03-19", color: "#f43f5e" },
-  { label: "Taper", from: KEY.taper, to: "2027-04-01", color: "#2dd4bf" },
-  { label: "🏁", from: KEY.race, to: KEY.race, color: "#facc15" },
+export const TIMELINE: { label: string; from: ISODate; to: ISODate }[] = [
+  { label: "Half", from: KEY.start, to: KEY.half },
+  { label: "Recovery", from: "2026-12-05", to: "2026-12-18" },
+  { label: "Keto build", from: "2026-12-19", to: "2027-02-07" },
+  { label: "Ramadan", from: KEY.ramadanStart, to: KEY.ramadanEnd },
+  { label: "Peak", from: "2027-03-09", to: "2027-03-19" },
+  { label: "Taper", from: KEY.taper, to: "2027-04-01" },
+  { label: "Race", from: KEY.race, to: KEY.race },
 ];

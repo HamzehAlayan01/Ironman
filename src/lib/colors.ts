@@ -22,13 +22,14 @@ export function deltaColor(delta: number | null): string {
   return "#ef4565";
 }
 
+/** Phases stay monochrome — colour is reserved for scores and status. */
 export const PHASE_COLOR: Record<string, string> = {
-  "Half week": "#f0a43a",
-  Recovery: "#38bdf8",
-  "Base build": "#3ddc84",
-  Ramadan: "#a78bfa",
-  Peak: "#ef4565",
-  Taper: "#2dd4bf",
-  "RACE DAY": "#facc15",
-  "Summer cut": "#fb923c",
+  "Half week": "#9aa3ad",
+  Recovery: "#9aa3ad",
+  "Base build": "#9aa3ad",
+  Ramadan: "#9aa3ad",
+  Peak: "#e8ecf0",
+  Taper: "#9aa3ad",
+  "RACE DAY": "#e8ecf0",
+  "Summer cut": "#9aa3ad",
 };

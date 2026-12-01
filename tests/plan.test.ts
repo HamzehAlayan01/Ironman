@@ -46,3 +46,20 @@ test("marathon prediction", () => {
   const p = predictMarathon([l])!;
   assert.ok(p.seconds > 5.6 * 3600 && p.seconds < 5.9 * 3600, String(p.seconds / 3600));
 });
+
+test("every day has an if-then cue; quotes collection is unique", async () => {
+  const { fullPlan } = await import("../src/lib/plan.ts");
+  const { ALL_QUOTES } = await import("../src/lib/quotes.ts");
+  assert.ok(fullPlan().every((p) => p.cue.length > 10 && !p.cue.includes("undefined")));
+  assert.equal(new Set(ALL_QUOTES.map((q) => q.text)).size, ALL_QUOTES.length);
+});
+
+test("jar in XP mode costs XP, in JD mode costs nothing", () => {
+  const logs: DayLog[] = []; // nothing logged → missed long runs, meal prep, double misses
+  const base = { today: "2026-12-20", logs, strength: [], checkins: [], claims: [] };
+  const xp = computeGame({ ...base, settings: { ...DEFAULT_SETTINGS, jar_mode: "xp" } });
+  const jd = computeGame({ ...base, settings: { ...DEFAULT_SETTINGS, jar_mode: "jd" } });
+  assert.ok(xp.jar.xpFined > 0);
+  assert.equal(jd.totalPoints - xp.totalPoints, xp.jar.xpFined);
+  assert.ok(jd.jar.owed > 0);
+});

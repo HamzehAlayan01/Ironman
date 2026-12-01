@@ -21,7 +21,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <Backdrop clarity={clarity} />
+      <Backdrop clarity={clarity} unlocked={game.scenes.filter((x) => x.unlocked).map((x) => x.id)} />
       <div className="relative z-10 min-h-dvh">
         <aside className="fixed inset-y-0 left-0 z-20 hidden w-72 flex-col gap-6 overflow-y-auto border-r border-white/5 bg-ink/55 p-6 backdrop-blur-md lg:flex">
           <div className="display text-5xl text-white">

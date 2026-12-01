@@ -59,6 +59,10 @@ export function normSettings(s: Record<string, unknown> | null): Settings {
     jar_meal_prep: Number(s.jar_meal_prep),
     jar_double_miss: Number(s.jar_double_miss),
     jar_paid: Number(s.jar_paid),
+    jar_mode: s.jar_mode === "jd" ? "jd" : "xp",
+    why_text: (s.why_text as string) ?? null,
+    identity: (s.identity as string) ?? null,
+    bundle: (s.bundle as string) ?? null,
   };
 }
 

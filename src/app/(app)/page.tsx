@@ -1,9 +1,11 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { PhaseTimeline } from "@/components/PhaseTimeline";
 import { QuickLog } from "@/components/QuickLog";
 import { Rings } from "@/components/Rings";
 import { QuoteCard } from "@/components/QuoteCard";
-import { Card, CardTitle, PageTitle, Pill } from "@/components/ui";
+import { IconEat, IconLift, IconRun } from "@/components/icons";
+import { Bar, Card, CardTitle, PageTitle, Pill } from "@/components/ui";
 import { PHASE_COLOR } from "@/lib/colors";
 import { addDays, fmtDay, isISODate } from "@/lib/dates";
 import { GREEN_SCORE, STEP_GOAL } from "@/lib/game";
@@ -50,6 +52,12 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     missedYesterday: date > KEY.start && (game.results[addDays(date, -1)]?.score ?? 0) < GREEN_SCORE,
   });
 
+  const yesterdayMissed = date > KEY.start && (game.results[addDays(date, -1)]?.score ?? 0) < GREEN_SCORE;
+  const lowEnergy = log.energy != null && log.energy <= 2;
+  const showWhy = !!data.settings.why_text && (yesterdayMissed || lowEnergy);
+  const ring = (v: number) => (v >= 1 ? "#3ddc84" : "#e8ecf0");
+  const ghost = isToday ? game.ghost : null;
+
   return (
     <>
       <PageTitle
@@ -58,7 +66,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span>{fmtDay(date).toLowerCase()}</span>
             <span>w{plan.week}</span>
-            <span style={{ color: PHASE_COLOR[plan.phase] }}>{plan.phase.toLowerCase()}</span>
+            <span>{plan.phase.toLowerCase()}</span>
             {!isToday && (
               <Link href="/" className="text-white underline decoration-white/30 underline-offset-4">
                 back to today
@@ -68,15 +76,22 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         }
         right={
           <div className="flex gap-2 pb-1">
-            <Link href={`/?d=${addDays(date, -1)}`} aria-label="Previous day" className="grid h-11 w-11 place-items-center rounded-full border border-white/10 bg-white/[0.04] text-xl hover:bg-white/10">
+            <Link href={`/?d=${addDays(date, -1)}`} aria-label="Previous day" className="grid h-11 w-11 place-items-center rounded-full border border-white/10 text-xl text-white/80 hover:bg-white/5">
               ‹
             </Link>
-            <Link href={`/?d=${addDays(date, 1)}`} aria-label="Next day" className="grid h-11 w-11 place-items-center rounded-full border border-white/10 bg-white/[0.04] text-xl hover:bg-white/10">
+            <Link href={`/?d=${addDays(date, 1)}`} aria-label="Next day" className="grid h-11 w-11 place-items-center rounded-full border border-white/10 text-xl text-white/80 hover:bg-white/5">
               ›
             </Link>
           </div>
         }
       />
+
+      {data.settings.identity && (
+        <p className="-mt-1 font-mono text-xs text-fog">
+          <span className="text-mute">i am </span>
+          {data.settings.identity.replace(/^i am /i, "")}
+        </p>
+      )}
 
       <PhaseTimeline today={today} />
 
@@ -86,60 +101,136 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-start">
         <div className="space-y-4">
+          {showWhy && (
+            <section className="rise rounded-2xl border border-white/15 bg-black/60 p-5">
+              <div className="label mb-2">remember why</div>
+              <p className="text-lg font-semibold leading-snug text-white">{data.settings.why_text}</p>
+              <p className="mt-3 font-mono text-[11px] text-mute">
+                {yesterdayMissed ? "Yesterday slipped. Never miss twice." : "Low energy is allowed. Skipping isn't. Do the small version."}
+              </p>
+            </section>
+          )}
+
           {/* plan */}
-          <Card className={plan.isRace ? "!border-yellow-300/40" : ""}>
-            <CardTitle right={<Pill color={PHASE_COLOR[plan.phase] ?? "#7c8693"}>{plan.phase}</Pill>}>the plan</CardTitle>
-            <div className="space-y-3">
-              <PlanRow icon="🏋️" title={plan.lift === "—" ? "No lift today" : plan.lift} dim={!plan.liftPlanned} />
+          <Card className={plan.isRace ? "!border-white/40" : ""}>
+            <CardTitle right={<Pill color={PHASE_COLOR[plan.phase] ?? "#9aa3ad"}>{plan.phase}</Pill>}>the plan</CardTitle>
+            <div className="space-y-3.5">
+              <PlanRow icon={<IconLift />} title={plan.lift === "—" ? "No lift today" : plan.lift} dim={!plan.liftPlanned} />
               <PlanRow
-                icon="🏃"
+                icon={<IconRun />}
                 title={plan.km ? plan.run : "No run"}
                 right={plan.km ? `${plan.km} km` : undefined}
                 dim={!plan.km}
                 boss={plan.isLongRun || plan.isRace}
               />
               <PlanRow
-                icon="🍽️"
+                icon={<IconEat />}
                 title={plan.dayType}
                 sub={`${plan.macros.kcal.toLocaleString()} kcal · P ${plan.macros.protein} g · C ${plan.keto ? "≤30" : plan.macros.carbs} g · F ${plan.macros.fat} g`}
               />
-              {plan.ramadan && (
-                <div className="rounded-xl border border-xp/20 bg-xp/[0.06] px-3 py-2 text-xs text-xp">
-                  🌙 Ramadan: two meals (iftar + suhoor) + a shake. Lift ~1–1.5 h after iftar. Salt + water between iftar and suhoor.
-                </div>
-              )}
             </div>
+            <div className="mt-4 border-t border-white/[0.06] pt-3 font-mono text-[12px] leading-relaxed text-fog">
+              <span className="text-mute">if → then </span>
+              {plan.cue}
+            </div>
+            {data.settings.bundle && (plan.km || plan.liftPlanned) && (
+              <div className="mt-2 font-mono text-[12px] text-fog">
+                <span className="text-mute">only now </span>
+                {data.settings.bundle}
+              </div>
+            )}
+            {plan.ramadan && (
+              <div className="mt-2 font-mono text-[12px] text-fog">
+                <span className="text-mute">ramadan </span>
+                two meals + a shake · lift 1–1.5 h after iftar · salt + water before suhoor
+              </div>
+            )}
           </Card>
 
           {/* rings */}
           <Card>
             <Rings
               rings={[
-                { label: "Move", value: move, color: "#ef4565", detail: `${(log.steps ?? 0).toLocaleString()} / ${STEP_GOAL.toLocaleString()} steps` },
-                { label: "Fuel", value: fuel, color: "#3ddc84", detail: "Protein, calories, window" },
-                { label: "Train", value: train, color: "#5fb4ff", detail: trainLabel },
+                { label: "Move", value: move, color: ring(move), detail: `${(log.steps ?? 0).toLocaleString()} / ${STEP_GOAL.toLocaleString()} steps` },
+                { label: "Fuel", value: fuel, color: ring(fuel), detail: "Protein, calories, window" },
+                { label: "Train", value: train, color: ring(train), detail: trainLabel },
               ]}
             />
           </Card>
 
+          {/* goal gradient: what's closest */}
+          {isToday && game.nextUp.length > 0 && (
+            <Card>
+              <CardTitle>closest</CardTitle>
+              <ul className="space-y-3">
+                {game.nextUp.map((n) => (
+                  <li key={n.label}>
+                    <div className="mb-1.5 flex justify-between text-sm">
+                      <span className="font-semibold">{n.label}</span>
+                      <span className="font-mono text-xs text-mute">{n.detail} to go</span>
+                    </div>
+                    <Bar value={n.progress} color="#e8ecf0" height={4} />
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+
+          {/* ghost: you vs you last week */}
+          {ghost && (
+            <Card>
+              <CardTitle right={<span className="font-mono text-[11px] text-mute">same days, last week</span>}>you vs you</CardTitle>
+              <div className="grid grid-cols-3 gap-2">
+                {(
+                  [
+                    ["km", ghost.now.km, ghost.then.km],
+                    ["lifts", ghost.now.lifts, ghost.then.lifts],
+                    ["green days", ghost.now.green, ghost.then.green],
+                  ] as const
+                ).map(([label, now, then]) => (
+                  <div key={label} className="rounded-xl border border-white/[0.05] p-3">
+                    <div className="label !text-[10px]">{label}</div>
+                    <div className="mt-1 text-2xl font-black tabular-nums">{now}</div>
+                    <div className={`font-mono text-[11px] ${now > then ? "text-go" : now < then ? "text-bad" : "text-mute"}`}>
+                      {now > then ? "▲" : now < then ? "▼" : "="} {then} last wk
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          )}
+
           {/* xp breakdown */}
           {result && result.breakdown.length > 0 && (
             <Card>
-              <CardTitle right={<span className="text-xl font-black text-xp">+{result.points} xp</span>}>earned</CardTitle>
+              <CardTitle right={<span className="font-mono text-lg font-bold text-white">+{result.points} xp</span>}>earned</CardTitle>
               <ul className="space-y-1.5 text-sm">
                 {result.breakdown.map((b) => (
                   <li key={b.label} className="flex justify-between">
-                    <span className="text-white/85">{b.label}</span>
-                    <span className="font-mono font-bold tabular-nums text-xp">+{b.pts}</span>
+                    <span className="text-white/75">{b.label}</span>
+                    <span className="font-mono tabular-nums text-white/90">+{b.pts}</span>
                   </li>
                 ))}
                 {result.streakBonus > 0 && (
                   <li className="flex justify-between">
-                    <span className="text-white/85">🔥 Streak bonus</span>
-                    <span className="font-mono font-bold tabular-nums text-fire">+{result.streakBonus}</span>
+                    <span className="text-white/75">Streak bonus</span>
+                    <span className="font-mono tabular-nums text-white/90">+{result.streakBonus}</span>
                   </li>
                 )}
-                {result.freeze && <li className="font-mono text-xs text-mute">🧊 streak freeze used on this day</li>}
+                {result.drop > 0 && (
+                  <li className="flex justify-between">
+                    <span className="text-white">Lucky drop</span>
+                    <span className="font-mono font-bold tabular-nums text-white">+{result.drop}</span>
+                  </li>
+                )}
+                {result.card && (
+                  <li className="pt-1">
+                    <Link href="/rewards#cards" className="font-mono text-xs text-white underline decoration-white/30 underline-offset-4">
+                      new card unlocked → see it
+                    </Link>
+                  </li>
+                )}
+                {result.freeze && <li className="font-mono text-xs text-mute">streak freeze used on this day</li>}
               </ul>
             </Card>
           )}
@@ -159,7 +250,7 @@ function PlanRow({
   dim,
   boss,
 }: {
-  icon: string;
+  icon: ReactNode;
   title: string;
   sub?: string;
   right?: string;
@@ -167,12 +258,12 @@ function PlanRow({
   boss?: boolean;
 }) {
   return (
-    <div className={`flex items-start gap-3 ${dim ? "opacity-50" : ""}`}>
-      <span className="text-xl">{icon}</span>
+    <div className={`flex items-start gap-3 ${dim ? "opacity-45" : ""}`}>
+      <span className="mt-0.5 text-white/70">{icon}</span>
       <div className="min-w-0 flex-1">
         <div className="font-semibold leading-snug">
-          {boss && <span className="mr-1">🐉</span>}
           {title}
+          {boss && <span className="ml-2 rounded border border-white/25 px-1 py-px align-middle font-mono text-[9px] tracking-widest text-white/80">BOSS</span>}
         </div>
         {sub && <div className="text-xs text-mute">{sub}</div>}
       </div>

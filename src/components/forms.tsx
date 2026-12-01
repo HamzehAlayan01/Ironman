@@ -5,7 +5,7 @@ import { addStrength, claimReward, deleteStrength, saveCheckin, saveSettings, si
 import { fmtDuration, fmtShort, parseDuration, type ISODate } from "@/lib/dates";
 import { e1rm } from "@/lib/game";
 import { LIFTS, type CheckIn, type Settings, type StrengthLog } from "@/lib/types";
-import { MOTION_KEY, readMotion, type MotionPref } from "./Backdrop";
+import { MOTION_KEY, readMotion, readScene, savePref, SCENE_KEY, type MotionPref } from "./Backdrop";
 import { useEffect } from "react";
 
 const input =
@@ -15,7 +15,7 @@ const btn = "rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-ink transiti
 function useAction() {
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  function run(fn: () => Promise<{ ok: true } | { ok: false; error: string }>, okText = "Saved ✓") {
+  function run(fn: () => Promise<{ ok: true } | { ok: false; error: string }>, okText = "Saved") {
     start(async () => {
       const r = await fn();
       setMsg(r.ok ? { ok: true, text: okText } : { ok: false, text: r.error });
@@ -29,7 +29,7 @@ export function ClaimButton({ id }: { id: string }) {
   const { pending, run, note } = useAction();
   return (
     <div className="text-right">
-      <button className={`${btn} bg-yellow-400`} disabled={pending} onClick={() => run(() => claimReward(id), "Enjoy it 🎉")}>
+      <button className={btn} disabled={pending} onClick={() => run(() => claimReward(id), "Claimed. Enjoy it.")}>
         Claim
       </button>
       {note}
@@ -55,7 +55,7 @@ export function StrengthForm({ today }: { today: ISODate }) {
   const [lift, setLift] = useState<string>(LIFTS[0]);
   return (
     <form
-      action={(fd) => run(() => addStrength(fd), "Logged 💪")}
+      action={(fd) => run(() => addStrength(fd), "Logged")}
       className="space-y-2"
     >
       <div className="grid grid-cols-2 gap-2">
@@ -151,6 +151,10 @@ export function SettingsForm({ settings }: { settings: Settings }) {
     jar_long_run: String(settings.jar_long_run),
     jar_meal_prep: String(settings.jar_meal_prep),
     jar_double_miss: String(settings.jar_double_miss),
+    jar_mode: settings.jar_mode,
+    why_text: settings.why_text ?? "",
+    identity: settings.identity ?? "",
+    bundle: settings.bundle ?? "",
   });
   const field = (k: keyof typeof s, label: string, mode: "decimal" | "text" = "decimal") => (
     <label className="block">
@@ -170,6 +174,10 @@ export function SettingsForm({ settings }: { settings: Settings }) {
             jar_long_run: Number(s.jar_long_run),
             jar_meal_prep: Number(s.jar_meal_prep),
             jar_double_miss: Number(s.jar_double_miss),
+            jar_mode: s.jar_mode,
+            why_text: s.why_text,
+            identity: s.identity,
+            bundle: s.bundle,
           }),
         )
       }
@@ -182,6 +190,42 @@ export function SettingsForm({ settings }: { settings: Settings }) {
         {field("jar_long_run", "Jar: long run JD")}
         {field("jar_meal_prep", "Jar: meal prep JD")}
         {field("jar_double_miss", "Jar: 2× miss JD")}
+      </div>
+      <div className="space-y-2 pt-2">
+        <div className="label">the mind part</div>
+        <label className="block">
+          <span className="text-[11px] text-mute">Identity — finish the sentence &quot;I am…&quot; (shown on Today)</span>
+          <input value={s.identity} onChange={(e) => setS({ ...s, identity: e.target.value })} placeholder="a runner who doesn't skip Fridays" className={input} />
+        </label>
+        <label className="block">
+          <span className="text-[11px] text-mute">Your why (shown when a day slips or energy is low)</span>
+          <textarea
+            value={s.why_text}
+            onChange={(e) => setS({ ...s, why_text: e.target.value })}
+            rows={2}
+            placeholder="Why this matters to you — in your words"
+            className={`${input} resize-none`}
+          />
+        </label>
+        <label className="block">
+          <span className="text-[11px] text-mute">Only during runs and lifts (temptation bundle)</span>
+          <input value={s.bundle} onChange={(e) => setS({ ...s, bundle: e.target.value })} placeholder="that one podcast / audiobook / album" className={input} />
+        </label>
+      </div>
+      <div className="space-y-2 pt-2">
+        <div className="label">the jar pays in</div>
+        <div className="grid grid-cols-2 gap-2">
+          {(["xp", "jd"] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              onClick={() => setS({ ...s, jar_mode: m })}
+              className={`rounded-xl border p-3 text-left text-sm font-bold ${s.jar_mode === m ? "border-white/50 bg-white/[0.08]" : "border-white/[0.06]"}`}
+            >
+              {m === "xp" ? "XP (no money)" : "Money (JD)"}
+            </button>
+          ))}
+        </div>
       </div>
       {field("telegram_chat_id", "Telegram chat id (for reminders)", "text")}
       <div className="flex items-center justify-between">
@@ -202,34 +246,57 @@ export function SignOutButton() {
   );
 }
 
-export function MotionToggle() {
-  const [pref, setPref] = useState<MotionPref>("on");
-  useEffect(() => setPref(readMotion()), []);
-  const set = (p: MotionPref) => {
-    setPref(p);
-    try {
-      localStorage.setItem(MOTION_KEY, p);
-    } catch {}
-    window.dispatchEvent(new Event(MOTION_KEY));
-  };
+export function BackgroundPicker({ scenes }: { scenes: { id: string; name: string; how: string; unlocked: boolean }[] }) {
+  const [motion, setMotion] = useState<MotionPref>("on");
+  const [scene, setScene] = useState("night");
+  useEffect(() => {
+    setMotion(readMotion());
+    setScene(readScene());
+  }, []);
   const opts: { id: MotionPref; label: string; note: string }[] = [
     { id: "on", label: "Moving", note: "the road drifts past" },
     { id: "still", label: "Still", note: "one frame, no animation" },
-    { id: "off", label: "Off", note: "plain fog gradient" },
+    { id: "off", label: "Off", note: "plain dark gradient" },
   ];
+  const chip = (active: boolean, locked = false) =>
+    `rounded-xl border p-3 text-left transition ${
+      locked ? "cursor-not-allowed border-white/[0.04] opacity-40" : active ? "border-white/50 bg-white/[0.08]" : "border-white/[0.06] hover:border-white/20"
+    }`;
   return (
-    <div className="grid grid-cols-3 gap-2">
-      {opts.map((o) => (
-        <button
-          key={o.id}
-          type="button"
-          onClick={() => set(o.id)}
-          className={`rounded-xl border p-3 text-left transition ${pref === o.id ? "border-white/50 bg-white/10" : "border-white/[0.06] bg-black/20 hover:border-white/20"}`}
-        >
-          <div className="text-sm font-bold">{o.label}</div>
-          <div className="text-[11px] leading-tight text-mute">{o.note}</div>
-        </button>
-      ))}
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {scenes.map((sc) => (
+          <button
+            key={sc.id}
+            type="button"
+            disabled={!sc.unlocked}
+            onClick={() => {
+              setScene(sc.id);
+              savePref(SCENE_KEY, sc.id);
+            }}
+            className={chip(scene === sc.id, !sc.unlocked)}
+          >
+            <div className="text-sm font-bold">{sc.name}</div>
+            <div className="text-[11px] leading-tight text-mute">{sc.unlocked ? "unlocked" : sc.how}</div>
+          </button>
+        ))}
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        {opts.map((o) => (
+          <button
+            key={o.id}
+            type="button"
+            onClick={() => {
+              setMotion(o.id);
+              savePref(MOTION_KEY, o.id);
+            }}
+            className={chip(motion === o.id)}
+          >
+            <div className="text-sm font-bold">{o.label}</div>
+            <div className="text-[11px] leading-tight text-mute">{o.note}</div>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

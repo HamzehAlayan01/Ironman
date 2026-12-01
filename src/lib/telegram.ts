@@ -63,7 +63,7 @@ export function dailyMessage(game: Game, today: ISODate): string | null {
   if (!r || !r.logged) {
     lines.push(`⏰ <b>Nothing logged today yet.</b> Streak 🔥${game.streak} is on the line.`);
   } else if (r.score < 9) {
-    const missing = HABITS.filter((h) => !r.habits[h.key]).map((h) => `${h.emoji} ${h.label}`);
+    const missing = HABITS.filter((h) => !r.habits[h.key]).map((h) => h.label);
     lines.push(`📊 <b>${r.score}/9 today</b> (+${r.points} XP). Still open:`);
     lines.push(missing.join(" · "));
     if (r.score < 7) lines.push("Below 7 = not a green day. Two in a row costs the jar.");

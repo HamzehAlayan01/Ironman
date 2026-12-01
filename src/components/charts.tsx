@@ -94,8 +94,8 @@ export function XpChart({
       <AreaChart data={data} margin={{ top: 8, right: 8, left: -10, bottom: 0 }}>
         <defs>
           <linearGradient id="xp" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#8b9cff" stopOpacity={0.6} />
-            <stop offset="100%" stopColor="#8b9cff" stopOpacity={0} />
+            <stop offset="0%" stopColor="#e8ecf0" stopOpacity={0.25} />
+            <stop offset="100%" stopColor="#e8ecf0" stopOpacity={0} />
           </linearGradient>
         </defs>
         <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
@@ -106,18 +106,26 @@ export function XpChart({
           <ReferenceLine
             key={t.label}
             y={t.points}
-            stroke="#facc15"
+            stroke="#6e757e"
             strokeDasharray="3 3"
-            label={{ value: t.label, fill: "#facc15", fontSize: 11, position: "insideTopLeft" }}
+            label={{ value: t.label, fill: "#9aa3ad", fontSize: 11, position: "insideTopLeft" }}
           />
         ))}
-        <Area dataKey="points" stroke="#8b9cff" strokeWidth={2.5} fill="url(#xp)" isAnimationActive={false} />
+        <Area dataKey="points" stroke="#e8ecf0" strokeWidth={2} fill="url(#xp)" isAnimationActive={false} />
       </AreaChart>
     </ResponsiveContainer>
   );
 }
 
-const LIFT_COLORS = ["#ef4565", "#3ddc84", "#5fb4ff", "#f0a43a", "#8b9cff", "#2dd4bf"];
+// greyscale + dash patterns: minimal, still tellable apart
+const LIFT_STYLES = [
+  { stroke: "#f2f4f6" },
+  { stroke: "#f2f4f6", dash: "5 4" },
+  { stroke: "#a6adb5" },
+  { stroke: "#a6adb5", dash: "5 4" },
+  { stroke: "#6b737c" },
+  { stroke: "#6b737c", dash: "5 4" },
+];
 
 export function StrengthChart({ rows, lifts }: { rows: Record<string, string | number>[]; lifts: string[] }) {
   return (
@@ -132,7 +140,8 @@ export function StrengthChart({ rows, lifts }: { rows: Record<string, string | n
           <Line
             key={l}
             dataKey={l}
-            stroke={LIFT_COLORS[i % LIFT_COLORS.length]}
+            stroke={LIFT_STYLES[i % LIFT_STYLES.length].stroke}
+            strokeDasharray={LIFT_STYLES[i % LIFT_STYLES.length].dash}
             strokeWidth={2}
             dot={{ r: 2 }}
             connectNulls

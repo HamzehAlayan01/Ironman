@@ -53,11 +53,34 @@ const MISSED: Quote[] = [
   { text: "One bad day is data. Two is a pattern." },
 ];
 
+const FRESH: Quote[] = [
+  { text: "New week. Clean slate." },
+  { text: "Nothing to make up for. Just today." },
+  { text: "Start again. Quietly." },
+];
+
 const RACE_WEEK: Quote[] = [
   { text: "The work is done. Now trust it." },
   { text: "No human is limited.", by: "Eliud Kipchoge" },
   { text: "Until it's done, tell none." },
 ];
+
+const PHASE_STARTS: ISODate[] = [KEY.ketoStart, KEY.ramadanStart, KEY.carbsBack, KEY.taper];
+
+/** Every quote once, in a fixed shuffled order: the collectible "cards". */
+export const ALL_QUOTES: Quote[] = (() => {
+  const seen = new Set<string>();
+  const all = [...GENERAL, ...LONG_RUN, ...RAMADAN, ...MISSED, ...FRESH, ...RACE_WEEK].filter((q) =>
+    seen.has(q.text) ? false : (seen.add(q.text), true),
+  );
+  let x = 7;
+  const rnd = () => ((x = (x * 1103515245 + 12345) % 2147483648), x / 2147483648);
+  for (let i = all.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [all[i], all[j]] = [all[j], all[i]];
+  }
+  return all;
+})();
 
 function pick(list: Quote[], seed: ISODate): Quote {
   const n = diffDays(seed, "2026-01-01");
@@ -68,6 +91,7 @@ export function quoteFor(date: ISODate, opts: { missedYesterday?: boolean } = {}
   if (date >= addDays(KEY.race, -6) && date <= KEY.race) return pick(RACE_WEEK, date);
   if (opts.missedYesterday) return pick(MISSED, date);
   if (dow(date) === 5) return pick(LONG_RUN, date); // Friday
+  if (dow(date) === 6 || PHASE_STARTS.includes(date)) return pick(FRESH, date); // Saturday = new week
   if (isRamadan(date)) return pick(RAMADAN, date);
   return pick(GENERAL, date);
 }

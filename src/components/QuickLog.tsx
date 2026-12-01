@@ -11,7 +11,7 @@ import type { DayLog, DayPatch } from "@/lib/types";
 type NumKey = "weight" | "steps" | "protein" | "kcal" | "net_carbs" | "sleep_h" | "run_km";
 type BoolKey = "acv" | "creatine" | "magnesium" | "electrolytes" | "window_kept" | "lift_done" | "meal_prep";
 
-const ENERGY = ["😵", "😕", "😐", "🙂", "🔥"];
+const ENERGY = ["1", "2", "3", "4", "5"];
 
 export function QuickLog({ initial, plan, readOnly }: { initial: DayLog; plan: DayPlan; readOnly: boolean }) {
   const [log, setLog] = useState<DayLog>(initial);
@@ -21,6 +21,8 @@ export function QuickLog({ initial, plan, readOnly }: { initial: DayLog; plan: D
   const pending = useRef<DayPatch>({});
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mounted = useRef(true);
+  const [celebrate, setCelebrate] = useState(false);
+  const wasPerfect = useRef(habitStatusScore(initial, plan) === 9);
 
   const pendingDate = useRef(initial.date);
 
@@ -95,6 +97,15 @@ export function QuickLog({ initial, plan, readOnly }: { initial: DayLog; plan: D
 
   const habits = habitStatus(log, plan);
   const score = HABITS.filter((h) => habits[h.key]).length;
+  useEffect(() => {
+    if (score === 9 && !wasPerfect.current) {
+      wasPerfect.current = true;
+      setCelebrate(true);
+      const t = setTimeout(() => setCelebrate(false), 1900);
+      return () => clearTimeout(t);
+    }
+    if (score < 9) wasPerfect.current = false;
+  }, [score]);
   const color = scoreColor(score);
   const pace = log.run_km && log.run_seconds ? fmtDuration(log.run_seconds / log.run_km) : null;
   const run = runPoints(plan, log.run_km);
@@ -118,42 +129,45 @@ export function QuickLog({ initial, plan, readOnly }: { initial: DayLog; plan: D
             </div>
             <div className="text-xs text-mute">
               {status === "saving" && "Saving…"}
-              {status === "saved" && "Saved ✓"}
+              {status === "saved" && "Saved"}
               {status === "error" && <span className="text-bad">{error}</span>}
               {readOnly && "Future day — plan only"}
             </div>
           </div>
         </div>
-        <div className="mt-3 grid grid-cols-9 gap-1">
+        <div className="mt-4 grid grid-cols-9 gap-1">
           {HABITS.map((h) => (
-            <div
-              key={h.key}
-              title={h.label}
-              className={`grid h-9 place-items-center rounded-lg text-base transition ${habits[h.key] ? "pop" : "opacity-40 grayscale"}`}
-              style={{ background: habits[h.key] ? `${color}2e` : "rgba(255,255,255,0.04)" }}
-            >
-              {h.emoji}
+            <div key={h.key} title={h.label} className="text-center">
+              <div
+                className={`h-1.5 rounded-full transition ${habits[h.key] ? "pop" : ""}`}
+                style={{ background: habits[h.key] ? color : "rgba(255,255,255,0.07)" }}
+              />
+              <div className={`mt-1.5 font-mono text-[9px] tracking-wider ${habits[h.key] ? "text-white" : "text-mute/60"}`}>{h.code}</div>
             </div>
           ))}
         </div>
+        {score === 9 && !readOnly && celebrate && (
+          <div className="pointer-events-none fixed inset-0 z-50 grid place-items-center">
+            <div className="perfect display text-7xl text-white md:text-9xl">perfect.</div>
+          </div>
+        )}
       </div>
 
       {/* toggles */}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        <Toggle on={!!log.acv} onClick={() => setBool("acv")} emoji="🍎" label="ACV" disabled={readOnly} />
-        <Toggle on={!!log.creatine} onClick={() => setBool("creatine")} emoji="💪" label="Creatine 5 g" disabled={readOnly} />
-        <Toggle on={!!log.magnesium} onClick={() => setBool("magnesium")} emoji="🌙" label="Magnesium" disabled={readOnly} />
-        <Toggle on={!!log.electrolytes} onClick={() => setBool("electrolytes")} emoji="🧂" label="Electrolytes" disabled={readOnly} />
-        <Toggle on={!!log.window_kept} onClick={() => setBool("window_kept")} emoji="⏱️" label={fast} disabled={readOnly} />
+        <Toggle on={!!log.acv} onClick={() => setBool("acv")} label="ACV" disabled={readOnly} />
+        <Toggle on={!!log.creatine} onClick={() => setBool("creatine")} label="Creatine 5 g" disabled={readOnly} />
+        <Toggle on={!!log.magnesium} onClick={() => setBool("magnesium")} label="Magnesium" disabled={readOnly} />
+        <Toggle on={!!log.electrolytes} onClick={() => setBool("electrolytes")} label="Electrolytes" disabled={readOnly} />
+        <Toggle on={!!log.window_kept} onClick={() => setBool("window_kept")} label={fast} disabled={readOnly} />
         <Toggle
           on={!!log.lift_done}
           onClick={() => setBool("lift_done")}
-          emoji="🏋️"
           label={plan.liftPlanned ? `${plan.lift.split(/[ (·—]/)[0]} done` : "Bonus lift"}
           disabled={readOnly}
           big={plan.liftPlanned}
         />
-        <Toggle on={!!log.meal_prep} onClick={() => setBool("meal_prep")} emoji="🍱" label="Meal prep" disabled={readOnly} />
+        <Toggle on={!!log.meal_prep} onClick={() => setBool("meal_prep")} label="Meal prep" disabled={readOnly} />
       </div>
 
       {/* numbers */}
@@ -212,7 +226,7 @@ export function QuickLog({ initial, plan, readOnly }: { initial: DayLog; plan: D
 
       {/* energy + notes */}
       <div className="rounded-2xl border border-white/[0.06] bg-panel/80 p-3 md:p-4">
-        <div className="label mb-3">energy</div>
+        <div className="label mb-3 flex justify-between"><span>energy</span><span className="normal-case tracking-normal">1 empty · 5 strong</span></div>
         <div className="grid grid-cols-5 gap-2">
           {ENERGY.map((e, i) => {
             const on = log.energy === i + 1;
@@ -226,7 +240,7 @@ export function QuickLog({ initial, plan, readOnly }: { initial: DayLog; plan: D
                   setLog((l) => ({ ...l, energy: v }));
                   queue({ energy: v });
                 }}
-                className={`rounded-xl py-2 text-2xl transition ${on ? "bg-white/15 ring-1 ring-white/60" : "bg-white/[0.03] opacity-60 hover:opacity-90"}`}
+                className={`rounded-xl py-2.5 font-mono text-lg font-bold transition ${on ? "bg-white text-ink" : "border border-white/[0.06] bg-white/[0.02] text-mute hover:text-white"}`}
               >
                 {e}
               </button>
@@ -251,6 +265,11 @@ export function QuickLog({ initial, plan, readOnly }: { initial: DayLog; plan: D
   );
 }
 
+function habitStatusScore(l: DayLog, p: DayPlan): number {
+  const h = habitStatus(l, p);
+  return HABITS.filter((x) => h[x.key]).length;
+}
+
 function toText(l: DayLog): Record<string, string> {
   const s = (v: number | null) => (v == null ? "" : String(v));
   return {
@@ -269,14 +288,12 @@ function toText(l: DayLog): Record<string, string> {
 function Toggle({
   on,
   onClick,
-  emoji,
   label,
   disabled,
   big,
 }: {
   on: boolean;
   onClick: () => void;
-  emoji: string;
   label: string;
   disabled?: boolean;
   big?: boolean;
@@ -286,11 +303,19 @@ function Toggle({
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className={`flex items-center gap-2 rounded-xl border px-3 py-3 text-left text-sm font-semibold transition active:scale-95 ${
-        on ? "pop border-go bg-go/15 text-go glow-go" : `border-white/[0.06] bg-panel/80 text-white/80 hover:border-white/15 ${big ? "ring-1 ring-xp/40" : ""}`
+      className={`flex items-center gap-3 rounded-xl border px-3 py-3 text-left text-sm font-semibold transition active:scale-[0.98] ${
+        on ? "border-white/30 bg-white/[0.07] text-white" : `border-white/[0.06] bg-panel/80 text-white/70 hover:border-white/15 ${big ? "border-white/20" : ""}`
       }`}
     >
-      <span className={`text-xl ${on ? "" : "opacity-60"}`}>{on ? "✅" : emoji}</span>
+      <span
+        className={`grid h-5 w-5 shrink-0 place-items-center rounded-[5px] border transition ${on ? "pop border-go bg-go text-ink" : "border-white/25"}`}
+      >
+        {on && (
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+            <path d="m5 12.5 4.5 4.5L19 7.5" />
+          </svg>
+        )}
+      </span>
       <span className="truncate">{label}</span>
     </button>
   );

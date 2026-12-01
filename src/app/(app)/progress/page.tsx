@@ -51,7 +51,7 @@ export default async function ProgressPage() {
         </div>
         <div className="grid grid-cols-3 gap-2 lg:gap-3">
           <Stat label="7-day avg" value={weight.latestAvg ?? "—"} sub="kg" color={deltaColor(delta)} />
-          <Stat label="Lost" value={lost != null ? lost : "—"} sub="kg" color="#22c55e" />
+          <Stat label="Lost" value={lost != null ? lost : "—"} sub="kg" />
           <Stat label="To go" value={toGo != null ? Math.max(0, toGo) : "—"} sub={`target today ${game.weight.targetToday}`} />
         </div>
         <div className="mt-4">
@@ -69,13 +69,13 @@ export default async function ProgressPage() {
       <Card>
         <CardTitle>running</CardTitle>
         <div className="grid grid-cols-3 gap-2">
-          <Stat label="Total" value={running.totalKm} sub="km" color="#38bdf8" />
-          <Stat label="Longest" value={running.longestRun || "—"} sub="km" color={running.longestRun >= 30 ? "#2dd4bf" : undefined} />
+          <Stat label="Total" value={running.totalKm} sub="km" />
+          <Stat label="Longest" value={running.longestRun || "—"} sub="km" />
           <Stat
             label="Marathon est."
             value={pred ? fmtDuration(pred.seconds, true).slice(0, -3) : "—"}
             sub={pred ? `from ${pred.km} km on ${fmtShort(pred.date)}` : "log a timed run"}
-            color={pred && pred.seconds / 42.195 <= data.settings.goal_pace_s ? "#22c55e" : "#f59e0b"}
+            color={pred && pred.seconds / 42.195 <= data.settings.goal_pace_s ? "#3ddc84" : "#f0a43a"}
           />
         </div>
         {pred && (
@@ -100,12 +100,12 @@ export default async function ProgressPage() {
         <CardTitle>xp over time</CardTitle>
         <XpChart
           data={game.series.filter((s) => !s.future).map((s) => ({ label: s.label, points: s.points }))}
-          thresholds={game.rewards.map((r) => ({ label: `${r.emoji} ${r.points.toLocaleString()}`, points: r.points }))}
+          thresholds={game.rewards.map((r) => ({ label: `${(r.points / 1000).toLocaleString()}k`, points: r.points }))}
         />
       </Card>
 
       <Card>
-        <CardTitle right={game.strength.prCount > 0 && <Pill color="#f59e0b">📈 {game.strength.prCount} PRs</Pill>}>strength · e1rm</CardTitle>
+        <CardTitle right={game.strength.prCount > 0 && <Pill color="#e8ecf0">{game.strength.prCount} PRs</Pill>}>strength · e1rm</CardTitle>
         {strengthRows.length ? (
           <>
             <StrengthChart rows={strengthRows} lifts={lifts} />
@@ -144,7 +144,7 @@ export default async function ProgressPage() {
                 <th className="px-1">Green</th>
                 <th className="px-1">Avg kg</th>
                 <th className="px-1">XP</th>
-                <th className="px-1">🍱</th>
+                <th className="px-1">Prep</th>
               </tr>
             </thead>
             <tbody>
@@ -162,8 +162,8 @@ export default async function ProgressPage() {
                     </td>
                     <td className="px-1">{w.greenDays}/7</td>
                     <td className="px-1">{w.avgWeight ?? "—"}</td>
-                    <td className="px-1 text-xp">{w.points}</td>
-                    <td className="px-1">{w.week === 0 ? "" : w.mealPrep ? "✅" : w.end < today ? "❌" : "·"}</td>
+                    <td className="px-1 text-white/80">{w.points}</td>
+                    <td className="px-1">{w.week === 0 ? "" : w.mealPrep ? <span className="text-go">✓</span> : w.end < today ? <span className="text-bad">✕</span> : "·"}</td>
                   </tr>
                 ))}
             </tbody>

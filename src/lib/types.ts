@@ -85,6 +85,10 @@ export type Settings = {
   jar_meal_prep: number;
   jar_double_miss: number;
   jar_paid: number;
+  jar_mode: "xp" | "jd"; // fines in XP (default) or money
+  why_text: string | null; // shown when a day goes badly
+  identity: string | null; // "I'm someone who…"
+  bundle: string | null; // temptation bundling: only during runs/lifts
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -96,6 +100,10 @@ export const DEFAULT_SETTINGS: Settings = {
   jar_meal_prep: 3,
   jar_double_miss: 2,
   jar_paid: 0,
+  jar_mode: "xp",
+  why_text: null,
+  identity: null,
+  bundle: null,
 };
 
 export type RewardClaim = { reward_id: string; claimed_at: string };

@@ -48,6 +48,15 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
 - **Quotes** (`src/lib/quotes.ts`): short, dry, no exclamation marks, no clichés or misattributions. One per day by date;
   race week, a missed yesterday, Friday long runs and Ramadan get their own pools.
 - **Responsive:** phones get the top bar + bottom nav; `lg` gets a fixed sidebar (status, nav, quote) and 2-column pages.
+- **Minimal, darker (his ask, 1 Dec):** no emoji in the UI — monoline SVG icons (`components/icons.tsx`) and short mono
+  codes (habit bars STEP/PROT/…, badge monograms like 21K, <90). Chrome is black/white/grey; colour only for score,
+  status (ahead/behind, done) and the streak flame. Phases are monochrome.
+- **Psychology built in (no money needed):** if-then cue per day (`plan.cue`, implementation intentions) · identity line,
+  "why" card shown after a missed day or low energy, temptation bundle (settings `identity`, `why_text`, `bundle`) ·
+  variable rewards: green days can drop bonus XP and collectible quote cards (`dropFor`, deterministic by date) ·
+  free unlocks = background scenes (night, blue hour, rain, Wadi Rum) · goal-gradient "closest" list · "you vs you"
+  ghost of the same days last week · fresh-start quotes on Saturdays/phase starts · a single "perfect." moment at 9/9 ·
+  jar can fine XP (`jar_mode` "xp", default) instead of money.
 
 ## Code map
 

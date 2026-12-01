@@ -2,51 +2,72 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
+import type { SceneId } from "./FogRoad";
 
 const FogRoad = dynamic(() => import("./FogRoad"), { ssr: false });
 
 export type MotionPref = "on" | "still" | "off";
 export const MOTION_KEY = "r42k-motion";
+export const SCENE_KEY = "r42k-scene";
+export const PREFS_EVENT = "r42k-prefs";
 
-export function readMotion(): MotionPref {
+function read(key: string): string | null {
   try {
-    const v = localStorage.getItem(MOTION_KEY);
-    if (v === "on" || v === "still" || v === "off") return v;
-  } catch {}
-  return "on";
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
 }
 
-/** Fixed background: 3D fog road (or a static fog gradient), vignette and film grain. */
-export function Backdrop({ clarity }: { clarity: number }) {
-  const [pref, setPref] = useState<MotionPref | null>(null);
+export function readMotion(): MotionPref {
+  const v = read(MOTION_KEY);
+  return v === "on" || v === "still" || v === "off" ? v : "on";
+}
+
+export function readScene(): SceneId {
+  const v = read(SCENE_KEY);
+  return v === "dawn" || v === "rain" || v === "desert" ? v : "night";
+}
+
+export function savePref(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {}
+  window.dispatchEvent(new Event(PREFS_EVENT));
+}
+
+/** Fixed background: 3D fog road (or a static gradient), vignette and film grain. */
+export function Backdrop({ clarity, unlocked = ["night"] }: { clarity: number; unlocked?: string[] }) {
+  const [motion, setMotion] = useState<MotionPref | null>(null);
+  const [scene, setScene] = useState<SceneId>("night");
   const [reduced, setReduced] = useState(false);
 
   useEffect(() => {
-    setPref(readMotion());
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReduced(mq.matches);
-    const onPref = () => setPref(readMotion());
-    window.addEventListener(MOTION_KEY, onPref);
-    window.addEventListener("storage", onPref);
+    const sync = () => {
+      setMotion(readMotion());
+      setScene(readScene());
+    };
+    sync();
+    setReduced(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    window.addEventListener(PREFS_EVENT, sync);
+    window.addEventListener("storage", sync);
     return () => {
-      window.removeEventListener(MOTION_KEY, onPref);
-      window.removeEventListener("storage", onPref);
+      window.removeEventListener(PREFS_EVENT, sync);
+      window.removeEventListener("storage", sync);
     };
   }, []);
 
-  const mode = pref === "off" ? "off" : reduced || pref === "still" ? "still" : pref;
+  const mode = motion === "off" ? "off" : reduced || motion === "still" ? "still" : motion;
+  const activeScene: SceneId = unlocked.includes(scene) ? scene : "night";
 
   return (
     <>
       <div
         aria-hidden
         className="fixed inset-0 z-0"
-        style={{
-          background:
-            "radial-gradient(ellipse at 60% 20%, #1a2430 0%, #0b1017 45%, #06080b 80%), #06080b",
-        }}
+        style={{ background: "radial-gradient(ellipse at 60% 25%, #10161d 0%, #05070a 55%, #020304 85%), #020304" }}
       />
-      {mode && mode !== "off" && <FogRoad clarity={clarity} still={mode === "still"} />}
+      {mode && mode !== "off" && <FogRoad clarity={clarity} still={mode === "still"} scene={activeScene} />}
       <div className="vignette" aria-hidden />
       <div className="grain" aria-hidden />
     </>
