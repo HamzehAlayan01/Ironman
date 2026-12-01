@@ -69,8 +69,8 @@ export function KmChart({
         <XAxis dataKey="label" {...AXIS} interval={1} />
         <YAxis {...AXIS} />
         <Tooltip {...TIP} cursor={{ fill: "#ffffff08" }} formatter={(v) => `${v} km`} />
-        <Bar dataKey="plannedKm" name="Planned" fill="#2a3446" radius={[4, 4, 0, 0]} />
-        <Bar dataKey="actualKm" name="Actual" radius={[4, 4, 0, 0]}>
+        <Bar dataKey="plannedKm" name="Planned" fill="#2a3446" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+        <Bar dataKey="actualKm" name="Actual" radius={[4, 4, 0, 0]} isAnimationActive={false}>
           {data.map((d) => (
             <Cell key={d.label} fill={colorFor(d)} />
           ))}

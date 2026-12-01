@@ -1,7 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
 import { saveDay } from "@/app/actions";
 import { scoreColor, scoreLabel } from "@/lib/colors";
 import { fmtDuration, parseDuration } from "@/lib/dates";
@@ -15,14 +14,13 @@ type BoolKey = "acv" | "creatine" | "magnesium" | "electrolytes" | "window_kept"
 const ENERGY = ["😵", "😕", "😐", "🙂", "🔥"];
 
 export function QuickLog({ initial, plan, readOnly }: { initial: DayLog; plan: DayPlan; readOnly: boolean }) {
-  const router = useRouter();
   const [log, setLog] = useState<DayLog>(initial);
   const [text, setText] = useState<Record<string, string>>(() => toText(initial));
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
-  const [, startTransition] = useTransition();
   const pending = useRef<DayPatch>({});
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mounted = useRef(true);
 
   const pendingDate = useRef(initial.date);
 
@@ -34,10 +32,10 @@ export function QuickLog({ initial, plan, readOnly }: { initial: DayLog; plan: D
     pending.current = {};
     if (!Object.keys(patch).length) return;
     const res = await saveDay(date, patch);
+    if (!mounted.current) return;
     if (res.ok) {
       setStatus("saved");
       setError(null);
-      startTransition(() => router.refresh());
     } else {
       setStatus("error");
       setError(res.error);
@@ -56,7 +54,13 @@ export function QuickLog({ initial, plan, readOnly }: { initial: DayLog; plan: D
   }, [initial.date]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // leaving the page → don't lose the last edit
-  useEffect(() => () => void flush(), []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      void flush();
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   function queue(patch: DayPatch) {
     if (readOnly) return;
