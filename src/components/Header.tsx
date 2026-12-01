@@ -1,6 +1,7 @@
 import type { Game } from "@/lib/game";
 import { diffDays } from "@/lib/dates";
 import { KEY } from "@/lib/plan";
+import { MoreLink } from "./BottomNav";
 import { IconFlame } from "./icons";
 
 /** Phone/tablet top bar. On desktop the sidebar shows StatusBlock instead. */
@@ -31,6 +32,7 @@ export function Header({ game }: { game: Game }) {
           <span className="rounded-full border border-white/10 px-2.5 py-1 font-mono text-xs font-bold tabular-nums">
             {days > 0 ? `${days}d` : "race"} → 42k
           </span>
+          <MoreLink />
         </div>
       </div>
       <div className="mx-auto mt-2 h-1 max-w-3xl overflow-hidden rounded-full bg-white/5">

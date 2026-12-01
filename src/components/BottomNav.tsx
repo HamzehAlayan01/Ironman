@@ -9,16 +9,18 @@ const I = (d: ReactNode) => (
   </svg>
 );
 
+const MORE = { href: "/more", label: "More", icon: I(<path d="M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4" />) };
+
 export const NAV = [
   { href: "/", label: "Today", icon: I(<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z" />) },
   { href: "/progress", label: "Progress", icon: I(<path d="M3 20h18M5 16l4-5 4 3 6-8" />) },
+  { href: "/train", label: "Train", icon: I(<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11" />) },
   {
     href: "/rewards",
     label: "Rewards",
     icon: I(<path d="M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 21h6M10 17h4" />),
   },
-  { href: "/plan", label: "Plan", icon: I(<path d="M4 6h16v14H4zM4 10h16M9 3v4M15 3v4" />) },
-  { href: "/more", label: "More", icon: I(<path d="M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4" />) },
+  { href: "/plan", label: "Road", icon: I(<path d="M8 21 10.5 3M16 21 13.5 3M12 7v2M12 13v2M12 18v2" />) },
 ];
 
 /** Highlights the tapped tab immediately, before the next page has loaded. */
@@ -65,7 +67,7 @@ export function SideNav() {
   const { isActive, tap } = useActive();
   return (
     <nav className="space-y-1">
-      {NAV.map((it) => {
+      {[...NAV, MORE].map((it) => {
         const active = isActive(it.href);
         return (
           <Link
@@ -83,5 +85,18 @@ export function SideNav() {
         );
       })}
     </nav>
+  );
+}
+
+export function MoreLink() {
+  const path = usePathname();
+  return (
+    <Link
+      href="/more"
+      aria-label="More: settings"
+      className={`grid h-9 w-9 place-items-center rounded-full border border-white/10 ${path.startsWith("/more") ? "text-white" : "text-mute"}`}
+    >
+      {MORE.icon}
+    </Link>
   );
 }

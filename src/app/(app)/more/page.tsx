@@ -1,4 +1,4 @@
-import { BackgroundPicker, CheckinForm, SettingsForm, SignOutButton, StrengthForm, StrengthList } from "@/components/forms";
+import { BackgroundPicker, SettingsForm, SignOutButton } from "@/components/forms";
 import { Card, CardTitle, PageTitle } from "@/components/ui";
 import { getApp } from "@/lib/load";
 
@@ -6,21 +6,8 @@ export default async function MorePage() {
   const { data, game } = await getApp();
   return (
     <>
-      <PageTitle title="more" sub="strength · check-ins · settings" />
+      <PageTitle title="more" sub="settings · background · install" />
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
-        <div className="space-y-4">
-          <Card>
-            <CardTitle>strength · weekly top sets</CardTitle>
-            <StrengthForm today={data.today} />
-            <StrengthList logs={data.strength} />
-          </Card>
-
-          <Card>
-            <CardTitle>check-ins</CardTitle>
-            <CheckinForm today={data.today} checkins={data.checkins} />
-          </Card>
-        </div>
-
         <div className="space-y-4">
           <Card>
             <CardTitle>settings</CardTitle>
@@ -34,7 +21,9 @@ export default async function MorePage() {
               </ol>
             </details>
           </Card>
+        </div>
 
+        <div className="space-y-4">
           <Card>
             <CardTitle>background</CardTitle>
             <BackgroundPicker scenes={game.scenes} />

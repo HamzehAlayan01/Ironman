@@ -5,7 +5,7 @@
 import { addDays, dateRange, diffDays, fmtDay, fmtShort, type ISODate } from "./dates.ts";
 import { CHECKIN_DATES, KEY, planFor, weekEnd, weekOf, weekStart, type DayPlan } from "./plan.ts";
 import { ALL_QUOTES } from "./quotes.ts";
-import type { CheckIn, DayLog, RewardClaim, Settings, StrengthLog } from "./types.ts";
+import { LIFTS, type CheckIn, type DayLog, type RewardClaim, type Settings, type StrengthLog } from "./types.ts";
 
 // ---------------------------------------------------------------- habits
 
@@ -443,6 +443,64 @@ export function computeGame(input: GameInput) {
     liftBests.push({ lift, best: top, first, change: Math.round((top - first) * 10) / 10, last: list[list.length - 1] });
   }
 
+  // per-lift view for the Train page
+  const weekStartToday = weekStart(weekOf(today < KEY.start ? KEY.start : today));
+  const prEvents: { date: ISODate; lift: string; value: number; delta: number; set: string }[] = [];
+  const lifts = LIFTS.map((lift) => {
+    const list = byLift.get(lift) ?? [];
+    let top = -Infinity;
+    let bestSet: StrengthLog | null = null;
+    const history: { date: ISODate; v: number }[] = [];
+    for (const st of list) {
+      const v = e1rm(lift, st.kg, st.reps);
+      history.push({ date: st.date, v });
+      if (top !== -Infinity && v > top) {
+        prEvents.push({ date: st.date, lift, value: v, delta: Math.round((v - top) * 10) / 10, set: `${st.kg} × ${st.reps}` });
+      }
+      if (v > top) {
+        top = v;
+        bestSet = st;
+      }
+    }
+    const last = list.length ? list[list.length - 1] : null;
+    const pull = lift === "Pull-ups";
+    const inc = /squat/i.test(lift) ? 5 : 2.5;
+    let next = "Set a baseline: one honest top set";
+    if (last) {
+      if (last.reps >= 10) next = pull ? `+2.5 kg × 6` : `${last.kg + inc} kg × 6`;
+      else next = pull ? `${last.kg ? `+${last.kg} kg × ` : ""}${last.reps + 1} reps` : `${last.kg} kg × ${last.reps + 1}`;
+    }
+    return {
+      lift,
+      unit: pull ? "reps-eq" : "kg",
+      best: top === -Infinity ? null : top,
+      bestSet,
+      last,
+      history,
+      next,
+      prThisWeek: prEvents.some((e) => e.lift === lift && e.date >= weekStartToday),
+    };
+  });
+  prEvents.sort((a, b) => (a.date < b.date ? 1 : -1));
+
+  // running records
+  const timedRuns = input.logs.filter((l) => (l.run_km ?? 0) > 0 && (l.run_seconds ?? 0) > 0);
+  const bestPace = (min: number) => {
+    let best: { pace: number; date: ISODate; km: number } | null = null;
+    for (const l of timedRuns) {
+      if ((l.run_km ?? 0) < min) continue;
+      const pace = l.run_seconds! / l.run_km!;
+      if (!best || pace < best.pace) best = { pace, date: l.date, km: l.run_km! };
+    }
+    return best;
+  };
+  const runRecords = {
+    longest: runs.reduce<{ km: number; date: ISODate } | null>((a, l) => (!a || (l.run_km ?? 0) > a.km ? { km: l.run_km ?? 0, date: l.date } : a), null),
+    pace5: bestPace(5),
+    pace10: bestPace(10),
+    pace21: bestPace(21),
+  };
+
   const bodyFats = input.checkins.map((c) => c.body_fat).filter((x): x is number => x != null);
   const bestBodyFat = bodyFats.length ? Math.min(...bodyFats) : null;
   const totalSteps = input.logs.reduce((a, l) => a + (l.steps ?? 0), 0);
@@ -604,7 +662,7 @@ export function computeGame(input: GameInput) {
       targetToday: targetWeight(today, s),
     },
     running: { totalKm, longestRun, prediction },
-    strength: { liftBests, prCount },
+    strength: { liftBests, prCount, lifts, prEvents, runRecords },
     bestBodyFat,
     totalSteps,
     badges,

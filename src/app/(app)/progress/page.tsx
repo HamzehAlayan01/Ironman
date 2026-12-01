@@ -1,3 +1,4 @@
+import { CheckinForm } from "@/components/forms";
 import { KmChart, StrengthChart, WeightChart, XpChart } from "@/components/charts";
 import { Heatmap } from "@/components/Heatmap";
 import { Card, CardTitle, PageTitle, Pill, Stat } from "@/components/ui";
@@ -170,6 +171,12 @@ export default async function ProgressPage() {
           </table>
         </div>
       </Card>
+      <section id="checkin" className="scroll-mt-24">
+        <Card>
+          <CardTitle>check-ins</CardTitle>
+          <CheckinForm today={data.today} checkins={data.checkins} />
+        </Card>
+      </section>
     </>
   );
 }
