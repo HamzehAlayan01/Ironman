@@ -1,0 +1,110 @@
+import type { ISODate } from "./dates.ts";
+
+export type DayLog = {
+  date: ISODate;
+  weight: number | null;
+  steps: number | null;
+  acv: boolean | null;
+  creatine: boolean | null;
+  magnesium: boolean | null;
+  electrolytes: boolean | null;
+  protein: number | null;
+  kcal: number | null;
+  net_carbs: number | null;
+  window_kept: boolean | null;
+  sleep_h: number | null;
+  lift_done: boolean | null;
+  run_km: number | null;
+  run_seconds: number | null;
+  energy: number | null;
+  meal_prep: boolean | null;
+  notes: string | null;
+};
+
+export const NUMBER_FIELDS = [
+  "weight",
+  "steps",
+  "protein",
+  "kcal",
+  "net_carbs",
+  "sleep_h",
+  "run_km",
+  "run_seconds",
+  "energy",
+] as const;
+export const BOOL_FIELDS = [
+  "acv",
+  "creatine",
+  "magnesium",
+  "electrolytes",
+  "window_kept",
+  "lift_done",
+  "meal_prep",
+] as const;
+
+export type DayPatch = Partial<Omit<DayLog, "date">>;
+
+export function emptyLog(date: ISODate): DayLog {
+  return {
+    date,
+    weight: null,
+    steps: null,
+    acv: null,
+    creatine: null,
+    magnesium: null,
+    electrolytes: null,
+    protein: null,
+    kcal: null,
+    net_carbs: null,
+    window_kept: null,
+    sleep_h: null,
+    lift_done: null,
+    run_km: null,
+    run_seconds: null,
+    energy: null,
+    meal_prep: null,
+    notes: null,
+  };
+}
+
+export type StrengthLog = { id: string; date: ISODate; lift: string; kg: number; reps: number };
+
+export type CheckIn = {
+  date: ISODate;
+  waist_cm: number | null;
+  body_fat: number | null; // percent, e.g. 24
+  notes: string | null;
+};
+
+export type Settings = {
+  start_weight: number;
+  goal_weight: number;
+  goal_pace_s: number; // seconds per km
+  telegram_chat_id: string | null;
+  jar_long_run: number; // JD
+  jar_meal_prep: number;
+  jar_double_miss: number;
+  jar_paid: number;
+};
+
+export const DEFAULT_SETTINGS: Settings = {
+  start_weight: 95.5,
+  goal_weight: 85,
+  goal_pace_s: 450,
+  telegram_chat_id: null,
+  jar_long_run: 5,
+  jar_meal_prep: 3,
+  jar_double_miss: 2,
+  jar_paid: 0,
+};
+
+export type RewardClaim = { reward_id: string; claimed_at: string };
+
+export const LIFTS = [
+  "Bench press",
+  "Hack squat / squat",
+  "Row",
+  "Overhead press",
+  "Pull-ups",
+  "EZ-bar curl",
+] as const;

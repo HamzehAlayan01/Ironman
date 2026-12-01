@@ -1,0 +1,165 @@
+import { KmChart, StrengthChart, WeightChart, XpChart } from "@/components/charts";
+import { Heatmap } from "@/components/Heatmap";
+import { Card, CardTitle, Pill, Stat } from "@/components/ui";
+import { deltaColor } from "@/lib/colors";
+import { fmtDuration, fmtShort } from "@/lib/dates";
+import { e1rm } from "@/lib/game";
+import { getApp } from "@/lib/load";
+import { weekOf } from "@/lib/plan";
+
+export default async function ProgressPage() {
+  const { data, game } = await getApp();
+  const { weight, running } = game;
+  const today = data.today;
+  const delta = weight.latestAvg != null ? Math.round((weight.latestAvg - game.weight.targetToday) * 10) / 10 : null;
+  const lost = weight.latestAvg != null ? Math.round((weight.start - weight.latestAvg) * 10) / 10 : null;
+  const toGo = weight.latestAvg != null ? Math.round((weight.latestAvg - weight.goal) * 10) / 10 : null;
+  const pct = lost != null ? Math.max(0, Math.min(1, lost / (weight.start - weight.goal))) : 0;
+  const curWeek = weekOf(today);
+
+  // strength rows: one row per date, one column per lift
+  const lifts = [...new Set(data.strength.map((s) => s.lift))];
+  const byDate = new Map<string, Record<string, string | number>>();
+  for (const s of data.strength) {
+    const row = byDate.get(s.date) ?? { label: fmtShort(s.date), date: s.date };
+    row[s.lift] = Math.max(Number(row[s.lift] ?? 0), e1rm(s.lift, s.kg, s.reps));
+    byDate.set(s.date, row);
+  }
+  const strengthRows = [...byDate.values()].sort((a, b) => (String(a.date) < String(b.date) ? -1 : 1));
+
+  const pred = running.prediction;
+
+  return (
+    <>
+      <Card>
+        <CardTitle right={delta != null && <Pill color={deltaColor(delta)}>{delta <= 0 ? "Ahead" : "Behind"} {Math.abs(delta)} kg</Pill>}>
+          Body
+        </CardTitle>
+        <div className="mb-3">
+          <div className="mb-1 flex justify-between text-xs text-mute">
+            <span>{weight.start} kg</span>
+            <span className="font-bold text-white">{Math.round(pct * 100)}% to goal</span>
+            <span>{weight.goal} kg</span>
+          </div>
+          <div className="h-3 overflow-hidden rounded-full bg-panel2">
+            <div className="h-full rounded-full bg-gradient-to-r from-go to-gem" style={{ width: `${pct * 100}%` }} />
+          </div>
+        </div>
+        <div className="grid grid-cols-3 gap-2">
+          <Stat label="7-day avg" value={weight.latestAvg ?? "—"} sub="kg" color={deltaColor(delta)} />
+          <Stat label="Lost" value={lost != null ? lost : "—"} sub="kg" color="#22c55e" />
+          <Stat label="To go" value={toGo != null ? Math.max(0, toGo) : "—"} sub={`target today ${game.weight.targetToday}`} />
+        </div>
+        <div className="mt-4">
+          <WeightChart data={game.series} color={deltaColor(delta)} />
+        </div>
+        <p className="mt-1 text-center text-[11px] text-mute">Grey dots = weigh-ins · line = 7-day average · dashed = target path</p>
+      </Card>
+
+      <Card>
+        <CardTitle right={<span className="text-xs text-mute">tap a day to open it</span>}>Habit heatmap</CardTitle>
+        <Heatmap cells={game.series.map((s) => ({ date: s.date, score: s.score, future: s.future }))} today={today} />
+      </Card>
+
+      <Card>
+        <CardTitle>Running</CardTitle>
+        <div className="grid grid-cols-3 gap-2">
+          <Stat label="Total" value={running.totalKm} sub="km" color="#38bdf8" />
+          <Stat label="Longest" value={running.longestRun || "—"} sub="km" color={running.longestRun >= 30 ? "#2dd4bf" : undefined} />
+          <Stat
+            label="Marathon est."
+            value={pred ? fmtDuration(pred.seconds, true).slice(0, -3) : "—"}
+            sub={pred ? `from ${pred.km} km on ${fmtShort(pred.date)}` : "log a timed run"}
+            color={pred && pred.seconds / 42.195 <= data.settings.goal_pace_s ? "#22c55e" : "#f59e0b"}
+          />
+        </div>
+        {pred && (
+          <p className="mt-2 text-xs text-mute">
+            Predicted pace {fmtDuration(pred.seconds / 42.195)}/km vs goal {fmtDuration(data.settings.goal_pace_s)}/km.
+          </p>
+        )}
+        <div className="mt-4">
+          <KmChart
+            data={game.weeks
+              .filter((w) => w.week <= Math.max(17, curWeek))
+              .map((w) => ({ ...w, past: w.end < today, current: w.week === curWeek }))}
+          />
+        </div>
+        <p className="text-center text-[11px] text-mute">Grey = planned · green ≥ 90% · amber ≥ 60% · red &lt; 60% · blue = this week</p>
+      </Card>
+
+      <Card>
+        <CardTitle>XP over time</CardTitle>
+        <XpChart
+          data={game.series.filter((s) => !s.future).map((s) => ({ label: s.label, points: s.points }))}
+          thresholds={game.rewards.map((r) => ({ label: `${r.emoji} ${r.points.toLocaleString()}`, points: r.points }))}
+        />
+      </Card>
+
+      <Card>
+        <CardTitle right={game.strength.prCount > 0 && <Pill color="#f59e0b">📈 {game.strength.prCount} PRs</Pill>}>Strength (e1RM)</CardTitle>
+        {strengthRows.length ? (
+          <>
+            <StrengthChart rows={strengthRows} lifts={lifts} />
+            <ul className="mt-3 space-y-1 text-sm">
+              {game.strength.liftBests.map((b) => (
+                <li key={b.lift} className="flex justify-between">
+                  <span>{b.lift}</span>
+                  <span className="tabular-nums">
+                    {b.best}
+                    {b.lift === "Pull-ups" ? " reps-eq" : " kg"}{" "}
+                    <span className={b.change > 0 ? "text-go" : b.change < 0 ? "text-bad" : "text-mute"}>
+                      ({b.change > 0 ? "+" : ""}
+                      {b.change})
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <p className="text-sm text-mute">Log your top sets under More → Strength.</p>
+        )}
+      </Card>
+
+      <Card>
+        <CardTitle>Weeks</CardTitle>
+        <div className="-mx-1 overflow-x-auto">
+          <table className="w-full text-xs tabular-nums">
+            <thead className="text-mute">
+              <tr className="text-left">
+                <th className="px-1 py-1">Wk</th>
+                <th className="px-1">Km</th>
+                <th className="px-1">Lifts</th>
+                <th className="px-1">Green</th>
+                <th className="px-1">Avg kg</th>
+                <th className="px-1">XP</th>
+                <th className="px-1">🍱</th>
+              </tr>
+            </thead>
+            <tbody>
+              {game.weeks
+                .filter((w) => w.start <= today)
+                .reverse()
+                .map((w) => (
+                  <tr key={w.week} className={`border-t border-line ${w.week === curWeek ? "text-gem" : ""}`}>
+                    <td className="px-1 py-1.5 font-bold">{w.label}</td>
+                    <td className="px-1">
+                      {w.actualKm}/{w.plannedKm}
+                    </td>
+                    <td className="px-1">
+                      {w.liftsDone}/{w.liftsPlanned}
+                    </td>
+                    <td className="px-1">{w.greenDays}/7</td>
+                    <td className="px-1">{w.avgWeight ?? "—"}</td>
+                    <td className="px-1 text-xp">{w.points}</td>
+                    <td className="px-1">{w.week === 0 ? "" : w.mealPrep ? "✅" : w.end < today ? "❌" : "·"}</td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+    </>
+  );
+}

@@ -1,0 +1,29 @@
+import type { Metadata, Viewport } from "next";
+import type { ReactNode } from "react";
+import { RegisterSW } from "@/components/RegisterSW";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: "Road to 42K",
+  description: "Cut, lift and run to the 2 April marathon.",
+  manifest: "/manifest.webmanifest",
+  icons: { icon: "/icons/icon-192.png", apple: "/icons/icon-192.png" },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0b0f17",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="en" className="dark">
+      <body className="min-h-dvh font-sans antialiased">
+        {children}
+        <RegisterSW />
+      </body>
+    </html>
+  );
+}

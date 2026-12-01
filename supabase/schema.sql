@@ -1,0 +1,82 @@
+-- Road to 42K — run this once in Supabase → SQL Editor → New query → Run.
+-- Every table is private to the signed-in user (row level security).
+
+create table if not exists public.daily_logs (
+  user_id      uuid not null references auth.users (id) on delete cascade,
+  date         date not null,
+  weight       numeric(5, 1),
+  steps        integer,
+  acv          boolean,
+  creatine     boolean,
+  magnesium    boolean,
+  electrolytes boolean,
+  protein      integer,
+  kcal         integer,
+  net_carbs    integer,
+  window_kept  boolean,
+  sleep_h      numeric(3, 1),
+  lift_done    boolean,
+  run_km       numeric(5, 2),
+  run_seconds  integer,
+  energy       smallint check (energy between 1 and 5),
+  meal_prep    boolean,
+  notes        text,
+  updated_at   timestamptz not null default now(),
+  primary key (user_id, date)
+);
+
+create table if not exists public.strength_logs (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  date       date not null,
+  lift       text not null,
+  kg         numeric(6, 2) not null default 0,
+  reps       integer not null check (reps > 0),
+  created_at timestamptz not null default now()
+);
+create index if not exists strength_logs_user_date on public.strength_logs (user_id, date);
+
+create table if not exists public.checkins (
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  date       date not null,
+  waist_cm   numeric(5, 1),
+  body_fat   numeric(4, 1),
+  notes      text,
+  primary key (user_id, date)
+);
+
+create table if not exists public.settings (
+  user_id          uuid primary key references auth.users (id) on delete cascade,
+  start_weight     numeric(5, 1) not null default 95.5,
+  goal_weight      numeric(5, 1) not null default 85,
+  goal_pace_s      integer not null default 450,
+  telegram_chat_id text,
+  jar_long_run     numeric(6, 2) not null default 5,
+  jar_meal_prep    numeric(6, 2) not null default 3,
+  jar_double_miss  numeric(6, 2) not null default 2,
+  jar_paid         numeric(8, 2) not null default 0
+);
+
+create table if not exists public.reward_claims (
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  reward_id  text not null,
+  claimed_at timestamptz not null default now(),
+  primary key (user_id, reward_id)
+);
+
+alter table public.daily_logs    enable row level security;
+alter table public.strength_logs enable row level security;
+alter table public.checkins      enable row level security;
+alter table public.settings      enable row level security;
+alter table public.reward_claims enable row level security;
+
+do $$
+declare t text;
+begin
+  foreach t in array array['daily_logs', 'strength_logs', 'checkins', 'settings', 'reward_claims'] loop
+    execute format('drop policy if exists "own rows" on public.%I', t);
+    execute format(
+      'create policy "own rows" on public.%I for all to authenticated
+         using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id)', t);
+  end loop;
+end $$;

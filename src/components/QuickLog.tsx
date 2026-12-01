@@ -1,0 +1,331 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { saveDay } from "@/app/actions";
+import { scoreColor, scoreLabel } from "@/lib/colors";
+import { fmtDuration, parseDuration } from "@/lib/dates";
+import { HABITS, habitStatus, runPoints, STEP_GOAL } from "@/lib/game";
+import type { DayPlan } from "@/lib/plan";
+import type { DayLog, DayPatch } from "@/lib/types";
+
+type NumKey = "weight" | "steps" | "protein" | "kcal" | "net_carbs" | "sleep_h" | "run_km";
+type BoolKey = "acv" | "creatine" | "magnesium" | "electrolytes" | "window_kept" | "lift_done" | "meal_prep";
+
+const ENERGY = ["😵", "😕", "😐", "🙂", "🔥"];
+
+export function QuickLog({ initial, plan, readOnly }: { initial: DayLog; plan: DayPlan; readOnly: boolean }) {
+  const router = useRouter();
+  const [log, setLog] = useState<DayLog>(initial);
+  const [text, setText] = useState<Record<string, string>>(() => toText(initial));
+  const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [error, setError] = useState<string | null>(null);
+  const [, startTransition] = useTransition();
+  const pending = useRef<DayPatch>({});
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const pendingDate = useRef(initial.date);
+
+  async function flush() {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    const patch = pending.current;
+    const date = pendingDate.current;
+    pending.current = {};
+    if (!Object.keys(patch).length) return;
+    const res = await saveDay(date, patch);
+    if (res.ok) {
+      setStatus("saved");
+      setError(null);
+      startTransition(() => router.refresh());
+    } else {
+      setStatus("error");
+      setError(res.error);
+    }
+  }
+
+  // new day selected → save anything pending for the old day, then reset
+  useEffect(() => {
+    if (pendingDate.current !== initial.date) {
+      void flush();
+      pendingDate.current = initial.date;
+    }
+    setLog(initial);
+    setText(toText(initial));
+    setStatus("idle");
+  }, [initial.date]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // leaving the page → don't lose the last edit
+  useEffect(() => () => void flush(), []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function queue(patch: DayPatch) {
+    if (readOnly) return;
+    pending.current = { ...pending.current, ...patch };
+    setStatus("saving");
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => void flush(), 700);
+  }
+
+  function setBool(k: BoolKey) {
+    const v = !log[k];
+    setLog((l) => ({ ...l, [k]: v }));
+    queue({ [k]: v });
+  }
+
+  function setNum(k: NumKey, raw: string) {
+    setText((t) => ({ ...t, [k]: raw }));
+    const clean = raw.replace(",", ".").trim();
+    const n = clean === "" ? null : Number(clean);
+    if (n !== null && !Number.isFinite(n)) return;
+    setLog((l) => ({ ...l, [k]: n }));
+    queue({ [k]: n });
+  }
+
+  function setRunTime(raw: string) {
+    setText((t) => ({ ...t, run_time: raw }));
+    const s = parseDuration(raw);
+    if (raw.trim() && s == null) return;
+    setLog((l) => ({ ...l, run_seconds: s }));
+    queue({ run_seconds: s });
+  }
+
+  const habits = habitStatus(log, plan);
+  const score = HABITS.filter((h) => habits[h.key]).length;
+  const color = scoreColor(score);
+  const pace = log.run_km && log.run_seconds ? fmtDuration(log.run_seconds / log.run_km) : null;
+  const run = runPoints(plan, log.run_km);
+  const fast = plan.ramadan ? "Fast kept" : "16:8 window";
+
+  return (
+    <div className="space-y-4">
+      {/* score */}
+      <div className="rounded-2xl border border-line bg-panel p-4">
+        <div className="flex items-end justify-between">
+          <div>
+            <div className="text-xs uppercase tracking-wider text-mute">Habits</div>
+            <div className="text-4xl font-black tabular-nums" style={{ color }}>
+              {score}
+              <span className="text-xl text-mute">/9</span>
+            </div>
+          </div>
+          <div className="text-right">
+            <div className="text-sm font-bold" style={{ color }}>
+              {scoreLabel(score)}
+            </div>
+            <div className="text-xs text-mute">
+              {status === "saving" && "Saving…"}
+              {status === "saved" && "Saved ✓"}
+              {status === "error" && <span className="text-bad">{error}</span>}
+              {readOnly && "Future day — plan only"}
+            </div>
+          </div>
+        </div>
+        <div className="mt-3 grid grid-cols-9 gap-1">
+          {HABITS.map((h) => (
+            <div
+              key={h.key}
+              title={h.label}
+              className={`grid h-9 place-items-center rounded-lg text-base transition ${habits[h.key] ? "pop" : "opacity-40 grayscale"}`}
+              style={{ background: habits[h.key] ? `${color}33` : "#1c2433" }}
+            >
+              {h.emoji}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* toggles */}
+      <div className="grid grid-cols-2 gap-2">
+        <Toggle on={!!log.acv} onClick={() => setBool("acv")} emoji="🍎" label="ACV" disabled={readOnly} />
+        <Toggle on={!!log.creatine} onClick={() => setBool("creatine")} emoji="💪" label="Creatine 5 g" disabled={readOnly} />
+        <Toggle on={!!log.magnesium} onClick={() => setBool("magnesium")} emoji="🌙" label="Magnesium" disabled={readOnly} />
+        <Toggle on={!!log.electrolytes} onClick={() => setBool("electrolytes")} emoji="🧂" label="Electrolytes" disabled={readOnly} />
+        <Toggle on={!!log.window_kept} onClick={() => setBool("window_kept")} emoji="⏱️" label={fast} disabled={readOnly} />
+        <Toggle
+          on={!!log.lift_done}
+          onClick={() => setBool("lift_done")}
+          emoji="🏋️"
+          label={plan.liftPlanned ? `${plan.lift.split(/[ (·—]/)[0]} done` : "Bonus lift"}
+          disabled={readOnly}
+          big={plan.liftPlanned}
+        />
+        <Toggle on={!!log.meal_prep} onClick={() => setBool("meal_prep")} emoji="🍱" label="Meal prep" disabled={readOnly} />
+      </div>
+
+      {/* numbers */}
+      <div className="grid grid-cols-2 gap-2">
+        <Num label="Weight" unit="kg" value={text.weight} onChange={(v) => setNum("weight", v)} disabled={readOnly} decimal />
+        <Num
+          label="Steps"
+          unit={`/ ${STEP_GOAL.toLocaleString()}`}
+          value={text.steps}
+          onChange={(v) => setNum("steps", v)}
+          disabled={readOnly}
+          ok={habits.steps}
+        />
+        <Num
+          label="Protein"
+          unit={`/ ${plan.macros.protein} g`}
+          value={text.protein}
+          onChange={(v) => setNum("protein", v)}
+          disabled={readOnly}
+          ok={habits.protein}
+        />
+        <Num
+          label="Calories"
+          unit={`/ ${plan.macros.kcal.toLocaleString()}`}
+          value={text.kcal}
+          onChange={(v) => setNum("kcal", v)}
+          disabled={readOnly}
+          ok={habits.diet}
+        />
+        <Num
+          label="Net carbs"
+          unit={plan.keto ? "≤ 30 g" : `~${plan.macros.carbs} g`}
+          value={text.net_carbs}
+          onChange={(v) => setNum("net_carbs", v)}
+          disabled={readOnly}
+          ok={plan.keto ? log.net_carbs != null && log.net_carbs <= 30 : undefined}
+        />
+        <Num label="Sleep" unit="h" value={text.sleep_h} onChange={(v) => setNum("sleep_h", v)} disabled={readOnly} decimal ok={habits.sleep} />
+      </div>
+
+      {/* run */}
+      <div className="rounded-2xl border border-line bg-panel p-3">
+        <div className="mb-2 flex items-center justify-between text-xs">
+          <span className="font-semibold uppercase tracking-wider text-mute">🏃 Run {plan.km ? `· plan ${plan.km} km` : ""}</span>
+          {run.pts > 0 && <span className="font-bold text-gem">+{run.pts} XP</span>}
+        </div>
+        <div className="grid grid-cols-3 gap-2">
+          <Num label="Km" value={text.run_km} onChange={(v) => setNum("run_km", v)} disabled={readOnly} decimal ok={run.done || undefined} />
+          <Num label="Time" unit="h:mm:ss" value={text.run_time} onChange={setRunTime} disabled={readOnly} textMode />
+          <div className="rounded-xl bg-panel2 px-3 py-2">
+            <div className="text-[11px] text-mute">Pace</div>
+            <div className="mt-1 text-lg font-bold tabular-nums">{pace ? `${pace}` : "—"}</div>
+          </div>
+        </div>
+      </div>
+
+      {/* energy + notes */}
+      <div className="rounded-2xl border border-line bg-panel p-3">
+        <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-mute">Energy</div>
+        <div className="grid grid-cols-5 gap-2">
+          {ENERGY.map((e, i) => {
+            const on = log.energy === i + 1;
+            return (
+              <button
+                key={e}
+                type="button"
+                disabled={readOnly}
+                onClick={() => {
+                  const v = on ? null : i + 1;
+                  setLog((l) => ({ ...l, energy: v }));
+                  queue({ energy: v });
+                }}
+                className={`rounded-xl py-2 text-2xl transition ${on ? "bg-gem/25 ring-2 ring-gem" : "bg-panel2 opacity-60"}`}
+              >
+                {e}
+              </button>
+            );
+          })}
+        </div>
+        <textarea
+          disabled={readOnly}
+          value={text.notes}
+          onChange={(e) => {
+            const v = e.target.value;
+            setText((t) => ({ ...t, notes: v }));
+            setLog((l) => ({ ...l, notes: v }));
+            queue({ notes: v });
+          }}
+          placeholder="Notes — how the run felt, what you ate out, anything"
+          rows={2}
+          className="mt-3 w-full resize-none rounded-xl bg-panel2 p-3 text-sm outline-none placeholder:text-mute/60 focus:ring-2 focus:ring-gem"
+        />
+      </div>
+    </div>
+  );
+}
+
+function toText(l: DayLog): Record<string, string> {
+  const s = (v: number | null) => (v == null ? "" : String(v));
+  return {
+    weight: s(l.weight),
+    steps: s(l.steps),
+    protein: s(l.protein),
+    kcal: s(l.kcal),
+    net_carbs: s(l.net_carbs),
+    sleep_h: s(l.sleep_h),
+    run_km: s(l.run_km),
+    run_time: l.run_seconds ? fmtDuration(l.run_seconds, l.run_seconds >= 3600) : "",
+    notes: l.notes ?? "",
+  };
+}
+
+function Toggle({
+  on,
+  onClick,
+  emoji,
+  label,
+  disabled,
+  big,
+}: {
+  on: boolean;
+  onClick: () => void;
+  emoji: string;
+  label: string;
+  disabled?: boolean;
+  big?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      className={`flex items-center gap-2 rounded-xl border px-3 py-3 text-left text-sm font-semibold transition active:scale-95 ${
+        on ? "pop border-go bg-go/15 text-go glow-go" : `border-line bg-panel2 text-white/80 ${big ? "ring-1 ring-xp/50" : ""}`
+      }`}
+    >
+      <span className={`text-xl ${on ? "" : "opacity-60"}`}>{on ? "✅" : emoji}</span>
+      <span className="truncate">{label}</span>
+    </button>
+  );
+}
+
+function Num({
+  label,
+  unit,
+  value,
+  onChange,
+  disabled,
+  decimal,
+  ok,
+  textMode,
+}: {
+  label: string;
+  unit?: string;
+  value: string;
+  onChange: (v: string) => void;
+  disabled?: boolean;
+  decimal?: boolean;
+  ok?: boolean;
+  textMode?: boolean;
+}) {
+  const border = ok === true ? "border-go" : ok === false && value !== "" ? "border-warn" : "border-transparent";
+  return (
+    <label className={`block rounded-xl border bg-panel2 px-3 py-2 ${border}`}>
+      <div className="flex justify-between text-[11px] text-mute">
+        <span>{label}</span>
+        {unit && <span>{unit}</span>}
+      </div>
+      <input
+        disabled={disabled}
+        value={value}
+        inputMode={textMode ? "text" : decimal ? "decimal" : "numeric"}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder="—"
+        className="mt-1 w-full bg-transparent text-lg font-bold tabular-nums outline-none placeholder:text-mute/40"
+      />
+    </label>
+  );
+}

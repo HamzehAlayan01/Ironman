@@ -1,0 +1,292 @@
+// The training + diet plan, generated day by day. This mirrors the "Road to 42K"
+// tracker sheet: weeks run Saturday → Friday, W0 is the half-marathon week.
+
+import { addDays, dateRange, diffDays, dow, DOW, type ISODate } from "./dates.ts";
+
+export const KEY = {
+  start: "2026-12-01",
+  half: "2026-12-04",
+  week1: "2026-12-05",
+  ketoStart: "2026-12-06",
+  ketoEnd: "2027-02-26",
+  ramadanStart: "2027-02-08", // ≈ moon sighting
+  ramadanEnd: "2027-03-08",
+  eid: "2027-03-09",
+  carbsBack: "2027-02-27",
+  peak: "2027-03-12",
+  taper: "2027-03-20",
+  carbLoad: "2027-03-31",
+  race: "2027-04-02",
+  planEnd: "2027-08-31", // keep logging through the summer cut
+} as const;
+
+export type Macros = { kcal: number; protein: number; carbs: number; fat: number; note: string };
+
+export const MACROS: Record<string, Macros> = {
+  "Pre-race": { kcal: 2600, protein: 180, carbs: 250, fat: 95, note: "Normal carbs before the half" },
+  "Half marathon": { kcal: 3000, protein: 160, carbs: 420, fat: 70, note: "Carbs before + gels during" },
+  "Pre-keto": { kcal: 2350, protein: 180, carbs: 180, fat: 100, note: "Recovery day before keto" },
+  "Keto · training": { kcal: 2400, protein: 180, carbs: 30, fat: 175, note: "Lift or run day" },
+  "Keto · long run": { kcal: 2700, protein: 180, carbs: 30, fat: 205, note: "Extra fat + salt" },
+  "Keto · rest": { kcal: 2200, protein: 180, carbs: 30, fat: 150, note: "Never go lower than this" },
+  "Carbs · training": { kcal: 2500, protein: 180, carbs: 220, fat: 100, note: "Carbs around runs + lifts" },
+  "Carbs · long run": { kcal: 2950, protein: 170, carbs: 360, fat: 90, note: "Fuel the big runs" },
+  "Carbs · rest": { kcal: 2200, protein: 180, carbs: 155, fat: 95, note: "Rest day" },
+  Taper: { kcal: 2500, protein: 170, carbs: 280, fat: 75, note: "Race week" },
+  "Carb load": { kcal: 3350, protein: 120, carbs: 600, fat: 50, note: "~7 g/kg, low fibre, low fat" },
+  "Race day": { kcal: 3000, protein: 100, carbs: 500, fat: 60, note: "Breakfast 3 h before + 40–60 g carbs/h" },
+  "Summer cut": { kcal: 2300, protein: 180, carbs: 150, fat: 90, note: "Chasing ~10% body fat" },
+};
+
+export type Phase =
+  | "Half week"
+  | "Recovery"
+  | "Base build"
+  | "Ramadan"
+  | "Peak"
+  | "Taper"
+  | "RACE DAY"
+  | "Summer cut";
+
+export type DayPlan = {
+  date: ISODate;
+  dayName: string;
+  week: number;
+  phase: Phase;
+  dayType: string;
+  macros: Macros;
+  keto: boolean;
+  ramadan: boolean;
+  lift: string;
+  liftPlanned: boolean;
+  run: string;
+  km: number | null;
+  isLongRun: boolean;
+  isRace: boolean;
+};
+
+const LONG: Record<number, number> = {
+  0: 21.1, 1: 10, 2: 14, 3: 16, 4: 18, 5: 14, 6: 20, 7: 22, 8: 24, 9: 16,
+  10: 20, 11: 24, 12: 18, 13: 26, 14: 31, 15: 24, 16: 16, 17: 42.2,
+};
+const WED: Record<number, number> = {
+  1: 5, 2: 5, 3: 6, 4: 6, 5: 5, 6: 7, 7: 8, 8: 8, 9: 8, 10: 7, 11: 8, 12: 6, 13: 8, 14: 9, 15: 10, 16: 8, 17: 5,
+};
+const MONKM: Record<number, number> = {
+  1: 3, 2: 3, 3: 3, 4: 3, 5: 4, 6: 4, 7: 4, 8: 4, 9: 4, 10: 3, 11: 3, 12: 3, 13: 3, 14: 3, 15: 4, 16: 4, 17: 4,
+};
+
+// JS weekday numbers
+const SUN = 0, MON = 1, TUE = 2, WED_ = 3, THU = 4, FRI = 5, SAT = 6;
+
+export function weekOf(d: ISODate): number {
+  return d < KEY.week1 ? 0 : Math.floor(diffDays(d, KEY.week1) / 7) + 1;
+}
+
+export function weekStart(week: number): ISODate {
+  return week === 0 ? KEY.start : addDays(KEY.week1, 7 * (week - 1));
+}
+
+export function weekEnd(week: number): ISODate {
+  return week === 0 ? KEY.half : addDays(weekStart(week), 6);
+}
+
+export function isRamadan(d: ISODate): boolean {
+  return d >= KEY.ramadanStart && d <= KEY.ramadanEnd;
+}
+
+function phaseOf(d: ISODate): Phase {
+  if (d <= KEY.half) return "Half week";
+  if (d <= "2026-12-18") return "Recovery";
+  if (isRamadan(d)) return "Ramadan";
+  if (d < KEY.ramadanStart) return "Base build";
+  if (d <= "2027-03-19") return "Peak";
+  if (d < KEY.race) return "Taper";
+  if (d === KEY.race) return "RACE DAY";
+  return "Summer cut";
+}
+
+export function weekPhase(w: number): string {
+  const m: Record<number, string> = {
+    0: "Half week", 1: "Recovery", 2: "Recovery", 9: "Base (cutback)", 10: "Ramadan", 11: "Ramadan",
+    12: "Ramadan (cutback)", 13: "Ramadan · carbs back", 14: "Peak", 15: "Peak", 16: "Taper", 17: "Taper · RACE",
+  };
+  if (w > 17) return "Summer cut";
+  return m[w] ?? "Base build";
+}
+
+function dayType(d: ISODate): string {
+  const wd = dow(d);
+  if (d < KEY.half) return "Pre-race";
+  if (d === KEY.half) return "Half marathon";
+  if (d < KEY.ketoStart) return "Pre-keto";
+  if (d === KEY.race) return "Race day";
+  if (d > KEY.race) return "Summer cut";
+  if (d >= KEY.carbLoad) return "Carb load";
+  if (d >= "2027-03-27") return "Taper";
+  const base = d <= KEY.ketoEnd ? "Keto" : "Carbs";
+  return `${base} · ${wd === FRI ? "long run" : wd === THU ? "rest" : "training"}`;
+}
+
+const SPECIAL_LIFT: Record<ISODate, string> = {
+  "2026-12-01": "Arms (light)",
+  "2026-12-02": "—",
+  "2026-12-03": "Rest day — walk + mobility",
+  "2026-12-05": "Rest — recover from half · meal prep",
+  "2026-12-10": "Legs — light (moved from Sat)",
+  "2027-02-10": "Arms (after iftar)",
+  "2027-02-11": "Rest day — walk + mobility",
+  "2027-03-08": "Push (after iftar)",
+  "2027-03-13": "Legs — very light (day after peak, skip if sore)",
+  "2027-03-20": "Legs — light (last leg day)",
+  "2027-03-27": "Push — light · meal prep",
+  "2027-03-28": "—",
+  "2027-03-30": "Pull + Arms — light (last lift)",
+  "2027-04-02": "—",
+};
+
+function byDay(map: Record<number, string>, wd: number): string {
+  return map[wd];
+}
+
+function liftOf(d: ISODate): string {
+  if (SPECIAL_LIFT[d]) return SPECIAL_LIFT[d];
+  const wd = dow(d);
+  if (isRamadan(d)) {
+    return byDay({
+      [SAT]: "Legs + farmer walks (after iftar) · meal prep",
+      [SUN]: "— (2nd job)",
+      [MON]: "Pull (after iftar)",
+      [TUE]: "— (2nd job)",
+      [WED_]: "Push (after iftar)",
+      [THU]: "Arms (optional, after iftar)",
+      [FRI]: "—",
+    }, wd);
+  }
+  if (d > KEY.race && d <= "2027-04-09") return wd === THU || wd === FRI ? "—" : "Mobility + easy walk (post-race)";
+  if (d > KEY.ramadanEnd && d <= KEY.race) {
+    return byDay({
+      [SAT]: "Legs — light, RIR 3 · meal prep",
+      [SUN]: "Push",
+      [MON]: "—",
+      [TUE]: "Pull + Arms",
+      [WED_]: "—",
+      [THU]: "Rest day — walk + mobility",
+      [FRI]: "—",
+    }, wd);
+  }
+  return byDay({
+    [SAT]: "Legs + farmer walks · meal prep",
+    [SUN]: "Push (4:15–5:15)",
+    [MON]: "Pull",
+    [TUE]: "Arms (45 min)",
+    [WED_]: "—",
+    [THU]: "Rest day — walk + mobility",
+    [FRI]: "—",
+  }, wd);
+}
+
+function runOf(d: ISODate): { run: string; km: number | null } {
+  const wd = dow(d);
+  const w = weekOf(d);
+  if (d > KEY.race) {
+    if (d < "2027-04-12") return { run: "— (recover from the marathon)", km: null };
+    if (wd === MON || wd === WED_) return { run: "Easy run", km: 5 };
+    if (wd === FRI) return { run: "Easy long run", km: 10 };
+    return { run: "—", km: null };
+  }
+  if (w === 0) {
+    if (d === "2026-12-02") return { run: "Shakeout — easy", km: 4 };
+    if (d === KEY.half) return { run: "🏁 HALF MARATHON — solo, King Hussein Park", km: 21.1 };
+    return { run: "—", km: null };
+  }
+  if (wd === MON) {
+    let t = "Short easy run" + (isRamadan(d) ? " before iftar" : "");
+    if (w === 1) t = "Short easy run (legs recovering)";
+    if (w === 17) t = "Easy + 4 strides";
+    return { run: t, km: MONKM[w] };
+  }
+  if (wd === WED_) {
+    let t: string;
+    if (w === 9) t = "Run home — incl. 3 km @ race pace";
+    else if (isRamadan(d)) t = "Run home — easy, finish at iftar";
+    else if (w === 14) t = "Run home — incl. 5 km @ race pace";
+    else if (w === 15) t = "Run home — incl. 6 km @ race pace";
+    else if (w === 16) t = "Run home — incl. 4 km @ race pace";
+    else if (w === 17) t = "Easy 5 km incl. 2 km @ race pace (no run home)";
+    else t = "Run home — easy";
+    return { run: t, km: WED[w] };
+  }
+  if (wd === FRI) {
+    if (w === 17) return { run: "🏁 MARATHON 42.2 km", km: 42.2 };
+    if (w === 14) return { run: "PEAK long run 30–32 km — race rehearsal", km: LONG[w] };
+    let t: string;
+    if (isRamadan(d)) t = "Long run — after iftar" + (w === 12 ? " (cutback)" : "");
+    else if (w === 1) t = "Long run — easy recovery";
+    else if (w === 5 || w === 9) t = "Long run — cutback week";
+    else if (w === 15) t = "Long run — easy, practise race fuel";
+    else if (w === 16) t = "Long run — taper";
+    else t = "Long run — easy, conversational";
+    return { run: t, km: LONG[w] };
+  }
+  return { run: "—", km: null };
+}
+
+export function planFor(d: ISODate): DayPlan {
+  const dt = dayType(d);
+  const { run, km } = runOf(d);
+  const lift = liftOf(d);
+  return {
+    date: d,
+    dayName: DOW[dow(d)],
+    week: weekOf(d),
+    phase: phaseOf(d),
+    dayType: dt,
+    macros: MACROS[dt],
+    keto: dt.startsWith("Keto"),
+    ramadan: isRamadan(d),
+    lift,
+    liftPlanned: /^(Legs|Push|Pull|Arms)/.test(lift),
+    run,
+    km,
+    isLongRun: dow(d) === FRI && (km ?? 0) >= 10,
+    isRace: d === KEY.half || d === KEY.race,
+  };
+}
+
+let cache: DayPlan[] | null = null;
+export function fullPlan(): DayPlan[] {
+  if (!cache) cache = dateRange(KEY.start, KEY.planEnd).map(planFor);
+  return cache;
+}
+
+export const RUN_NOTES: Record<number, string> = {
+  0: "Taper for the half. Shakeout Wed, rest Thu. Race Fri 7 AM — first 5 km at 7:50–8:00.",
+  1: "Recovery: everything easy. Legs moved to Thu. Keto starts Sun 6 Dec.",
+  2: "Keto-flu week — extra salt and broth. Heavy legs are normal.",
+  3: "Fat-adapting. Start building the long run.",
+  4: "New Year's Day long run.",
+  5: "Cutback — let the body absorb the work.",
+  6: "First 20 km since the half.",
+  7: "Steady build.",
+  8: "Biggest run before Ramadan.",
+  9: "Cutback + first race-pace work. Ramadan starts ≈ Mon 8 Feb.",
+  10: "Ramadan: lift after iftar (Sat/Mon/Wed/Thu). Long run after iftar.",
+  11: "24 km after iftar — light iftar (dates, water, soup), start 1.5–2 h later.",
+  12: "Cutback. Keto ends Fri 26 Feb.",
+  13: "Carbs back from Sat 27 Feb — practise gels on this long run.",
+  14: "Eid ≈ Tue 9 Mar. PEAK 30–32 km Fri morning: rehearse kit, breakfast, gels, pace.",
+  15: "Last big week. 3 lifting days, legs light.",
+  16: "Taper starts — less volume, keep a little pace.",
+  17: "Race week: no legs, no run home. Carb load Wed–Thu. Fri: 42.2 km 🏁",
+};
+
+export const TIMELINE: { label: string; from: ISODate; to: ISODate; color: string }[] = [
+  { label: "Half", from: KEY.start, to: KEY.half, color: "#f59e0b" },
+  { label: "Recovery", from: "2026-12-05", to: "2026-12-18", color: "#38bdf8" },
+  { label: "Keto build", from: "2026-12-19", to: "2027-02-07", color: "#22c55e" },
+  { label: "Ramadan", from: KEY.ramadanStart, to: KEY.ramadanEnd, color: "#a78bfa" },
+  { label: "Peak", from: "2027-03-09", to: "2027-03-19", color: "#f43f5e" },
+  { label: "Taper", from: KEY.taper, to: "2027-04-01", color: "#2dd4bf" },
+  { label: "🏁", from: KEY.race, to: KEY.race, color: "#facc15" },
+];

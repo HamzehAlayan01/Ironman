@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #0b0f17;
+  --color-panel: #121826;
+  --color-panel2: #18202f;
+  --color-line: #232c3d;
+  --color-mute: #8a94a8;
+  --color-go: #22c55e;
+  --color-gem: #2dd4bf;
+  --color-warn: #f59e0b;
+  --color-bad: #f43f5e;
+  --color-xp: #a78bfa;
+  --color-fire: #fb923c;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+html,
+body {
+  background: var(--color-ink);
+  color: #e6eaf2;
+  -webkit-tap-highlight-color: transparent;
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+}
+
+.glow-go {
+  box-shadow: 0 0 18px -4px rgb(34 197 94 / 0.55);
+}
+.glow-gem {
+  box-shadow: 0 0 22px -4px rgb(45 212 191 / 0.7);
+}
+.glow-xp {
+  box-shadow: 0 0 22px -6px rgb(167 139 250 / 0.7);
+}
+
+@keyframes pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+.pop {
+  animation: pop 0.25s ease-out;
+}

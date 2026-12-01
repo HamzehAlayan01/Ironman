@@ -1,0 +1,90 @@
+import Link from "next/link";
+import { Pill } from "@/components/ui";
+import { PHASE_COLOR, scoreColor } from "@/lib/colors";
+import { dateRange, fmtShort } from "@/lib/dates";
+import { getApp } from "@/lib/load";
+import { planFor, RUN_NOTES, weekOf, weekPhase } from "@/lib/plan";
+
+export default async function PlanPage() {
+  const { data, game } = await getApp();
+  const cur = weekOf(data.today);
+  const weeks = game.weeks.filter((w) => w.week <= Math.max(17, cur + 1));
+
+  return (
+    <>
+      <div className="grid grid-cols-3 gap-2 text-center text-xs">
+        <div className="rounded-xl bg-panel p-2">
+          <div className="text-mute">Mon</div>
+          <div className="font-bold">Short run</div>
+        </div>
+        <div className="rounded-xl bg-panel p-2">
+          <div className="text-mute">Wed</div>
+          <div className="font-bold">Run home</div>
+        </div>
+        <div className="rounded-xl bg-panel p-2">
+          <div className="text-mute">Fri</div>
+          <div className="font-bold">🐉 Long run</div>
+        </div>
+      </div>
+
+      {weeks.map((w) => {
+        const days = dateRange(w.start, w.end).map(planFor);
+        const phase = weekPhase(w.week);
+        const color = PHASE_COLOR[phase.split(" ")[0]] ?? PHASE_COLOR[days[0].phase] ?? "#8a94a8";
+        const past = w.end < data.today;
+        return (
+          <details
+            key={w.week}
+            open={w.week === cur}
+            className={`group rounded-2xl border bg-panel ${w.week === cur ? "border-gem" : "border-line"} ${past ? "opacity-70" : ""}`}
+          >
+            <summary className="flex cursor-pointer list-none items-center gap-3 p-3">
+              <div className="w-10 text-lg font-black" style={{ color }}>
+                {w.label}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-sm font-semibold">
+                  {fmtShort(w.start)} – {fmtShort(w.end)}
+                </div>
+                <div className="text-xs text-mute">
+                  {w.plannedKm} km · long run {days.find((d) => d.isLongRun || d.isRace)?.km ?? "—"} km
+                </div>
+              </div>
+              <Pill color={color}>{phase}</Pill>
+            </summary>
+            <div className="space-y-1 px-3 pb-3">
+              {RUN_NOTES[w.week] && <p className="mb-2 rounded-lg bg-panel2 p-2 text-xs text-mute">{RUN_NOTES[w.week]}</p>}
+              {days.map((d) => {
+                const r = game.results[d.date];
+                return (
+                  <Link
+                    key={d.date}
+                    href={`/?d=${d.date}`}
+                    className={`flex items-start gap-2 rounded-lg px-2 py-1.5 text-sm ${d.date === data.today ? "bg-gem/10" : ""} ${d.isRace ? "bg-yellow-400/10" : ""}`}
+                  >
+                    <span
+                      className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full"
+                      style={{ background: r?.logged ? scoreColor(r.score) : "#232c3d" }}
+                    />
+                    <span className="w-16 shrink-0 text-mute">
+                      {d.dayName} {fmtShort(d.date).split(" ")[0]}
+                    </span>
+                    <span className="min-w-0 flex-1 leading-snug">
+                      <span className={d.liftPlanned ? "" : "text-mute"}>{d.lift}</span>
+                      {d.km ? (
+                        <span className="block text-xs text-gem">
+                          {d.isLongRun || d.isRace ? "🐉 " : ""}
+                          {d.run} · {d.km} km
+                        </span>
+                      ) : null}
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          </details>
+        );
+      })}
+    </>
+  );
+}

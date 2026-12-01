@@ -1,0 +1,172 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { isISODate } from "@/lib/dates";
+import { createClient, supabaseConfigured } from "@/lib/supabase/server";
+import { BOOL_FIELDS, LIFTS, NUMBER_FIELDS, type DayPatch, type Settings } from "@/lib/types";
+
+type Result = { ok: true } | { ok: false; error: string };
+
+async function userClient() {
+  if (!supabaseConfigured()) return null;
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Not signed in");
+  return { supabase, user };
+}
+
+const DEMO: Result = { ok: false, error: "Demo mode — connect Supabase to save." };
+
+function cleanNumber(v: unknown, min: number, max: number): number | null {
+  if (v == null || v === "") return null;
+  const n = Number(v);
+  if (!Number.isFinite(n) || n < min || n > max) throw new Error(`Value out of range: ${v}`);
+  return n;
+}
+
+const LIMITS: Record<(typeof NUMBER_FIELDS)[number], [number, number]> = {
+  weight: [30, 250],
+  steps: [0, 100000],
+  protein: [0, 600],
+  kcal: [0, 10000],
+  net_carbs: [0, 1500],
+  sleep_h: [0, 24],
+  run_km: [0, 200],
+  run_seconds: [0, 86400],
+  energy: [1, 5],
+};
+
+export async function saveDay(date: string, patch: DayPatch): Promise<Result> {
+  if (!isISODate(date)) return { ok: false, error: "Bad date" };
+  const row: Record<string, unknown> = {};
+  try {
+    for (const k of NUMBER_FIELDS) if (k in patch) row[k] = cleanNumber(patch[k], ...LIMITS[k]);
+    for (const k of BOOL_FIELDS) if (k in patch) row[k] = patch[k] == null ? null : !!patch[k];
+    if ("notes" in patch) row.notes = patch.notes ? String(patch.notes).slice(0, 2000) : null;
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
+  const c = await userClient();
+  if (!c) return DEMO;
+  const { error } = await c.supabase
+    .from("daily_logs")
+    .upsert({ user_id: c.user.id, date, ...row, updated_at: new Date().toISOString() }, { onConflict: "user_id,date" });
+  if (error) return { ok: false, error: error.message };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function addStrength(form: FormData): Promise<Result> {
+  const date = String(form.get("date"));
+  const lift = String(form.get("lift"));
+  if (!isISODate(date) || !(LIFTS as readonly string[]).includes(lift)) return { ok: false, error: "Bad input" };
+  let kg: number | null, reps: number | null;
+  try {
+    kg = cleanNumber(form.get("kg") || 0, 0, 500);
+    reps = cleanNumber(form.get("reps"), 1, 100);
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
+  if (reps == null) return { ok: false, error: "Reps needed" };
+  const c = await userClient();
+  if (!c) return DEMO;
+  const { error } = await c.supabase.from("strength_logs").insert({ user_id: c.user.id, date, lift, kg: kg ?? 0, reps });
+  if (error) return { ok: false, error: error.message };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function deleteStrength(id: string): Promise<Result> {
+  const c = await userClient();
+  if (!c) return DEMO;
+  const { error } = await c.supabase.from("strength_logs").delete().eq("id", id);
+  if (error) return { ok: false, error: error.message };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function saveCheckin(form: FormData): Promise<Result> {
+  const date = String(form.get("date"));
+  if (!isISODate(date)) return { ok: false, error: "Bad date" };
+  let waist: number | null, bf: number | null;
+  try {
+    waist = cleanNumber(form.get("waist_cm"), 40, 200);
+    bf = cleanNumber(form.get("body_fat"), 2, 60);
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
+  const notes = String(form.get("notes") ?? "").slice(0, 1000) || null;
+  const c = await userClient();
+  if (!c) return DEMO;
+  const { error } = await c.supabase
+    .from("checkins")
+    .upsert({ user_id: c.user.id, date, waist_cm: waist, body_fat: bf, notes }, { onConflict: "user_id,date" });
+  if (error) return { ok: false, error: error.message };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function saveSettings(patch: Partial<Settings>): Promise<Result> {
+  const row: Record<string, unknown> = {};
+  try {
+    if ("start_weight" in patch) row.start_weight = cleanNumber(patch.start_weight, 30, 250);
+    if ("goal_weight" in patch) row.goal_weight = cleanNumber(patch.goal_weight, 30, 250);
+    if ("goal_pace_s" in patch) row.goal_pace_s = cleanNumber(patch.goal_pace_s, 180, 900);
+    if ("jar_long_run" in patch) row.jar_long_run = cleanNumber(patch.jar_long_run, 0, 1000);
+    if ("jar_meal_prep" in patch) row.jar_meal_prep = cleanNumber(patch.jar_meal_prep, 0, 1000);
+    if ("jar_double_miss" in patch) row.jar_double_miss = cleanNumber(patch.jar_double_miss, 0, 1000);
+    if ("jar_paid" in patch) row.jar_paid = cleanNumber(patch.jar_paid, 0, 100000);
+    if ("telegram_chat_id" in patch) {
+      const t = String(patch.telegram_chat_id ?? "").trim();
+      if (t && !/^-?\d{3,20}$/.test(t)) throw new Error("Telegram chat id should be a number");
+      row.telegram_chat_id = t || null;
+    }
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
+  for (const k of Object.keys(row)) if (row[k] == null && k !== "telegram_chat_id") delete row[k];
+  const c = await userClient();
+  if (!c) return DEMO;
+  const { error } = await c.supabase.from("settings").upsert({ user_id: c.user.id, ...row }, { onConflict: "user_id" });
+  if (error) return { ok: false, error: error.message };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function claimReward(id: string): Promise<Result> {
+  if (!/^[a-z0-9_-]{1,40}$/.test(id)) return { ok: false, error: "Bad reward" };
+  const c = await userClient();
+  if (!c) return DEMO;
+  const { error } = await c.supabase.from("reward_claims").upsert({ user_id: c.user.id, reward_id: id });
+  if (error) return { ok: false, error: error.message };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function signIn(_: unknown, form: FormData): Promise<{ error?: string; message?: string }> {
+  const email = String(form.get("email") ?? "").trim();
+  const password = String(form.get("password") ?? "");
+  const mode = String(form.get("mode") ?? "signin");
+  if (!supabaseConfigured()) return { error: "Supabase isn't configured yet (see README)." };
+  const supabase = await createClient();
+  if (mode === "signup") {
+    const { data, error } = await supabase.auth.signUp({ email, password });
+    if (error) return { error: error.message };
+    if (!data.session) return { message: "Account created — confirm the email Supabase sent you, then sign in." };
+  } else {
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) return { error: error.message };
+  }
+  redirect("/");
+}
+
+export async function signOut() {
+  if (supabaseConfigured()) {
+    const supabase = await createClient();
+    await supabase.auth.signOut();
+  }
+  redirect("/login");
+}
