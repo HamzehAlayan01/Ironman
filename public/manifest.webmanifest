@@ -1,8 +1,8 @@
 {
-  "name": "Road to 42K",
-  "short_name": "42K",
+  "name": "42k",
+  "short_name": "42k",
   "description": "Cut, lift and run to the marathon.",
-  "start_url": "/",
+  "start_url": "/42k",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#06080b",

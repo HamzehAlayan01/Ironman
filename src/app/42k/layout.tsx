@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { Backdrop } from "@/components/Backdrop";
 import { BottomNav, SideNav } from "@/components/BottomNav";
@@ -14,6 +15,7 @@ import { chapterFor, KEY, seasonFor } from "@/lib/plan";
 import { quoteFor } from "@/lib/quotes";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "42k" };
 export const maxDuration = 60; // "re-plan" waits for the Apps Script
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
@@ -47,6 +49,9 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             </div>
             <SideToggle />
           </div>
+          <Link href="/" className="side-full -mt-4 font-mono text-[11px] text-mute transition hover:text-white">
+            ← all rooms
+          </Link>
           <div className="side-full">
             <StatusBlock game={game} />
           </div>

@@ -247,7 +247,7 @@ export async function newCalendarKey(): Promise<Result> {
     .from("settings")
     .upsert({ user_id: c.user.id, calendar_key: key }, { onConflict: "user_id" });
   if (error) return { ok: false, error: `${error.message}. Did you re-run supabase/schema.sql?` };
-  revalidatePath("/more");
+  revalidatePath("/42k/more");
   return { ok: true };
 }
 

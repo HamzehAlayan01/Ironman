@@ -10,29 +10,29 @@ const I = (d: ReactNode) => (
 );
 
 const VISION = {
-  href: "/vision",
+  href: "/42k/vision",
   label: "Vision",
   icon: I(<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z" />),
 };
 
 const POSTERS = {
-  href: "/poster",
+  href: "/42k/poster",
   label: "Posters",
   icon: I(<path d="M6 3h12v18H6zM9 7h6M9 11h6M9 17h3" />),
 };
 
-const MORE = { href: "/more", label: "More", icon: I(<path d="M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4" />) };
+const MORE = { href: "/42k/more", label: "More", icon: I(<path d="M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4" />) };
 
 export const NAV = [
-  { href: "/", label: "Today", icon: I(<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z" />) },
-  { href: "/progress", label: "Progress", icon: I(<path d="M3 20h18M5 16l4-5 4 3 6-8" />) },
-  { href: "/train", label: "Train", icon: I(<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11" />) },
+  { href: "/42k", label: "Today", icon: I(<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z" />) },
+  { href: "/42k/progress", label: "Progress", icon: I(<path d="M3 20h18M5 16l4-5 4 3 6-8" />) },
+  { href: "/42k/train", label: "Train", icon: I(<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11" />) },
   {
-    href: "/rewards",
+    href: "/42k/rewards",
     label: "Rewards",
     icon: I(<path d="M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 21h6M10 17h4" />),
   },
-  { href: "/plan", label: "Road", icon: I(<path d="M8 21 10.5 3M16 21 13.5 3M12 7v2M12 13v2M12 18v2" />) },
+  { href: "/42k/plan", label: "Road", icon: I(<path d="M8 21 10.5 3M16 21 13.5 3M12 7v2M12 13v2M12 18v2" />) },
 ];
 
 /** Highlights the tapped tab immediately, before the next page has loaded. */
@@ -43,7 +43,7 @@ function useActive() {
   const current = pending ?? path;
   return {
     path,
-    isActive: (href: string) => (href === "/" ? current === "/" : current.startsWith(href)),
+    isActive: (href: string) => (href === "/42k" ? current === "/42k" : current.startsWith(href)),
     tap: (href: string) => href !== path && setPending(href),
   };
 }
@@ -106,9 +106,9 @@ export function MoreLink() {
   const path = usePathname();
   return (
     <Link
-      href="/more"
+      href="/42k/more"
       aria-label="More: settings"
-      className={`grid h-9 w-9 place-items-center rounded-full border border-white/10 ${path.startsWith("/more") ? "text-white" : "text-mute"}`}
+      className={`grid h-9 w-9 place-items-center rounded-full border border-white/10 ${path.startsWith("/42k/more") ? "text-white" : "text-mute"}`}
     >
       {MORE.icon}
     </Link>

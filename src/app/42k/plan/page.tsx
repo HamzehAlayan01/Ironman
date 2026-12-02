@@ -78,7 +78,7 @@ export default async function PlanPage() {
                 return (
                   <Link
                     key={d.date}
-                    href={`/?d=${d.date}`}
+                    href={`/42k?d=${d.date}`}
                     className={`flex items-start gap-2 rounded-lg px-2 py-1.5 text-sm ${d.date === data.today ? "bg-white/10" : "hover:bg-white/[0.04]"} ${d.isRace ? "border border-white/20" : ""}`}
                   >
                     <span

@@ -2,7 +2,7 @@
  * The Google Apps Script that lives in Hamzeh's own Google account (script.google.com).
  * More → Calendar fills in the app URL + key and offers it as one copy-paste.
  * It reads busy times from his calendars, asks /api/calendar/plan where things go,
- * and rewrites the "Road to 42K" calendar. Runs every Saturday 6 AM and on "re-plan".
+ * and rewrites its "Road to 42K" calendar (the name his script already created — renaming it in Google is fine). Runs every Saturday 6 AM and on "re-plan".
  *
  * ANY change to the script text: bump SCRIPT_VERSION and add an entry to AppScript.MD (repo root) —
  * he has to re-paste and redeploy it by hand. Planning rules belong in schedule.ts instead (no re-paste).

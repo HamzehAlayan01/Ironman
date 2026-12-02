@@ -77,7 +77,7 @@ export function Stations({ road }: { road: Road }) {
                 <span className="font-bold">
                   {st.name}
                   {st.name === "Marathon" && (
-                    <a href="/race" className="ml-2 font-mono text-[11px] font-normal text-yellow-300 underline decoration-yellow-300/30 underline-offset-4">
+                    <a href="/42k/race" className="ml-2 font-mono text-[11px] font-normal text-yellow-300 underline decoration-yellow-300/30 underline-offset-4">
                       race-day page →
                     </a>
                   )}

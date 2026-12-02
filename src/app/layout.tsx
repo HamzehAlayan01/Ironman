@@ -10,7 +10,7 @@ import "@fontsource/noto-kufi-arabic/arabic-700.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Road to 42K",
+  title: { default: "Hamzeh", template: "%s · Hamzeh" },
   description: "Cut, lift and run to the 2 April marathon.",
   manifest: "/manifest.webmanifest",
   icons: { icon: "/icons/icon-192.png", apple: "/icons/icon-192.png" },

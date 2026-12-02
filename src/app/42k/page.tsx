@@ -80,7 +80,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
             <span>w{plan.week}</span>
             <span style={{ color: PHASE_COLOR[plan.phase] }}>{plan.phase.toLowerCase()}</span>
             {!isToday && (
-              <Link href="/" className="text-white underline decoration-white/30 underline-offset-4">
+              <Link href="/42k" className="text-white underline decoration-white/30 underline-offset-4">
                 back to today
               </Link>
             )}
@@ -88,10 +88,10 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         }
         right={
           <div className="flex gap-2 pb-1">
-            <Link href={`/?d=${addDays(date, -1)}`} aria-label="Previous day" className="grid h-11 w-11 place-items-center rounded-full border border-white/10 text-xl text-white/80 hover:bg-white/5">
+            <Link href={`/42k?d=${addDays(date, -1)}`} aria-label="Previous day" className="grid h-11 w-11 place-items-center rounded-full border border-white/10 text-xl text-white/80 hover:bg-white/5">
               ‹
             </Link>
-            <Link href={`/?d=${addDays(date, 1)}`} aria-label="Next day" className="grid h-11 w-11 place-items-center rounded-full border border-white/10 text-xl text-white/80 hover:bg-white/5">
+            <Link href={`/42k?d=${addDays(date, 1)}`} aria-label="Next day" className="grid h-11 w-11 place-items-center rounded-full border border-white/10 text-xl text-white/80 hover:bg-white/5">
               ›
             </Link>
           </div>
@@ -224,7 +224,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
           {vision.length ? (
             <VisionCard pins={vision.map(({ id, url, board, caption }) => ({ id, url, board, caption }))} />
           ) : (
-            <Link href="/vision" className="lit group relative block overflow-hidden rounded-2xl border border-white/[0.06] bg-panel/80">
+            <Link href="/42k/vision" className="lit group relative block overflow-hidden rounded-2xl border border-white/[0.06] bg-panel/80">
               <span className="flex items-end gap-3 p-4">
                 <Hood pose="stand" size={30} />
                 <span className="pb-1.5">
@@ -302,7 +302,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
                 )}
                 {result.card && (
                   <li className="pt-1">
-                    <Link href="/rewards#cards" className="font-mono text-xs text-white underline decoration-white/30 underline-offset-4">
+                    <Link href="/42k/rewards#cards" className="font-mono text-xs text-white underline decoration-white/30 underline-offset-4">
                       new card unlocked → see it
                     </Link>
                   </li>

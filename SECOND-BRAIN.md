@@ -1,0 +1,80 @@
+# The second brain — reminder for later
+
+One website for my whole life: a **home** at `/` and a **room** (portal) per part of it, each with its own look.
+42k is the first room and already lives at `/42k`. Collected on 2 Dec 2026 — nothing below is built yet except 42k
+and the home page.
+
+> The rule: **one room at a time.** The way a second brain fails is that building the system becomes the hobby
+> and the reading, the cello and the stories never happen. During the marathon block, build little.
+
+## The rooms
+
+| Room | What it holds | Look |
+| --- | --- | --- |
+| **42k** (live) | training, diet, habits, PRs, calendar planner | dark fog, the night road |
+| **read** | books, audiobooks, podcasts, the highlights vault | the 90s indigo night (the quote card's palette) |
+| **life** | one sentence a day + the stories worth telling | paper and typewriter |
+| **cello** | practice log, tuner, metronome, a recording a week | warm wood and amber, staff lines |
+| **money** | spending, savings, what the rewards cost | a calm printed ledger, no motion |
+
+## The home page (`/`)
+
+The real value is not the rooms, it's one **today** across all of them: today's training, the day's sentence, one old
+highlight to reread, ten minutes of cello. The rooms are where you go to dig in.
+
+## Ideas per room
+
+### read — highlights vault
+- Save highlights from books, audiobooks and podcasts from the phone in a few seconds.
+- Resurface 3 a day, spaced out over time, so they're actually remembered.
+- Best highlights become quote cards in 42k (I said I'd bring my own quotes — this is where they come from).
+- Reading log: title + minutes; finished books on a shelf. Friday long runs (2–4 h by Feb) = an audiobook every
+  couple of weeks; the run home = podcasts.
+
+### life — Homework for Life + a story workshop
+From *Storyworthy* (Matthew Dicks): every day gets a date and one sentence, so no day is lost.
+- **Log:** 10 seconds, one sentence. Small on purpose.
+- **Weekly mining (Saturday):** look over the week's sentences — which one has a moment in it? → story bank.
+- **Workshop, one story at a time** — an *editor* that asks questions and marks what's missing. **Not a ghostwriter:**
+  I rewrite, so I become the storyteller. Every version kept, to see the growth.
+  - the five-second moment: what changed, what did I realise?
+  - start opposite to the end
+  - stakes: the elephant (say early what it's about), breadcrumbs, the hourglass (slow down before the moment),
+    the crystal ball (a prediction to wait on)
+  - the dinner test: would I tell it this way at dinner?
+  - "but / therefore", never "and then" (Trey Parker & Matt Stone) — easy to flag in a draft
+  - open a curiosity gap (Loewenstein); concrete detail and present tense pull people in
+- **Tell it out loud:** record, transcribe, time it (Moth-style stories run ~5 min). Practice for Qafza too.
+- Privacy: the most personal data I'd ever store. Private Supabase, and any AI feedback only when I press a button.
+- 42k already has a notes field per day — the sentence can live there until this room exists. Race day becomes a story.
+
+### cello
+- Until the room exists: a **side quest in 42k** — bonus XP, never part of the green day, sessions count from 10 min,
+  natural slots Thursday (rest day) and Saturday after meal prep. Tie it to the cello reward: the new cello needs
+  practice hours too (e.g. 20 h by summer).
+- The room: tuner (pitch detection with the Web Audio API), metronome, timer, pieces marked learning / polished /
+  ready, a 30-second recording each week to hear the progress. Real frontend problems — good workshop material.
+
+### money
+- Spending, savings goals, what each reward costs (shoes, watch, Jazzmaster, cello). Last to build, most careful.
+
+## Outside the house (ideas)
+- **Qafza workshop companion:** live polls and quizzes, self-checking code challenges, attendance, a gallery of
+  student projects. Saves Sun/Tue prep; could become something Qafza uses.
+- **A dev blog** about building all this (three.js shaders, the Apps Script calendar bridge, the planner) —
+  the cheapest portfolio, and each post is half a workshop.
+
+## How it's built
+- **One Next.js app**, one deployment, one Supabase project, one login. Each room is a route (`/42k`, `/read`,
+  `/life`, `/cello`, `/money`) with **its own layout** → its own colours, fonts and background, on shared building
+  blocks (spacing, buttons, cards) so it feels like one house with different rooms.
+- **Each room keeps its own data and rules.** XP can roll up to one level, but no room can punish another:
+  a skipped cello session never breaks the 42k streak.
+- Rooms link up: the long run suggests the current audiobook, race day pulls the daily sentences into a story draft,
+  highlights feed the quote cards.
+
+## Order
+1. ✅ Home page + 42k moved into its room (2 Dec 2026).
+2. **life + read** together — they share the daily sentence, highlights and quotes.
+3. **cello** — after the marathon, when the evenings open up (side quest in 42k until then).
+4. **money** — last.

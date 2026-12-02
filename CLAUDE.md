@@ -1,7 +1,15 @@
-# Road to 42K — context for AI assistants
+# Hamzeh's second brain — and 42k, its first room — context for AI assistants
 
-Personal tracker for Hamzeh's cut + lifting + marathon block. Built with Claude on 1 Dec 2026 from a planning
-conversation; this file carries that context. Read it before changing anything.
+The site is an umbrella: a **home** at `/` (`src/app/page.tsx`) with a **room** (portal) per part of his life, each with
+its own look. **42k** — the cut + lifting + marathon tracker — is the first room, at `/42k` (`src/app/42k/*`). The other
+rooms (read, life, cello, money) are planned in `SECOND-BRAIN.md`; the home page shows them as "soon" cards in their own
+looks. Call it **42k**, never "Road to 42K" (his ask, 2 Dec). Built with Claude from 1 Dec 2026; this file carries the
+context. Read it (and SECOND-BRAIN.md before adding a room) before changing anything.
+
+Shared across rooms: login (`/login`, middleware), Supabase project, `/api/*`, root layout (fonts, PWA). Old 42k URLs
+(`/progress`, `/train`, …) redirect to `/42k/…` (`next.config.ts`). The installed PWA starts at `/42k` (his daily
+driver) until more rooms exist. New rooms: their own route + layout + look, their own tables, and they never affect
+42k's green day or streak.
 
 ## The athlete and the plan (source of truth for `src/lib/plan.ts`)
 
@@ -123,7 +131,7 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
 - `src/lib/data.ts` — Supabase reads + **demo mode** (no env vars → generated data; `DEMO_TODAY=YYYY-MM-DD`).
 - `src/lib/load.ts` — `getApp()` = data + computed game, `cache()`d per request (layout and page share it).
 - `src/app/actions.ts` — all writes (server actions, validated). `saveDay` upserts partial patches.
-- `src/app/(app)/*` — Today, Progress (+ check-ins), Train (lift cards, PRs, running records), Rewards, Plan (= "the
+- `src/app/page.tsx` — the home (umbrella). `src/app/42k/*` — Today, Progress (+ check-ins), Train (lift cards, PRs, running records), Rewards, Plan (= "the
   road": next stop, stations, long-run elevation, then week by week), More (settings, behind a gear on phones). `src/components/QuickLog.tsx` autosaves (700 ms debounce).
 - `src/lib/schedule.ts` (pure, tested) + `src/lib/calendar.ts` + `src/app/api/calendar/plan` + `src/lib/gcalScript.ts` —
   Google Calendar planner (see above). No Telegram any more (he doesn't use it; removed 2 Dec).

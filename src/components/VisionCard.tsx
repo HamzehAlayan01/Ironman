@@ -66,7 +66,7 @@ export function VisionCard({ pins }: { pins: Pin[] }) {
   }, [pins]);
 
   return (
-    <Link href="/vision" className="lit group relative block overflow-hidden rounded-2xl border border-white/[0.06] bg-panel/80">
+    <Link href="/42k/vision" className="lit group relative block overflow-hidden rounded-2xl border border-white/[0.06] bg-panel/80">
       <div className="relative h-56 w-full">
         {pick && (
           // eslint-disable-next-line @next/next/no-img-element

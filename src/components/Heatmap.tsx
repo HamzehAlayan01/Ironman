@@ -31,7 +31,7 @@ export function Heatmap({ cells, today }: { cells: Cell[]; today: ISODate }) {
               c ? (
                 <Link
                   key={c.date}
-                  href={`/?d=${c.date}`}
+                  href={`/42k?d=${c.date}`}
                   title={`${fmtDay(c.date)}${c.score != null ? ` · ${c.score}/7` : ""}`}
                   className="cell-in block h-4 rounded-[4px]"
                   style={{

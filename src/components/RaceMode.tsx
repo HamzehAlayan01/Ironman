@@ -86,7 +86,7 @@ export function RaceMode({ paceS, letterWritten, preview }: { paceS: number; let
 
       {preview && (
         <p className="text-center font-mono text-[11px] text-mute">
-          This page takes over Today on race morning. <Link href="/plan" className="text-white underline decoration-white/30 underline-offset-4">back to the road</Link>
+          This page takes over Today on race morning. <Link href="/42k/plan" className="text-white underline decoration-white/30 underline-offset-4">back to the road</Link>
         </p>
       )}
     </section>

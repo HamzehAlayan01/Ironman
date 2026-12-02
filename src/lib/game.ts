@@ -94,17 +94,17 @@ export function todosFor(
     out.push({ id: "meal_prep", label: isSat ? "Meal prep for the week" : "Meal prep — not done this week yet", done: !!log?.meal_prep, xp: 15 });
   }
   if (plan.liftPlanned) {
-    out.push({ id: "top_sets", label: "Log today's top sets", done: ctx.strengthDates.has(d), xp: 10, href: "/train" });
+    out.push({ id: "top_sets", label: "Log today's top sets", done: ctx.strengthDates.has(d), xp: 10, href: "/42k/train" });
   }
   // the letter: written by hand, sealed, opened on race morning. Asked for from the first Saturday until it's done.
   if (d === ctx.today && d >= "2026-12-05" && d < KEY.race && !ctx.letterWritten) {
     out.push({ id: "letter", label: "Write a letter to race-day you — by hand, seal it, open it on 2 Apr", done: false, xp: 50 });
   }
   if (plan.dayName === "Sat" && plan.week >= 1 && d <= KEY.race) {
-    out.push({ id: "poster", label: `Save your W${plan.week - 1} poster`, done: false, xp: 0, href: "/poster" });
+    out.push({ id: "poster", label: `Save your W${plan.week - 1} poster`, done: false, xp: 0, href: "/42k/poster" });
   }
   if (CHECKIN_DATES.includes(d)) {
-    out.push({ id: "checkin", label: "Check-in: waist, body fat, photos", done: ctx.checkinDates.has(d), xp: 20, href: "/progress#checkin" });
+    out.push({ id: "checkin", label: "Check-in: waist, body fat, photos", done: ctx.checkinDates.has(d), xp: 20, href: "/42k/progress#checkin" });
   }
   return out;
 }

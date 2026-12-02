@@ -1,0 +1,130 @@
+import Link from "next/link";
+import { Hood } from "@/components/Hood";
+import { diffDays, TZ } from "@/lib/dates";
+import { getApp } from "@/lib/load";
+import { KEY, planFor } from "@/lib/plan";
+
+export const dynamic = "force-dynamic";
+
+/**
+ * The umbrella: one home, a room per part of life. 42k is the first room; the rest are planned
+ * (SECOND-BRAIN.md). Each room keeps its own look — the house is the dark fog.
+ */
+export default async function Home() {
+  const { data, game } = await getApp();
+  const today = data.today;
+  const p = planFor(today);
+  const days = Math.max(0, diffDays(KEY.race, today));
+  const r = game.results[today];
+  const when = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, weekday: "long", day: "numeric", month: "long" }).format(new Date(`${today}T12:00:00Z`));
+  const todayBits = [p.liftPlanned ? p.lift.replace(/\s*\(.*?\)/g, "").replace(/\s*·.*$/, "") : null, p.km ? `${p.run.split(" — ")[0]} · ${p.km} km` : null].filter(Boolean);
+
+  return (
+    <div className="relative min-h-dvh overflow-hidden">
+      <div aria-hidden className="pointer-events-none fixed inset-0 bg-[radial-gradient(120%_70%_at_50%_0%,#0d1116_0%,#020304_65%)]" />
+      <div className="vignette" aria-hidden />
+      <div className="grain" aria-hidden />
+
+      <main className="stagger relative z-10 mx-auto w-full max-w-5xl space-y-8 px-4 pb-16 pt-10 md:px-8 md:pt-16">
+        {data.demo && <p className="font-mono text-[11px] text-fog">demo mode — sample data, nothing is saved</p>}
+        <header className="flex items-end justify-between gap-4">
+          <div>
+            <h1 className="reveal display text-[3.6rem] text-white md:text-8xl">
+              hamzeh<span className="text-mute">.</span>
+            </h1>
+            <p className="mt-2 font-mono text-xs tracking-wide text-mute md:text-sm">{when.toLowerCase()} · one room at a time</p>
+          </div>
+          <Hood pose="stand" size={44} />
+        </header>
+
+        {/* today across the house — only 42k feeds it for now */}
+        <section className="rounded-2xl border border-white/[0.06] bg-panel/70 p-4 backdrop-blur-sm md:p-5">
+          <div className="label mb-3">today</div>
+          <ul className="space-y-1.5 font-mono text-sm text-fog">
+            <li>
+              <span className="text-mute">42k </span>
+              <span className="text-white">{todayBits.length ? todayBits.join(" · ") : "rest — walk and stretch"}</span>
+              {r ? <span className="text-mute"> · {r.score}/7 logged</span> : null}
+            </li>
+            <li className="text-mute/70">life · read · cello · money — rooms not built yet</li>
+          </ul>
+        </section>
+
+        <section>
+          <div className="label mb-3">rooms</div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {/* 42k — live */}
+            <Link
+              href="/42k"
+              className="lit group relative col-span-full flex min-h-52 flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-[linear-gradient(180deg,#0b1015_0%,#05070a_100%)] p-5 lg:col-span-2"
+            >
+              <span aria-hidden className="absolute inset-x-0 bottom-0 h-24 bg-[radial-gradient(60%_100%_at_50%_100%,rgba(255,207,150,.14),transparent)]" />
+              <span aria-hidden className="absolute bottom-0 left-1/2 h-24 w-[38%] -translate-x-1/2 bg-[linear-gradient(180deg,transparent,rgba(255,255,255,.05))] [clip-path:polygon(44%_0,56%_0,100%_100%,0_100%)]" />
+              <span className="relative flex items-start justify-between">
+                <span className="display text-6xl text-white md:text-7xl">
+                  42k<span className="text-mute">.</span>
+                </span>
+                <span className="rounded-full border border-go/30 px-2.5 py-1 font-mono text-[11px] text-go">open</span>
+              </span>
+              <span className="relative mt-6 flex flex-wrap items-end justify-between gap-3 font-mono text-xs text-fog">
+                <span>
+                  <span className="block text-2xl font-bold tabular-nums text-white">{days} days</span>
+                  to the marathon · {game.streak} day streak
+                </span>
+                <span className="text-mute transition group-hover:text-white">enter →</span>
+              </span>
+            </Link>
+
+            {/* Read — the 90s night */}
+            <Room name="read" line="books, audiobooks, podcasts · the highlights vault" className="night-quote">
+              <span className="font-mono text-sm font-bold text-[#eceef8]">&ldquo;the line you want to keep&rdquo;</span>
+            </Room>
+
+            {/* Life — paper and typewriter */}
+            <Room name="life" line="one sentence a day · stories worth telling" className="paper !text-[#111]" dark>
+              <span className="font-mono text-sm">
+                <span className="text-black/50">2 dec — </span>moved arms to wednesday.
+              </span>
+            </Room>
+
+            {/* Cello — wood and amber, staff lines */}
+            <Room
+              name="cello"
+              line="practice log · tuner · a recording a week"
+              className="bg-[repeating-linear-gradient(180deg,transparent_0_13px,rgba(255,214,160,.10)_13px_14px),linear-gradient(160deg,#2a160b,#120905)] border-[#c98a4a]/25"
+            >
+              <span className="font-mono text-sm text-[#e8c79a]">♩ = 60</span>
+            </Room>
+
+            {/* Money — a printed ledger, calm */}
+            <Room
+              name="money"
+              line="spending · savings · what the rewards cost"
+              className="bg-[repeating-linear-gradient(180deg,transparent_0_23px,rgba(140,190,160,.12)_23px_24px),linear-gradient(180deg,#07100c,#040806)] border-[#7fb79a]/20"
+            >
+              <span className="font-mono text-sm tabular-nums text-[#a8d5bd]">JD 0.000</span>
+            </Room>
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}
+
+function Room({ name, line, className, dark, children }: { name: string; line: string; className: string; dark?: boolean; children: React.ReactNode }) {
+  return (
+    <div aria-disabled className={`relative flex min-h-52 flex-col justify-between overflow-hidden rounded-2xl border p-5 opacity-80 ${className}`}>
+      <span className="flex items-start justify-between">
+        <span className={`display text-5xl ${dark ? "text-[#111]" : "text-white"}`}>
+          {name}
+          <span className={dark ? "text-black/40" : "text-white/40"}>.</span>
+        </span>
+        <span className={`rounded-full border px-2.5 py-1 font-mono text-[11px] ${dark ? "border-black/20 text-black/55" : "border-white/15 text-white/55"}`}>soon</span>
+      </span>
+      <span className="mt-6 space-y-2">
+        <span className="block">{children}</span>
+        <span className={`block font-mono text-[11px] ${dark ? "text-black/55" : "text-white/50"}`}>{line}</span>
+      </span>
+    </div>
+  );
+}

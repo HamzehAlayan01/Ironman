@@ -19,6 +19,7 @@ export default async function MorePage() {
   return (
     <>
       <PageTitle title="more" sub="settings · calendar · background · install" />
+      <Link href="/" className="-mt-2 inline-block font-mono text-xs text-mute hover:text-white">← all rooms</Link>
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
         <div className="space-y-4">
           <Card>
@@ -33,11 +34,11 @@ export default async function MorePage() {
 
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3 lg:hidden">
-            <Link href="/vision" className="lit block rounded-2xl border border-white/[0.06] bg-panel/80 p-5">
+            <Link href="/42k/vision" className="lit block rounded-2xl border border-white/[0.06] bg-panel/80 p-5">
               <div className="label">board</div>
               <div className="display mt-2 text-4xl">vision<span className="text-mute">.</span></div>
             </Link>
-            <Link href="/poster" className="lit block rounded-2xl border border-white/[0.06] bg-panel/80 p-5">
+            <Link href="/42k/poster" className="lit block rounded-2xl border border-white/[0.06] bg-panel/80 p-5">
               <div className="label">week · lock screen</div>
               <div className="display mt-2 text-4xl">posters<span className="text-mute">.</span></div>
             </Link>
