@@ -210,6 +210,10 @@ function tasksFor(d: ISODate, prefs: SchedulePrefs, done: Done, info: DayInfo): 
     });
   }
 
+  // on run-home days the run goes first (it's the commute); the lift fits around it
+  const home = tasks.findIndex((t) => t.homeRun);
+  if (home > 0) tasks.unshift(...tasks.splice(home, 1));
+
   // meal prep (Saturdays)
   if (/meal prep/i.test(p.lift) && !done.meal_prep) {
     tasks.push({

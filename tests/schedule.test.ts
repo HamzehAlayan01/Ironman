@@ -105,3 +105,13 @@ test("a commute block in the calendar is used instead of the assumed one; the ru
   const wed = r.sessions.find((s) => s.date === "2026-12-09" && s.kind === "run")!;
   assert.equal(at(wed), "17:00");
 });
+
+test("Wednesday: run home first, arms after it", () => {
+  const r = schedule({ now: "2026-12-05T03:00:00Z", busy: [], prefs });
+  const wed = r.sessions.filter((s) => s.date === "2026-12-09");
+  const run = wed.find((s) => s.kind === "run")!, lift = wed.find((s) => s.kind === "lift")!;
+  assert.ok(run && lift, "both placed");
+  assert.match(lift.title, /Arms/);
+  assert.ok(lift.start >= run.end, "arms after the run home");
+  assert.ok(!r.sessions.some((s) => s.date === "2026-12-08" && s.kind === "lift"), "Tuesday is lecture night");
+});

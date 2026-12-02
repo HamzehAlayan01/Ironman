@@ -12,8 +12,9 @@ conversation; this file carries that context. Read it before changing anything.
   carb load Wed 31 Mar – Thu 1 Apr. 16:8 eating window outside Ramadan. Macros per day type in `MACROS`.
 - **Ramadan ≈ 8 Feb – 8 Mar 2027** (moon sighting may shift a day; Eid ≈ 9 Mar). He fasts; 2 meals + a shake.
   Lifting moves to after iftar on Sat/Mon/Wed/Thu (Sun/Tue clash with his second job). Long runs after iftar, cap 26 km.
-- **Lifting:** 4 days — Legs (+ farmer walks) Sat, Push Sun, Pull Mon, Arms Tue (Jeff Nippard Min-Max based, logged in
-  MacroFactor). Drops to 3 days after Ramadan (Legs light / Push / Pull + Arms). No legs in race week.
+- **Lifting:** 4 days — Legs (+ farmer walks) Sat, Push Sun, Pull Mon, Arms Wed (moved from Tue on 2 Dec: push/pull/arms
+  back to back was too much; Tue is now lecture night, no lift; Wed = run home first, then arms) (Jeff Nippard Min-Max
+  based, logged in MacroFactor). Ramadan keeps its own Sat/Mon/Wed/Thu split. Drops to 3 days after Ramadan (Legs light / Push / Pull + Arms). No legs in race week.
 - **Running:** 3 runs/week — Mon short 3–4 km, Wed run home from the office (5 → 10 km, race-pace work from Feb),
   Fri long run (must). Peak 30–32 km on Fri 12 Mar, taper from 20 Mar. Cutback weeks W5, W9, W12.
 - **Weeks run Sat → Fri.** W0 = 1–4 Dec (half week), W1 starts Sat 5 Dec, W17 ends on race day.

@@ -187,8 +187,8 @@ function liftOf(d: ISODate): string {
     [SAT]: "Legs + farmer walks · meal prep",
     [SUN]: "Push (4:15–5:15)",
     [MON]: "Pull",
-    [TUE]: "Arms (45 min)",
-    [WED_]: "—",
+    [TUE]: "— (lecture night)",
+    [WED_]: "Arms (45 min)", // moved from Tue on 2 Dec: push/pull/arms back-to-back was too much on the elbows
     [THU]: "Rest day — walk + mobility",
     [FRI]: "—",
   }, wd);
@@ -246,6 +246,9 @@ function cueFor(d: ISODate, lift: string, liftPlanned: boolean, km: number | nul
   if (d === KEY.race) return "When the alarm goes → the breakfast you practised, bathroom, start line. Nothing new today.";
   if (d === KEY.half) return "When the alarm goes → breakfast 3 h before, bottle at the car, first 5 km slow.";
   const parts: string[] = [];
+  if (liftPlanned && km && wd === WED_ && !ram) {
+    return "When you leave the office → shoes on, run home · after a shower → arms, 45 min.";
+  }
   if (liftPlanned) {
     if (ram) parts.push("1–1.5 h after iftar → straight to the gym");
     else if (wd === SAT) parts.push("Before noon → legs, then meal prep");
