@@ -9,7 +9,17 @@ const input =
 const btn = "rounded-xl bg-gem px-4 py-2.5 text-sm font-bold text-ink active:scale-95 disabled:opacity-50";
 const ghost = "rounded-xl border border-white/10 px-4 py-2.5 text-sm font-bold text-white/85 active:scale-95 disabled:opacity-50";
 
-export function CalendarSetup({ settings, script, synced }: { settings: Settings; script: string | null; synced: string | null }) {
+export function CalendarSetup({
+  settings,
+  script,
+  synced,
+  latest,
+}: {
+  settings: Settings;
+  script: string | null;
+  synced: string | null;
+  latest: number;
+}) {
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [copied, setCopied] = useState(false);
@@ -62,6 +72,13 @@ export function CalendarSetup({ settings, script, synced }: { settings: Settings
         </span>
         {connected && <ReplanButton />}
       </div>
+      {connected && settings.calendar_synced_at && (settings.calendar_script_version ?? 0) < latest && (
+        <p className="rounded-xl border border-xp/30 bg-xp/5 p-3 font-mono text-[11px] leading-relaxed text-xp">
+          Script update: you&apos;re on v{settings.calendar_script_version ?? "0"}, latest is v{latest}. Copy the script again,
+          paste over Code.gs, Save, then Deploy → Manage deployments → ✏ → Version: New version → Deploy. What changed is in
+          AppScript.MD.
+        </p>
+      )}
       {warnings.length > 0 && (
         <ul className="space-y-1 rounded-xl border border-warn/30 bg-warn/5 p-3 font-mono text-[11px] text-warn">
           {warnings.map((w) => (

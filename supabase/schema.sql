@@ -70,6 +70,7 @@ alter table public.settings add column if not exists work_start text not null de
 alter table public.settings add column if not exists commute_min integer not null default 45;
 alter table public.settings add column if not exists calendar_synced_at timestamptz;
 alter table public.settings add column if not exists calendar_warnings text;
+alter table public.settings add column if not exists calendar_script_version integer;
 alter table public.daily_logs add column if not exists omega3 boolean;
 alter table public.daily_logs add column if not exists zinc boolean;
 

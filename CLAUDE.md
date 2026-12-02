@@ -97,7 +97,10 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
   legs then meal prep, Ramadan lifts ≥ iftar + 75 min / Mon run before iftar / Wed run home ends at iftar (iftar
   approximated in `iftarMin`). Skips what's already logged; never places in the past; reports what didn't fit. Rows go to
   the `schedule` table (Today shows the times). The script rewrites its "Road to 42K" calendar every Saturday 6 AM and on
-  the **re-plan** button (server action → script web app `doPost` → app → events).
+  the **re-plan** button (server action → script web app `doPost` → app → events). Rest days are deliberately **not**
+  scheduled (he said walks on the calendar are pressure). **Any change to the script text → bump `SCRIPT_VERSION` and
+  log it in `AppScript.MD`** (he re-pastes + redeploys by hand; More shows when his pasted script is behind). Prefer
+  putting new rules in `schedule.ts` so no re-paste is needed.
 - **Race-day mode** (`RaceMode.tsx`): takes over Today on 2 Apr (preview at `/race`): clock, splits at goal pace (first
   5 km +10 s/km), gel schedule, kit checklist, "open the letter."
 

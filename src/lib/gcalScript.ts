@@ -3,13 +3,20 @@
  * More → Calendar fills in the app URL + key and offers it as one copy-paste.
  * It reads busy times from his calendars, asks /api/calendar/plan where things go,
  * and rewrites the "Road to 42K" calendar. Runs every Saturday 6 AM and on "re-plan".
+ *
+ * ANY change to the script text: bump SCRIPT_VERSION and add an entry to AppScript.MD (repo root) —
+ * he has to re-paste and redeploy it by hand. Planning rules belong in schedule.ts instead (no re-paste).
  */
+export const SCRIPT_VERSION = 1;
+
 export function gcalScript(appUrl: string, key: string): string {
   return `// Road to 42K — calendar planner
 // 1) Save, choose "setup" in the toolbar, Run, allow access (it's your own script).
 // 2) Deploy → New deployment → Web app → Execute as: Me · Who has access: Anyone → copy the /exec URL into the app.
+// Updating later: paste over this file, Save, then Deploy → Manage deployments → ✏ → Version: New version → Deploy.
 // Only start/end times of your events are sent to the app — never titles or details.
 
+const VERSION = ${SCRIPT_VERSION}; // see AppScript.MD in the repo
 const APP = ${JSON.stringify(appUrl)};
 const KEY = ${JSON.stringify(key)};
 const CAL_NAME = "Road to 42K";
@@ -18,7 +25,6 @@ const COLORS = {
   run: CalendarApp.EventColor.PALE_BLUE,
   race: CalendarApp.EventColor.RED,
   meal_prep: CalendarApp.EventColor.PALE_GREEN,
-  walk: CalendarApp.EventColor.GRAY,
 };
 
 /** Run once: creates the calendar, the Saturday 6 AM trigger, and plans this week. */
@@ -50,7 +56,7 @@ function plan() {
   const res = UrlFetchApp.fetch(APP + "/api/calendar/plan", {
     method: "post",
     contentType: "application/json",
-    payload: JSON.stringify({ key: KEY, now: now.toISOString(), busy: busy }),
+    payload: JSON.stringify({ key: KEY, version: VERSION, now: now.toISOString(), busy: busy }),
     muteHttpExceptions: true,
   });
   const out = JSON.parse(res.getContentText() || "{}");

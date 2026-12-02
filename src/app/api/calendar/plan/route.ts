@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { doneFrom, prefsFrom, toRows } from "@/lib/calendar";
 import { addDays } from "@/lib/dates";
 import { normLog, normSettings } from "@/lib/data";
+import { SCRIPT_VERSION } from "@/lib/gcalScript";
 import { schedule, type Busy } from "@/lib/schedule";
 import { adminClient } from "@/lib/supabase/admin";
 import { supabaseConfigured } from "@/lib/supabase/server";
@@ -14,7 +15,7 @@ export const dynamic = "force-dynamic";
  * { key, now, busy: [{ start, end }] } → where to put this week's sessions. Only times are sent, never titles.
  */
 export async function POST(req: Request) {
-  let body: { key?: unknown; now?: unknown; busy?: unknown };
+  let body: { key?: unknown; now?: unknown; busy?: unknown; version?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -59,8 +60,12 @@ export async function POST(req: Request) {
   }
   await db
     .from("settings")
-    .update({ calendar_synced_at: new Date().toISOString(), calendar_warnings: r.warnings.join("\n") || null })
+    .update({
+      calendar_synced_at: new Date().toISOString(),
+      calendar_warnings: r.warnings.join("\n") || null,
+      calendar_script_version: Number.isInteger(body.version) ? Number(body.version) : null,
+    })
     .eq("user_id", userId);
 
-  return NextResponse.json({ ...r, until: `${r.until}T23:59:59+03:00` });
+  return NextResponse.json({ ...r, until: `${r.until}T23:59:59+03:00`, latestScript: SCRIPT_VERSION });
 }

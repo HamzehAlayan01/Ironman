@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { CalendarSetup } from "@/components/CalendarSetup";
 import { BackgroundPicker, SettingsForm, SignOutButton } from "@/components/forms";
-import { gcalScript } from "@/lib/gcalScript";
+import { gcalScript, SCRIPT_VERSION } from "@/lib/gcalScript";
 import Link from "next/link";
 import { Card, CardTitle, PageTitle } from "@/components/ui";
 import { getApp } from "@/lib/load";
@@ -27,7 +27,7 @@ export default async function MorePage() {
           </Card>
           <Card>
             <CardTitle>google calendar</CardTitle>
-            <CalendarSetup settings={data.settings} script={script} synced={synced} />
+            <CalendarSetup settings={data.settings} script={script} synced={synced} latest={SCRIPT_VERSION} />
           </Card>
         </div>
 

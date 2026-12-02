@@ -71,6 +71,7 @@ export function normSettings(s: Record<string, unknown> | null): Settings {
     commute_min: s.commute_min == null ? 45 : Number(s.commute_min),
     calendar_synced_at: (s.calendar_synced_at as string) ?? null,
     calendar_warnings: (s.calendar_warnings as string) ?? null,
+    calendar_script_version: s.calendar_script_version == null ? null : Number(s.calendar_script_version),
   };
 }
 

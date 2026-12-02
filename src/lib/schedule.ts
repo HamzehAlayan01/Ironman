@@ -1,14 +1,14 @@
-// Fits the week's runs, lifts, meal prep and walks into the free slots of Hamzeh's Google Calendar.
+// Fits the week's runs, lifts and meal prep into the free slots of Hamzeh's Google Calendar.
 // Pure and deterministic: the Apps Script in his Google account sends the busy times, this decides,
 // the script writes the events. Amman is UTC+3 all year (no DST since 2022), so local time = UTC + 3 h.
 
 import { addDays, dateRange, dow, type ISODate } from "./dates.ts";
 import { isRamadan, KEY, planFor } from "./plan.ts";
 
-export type Kind = "lift" | "run" | "race" | "meal_prep" | "walk";
+export type Kind = "lift" | "run" | "race" | "meal_prep";
 
 export type Busy = { start: string; end: string }; // ISO instants
-export type Done = { lift?: boolean; run?: boolean; meal_prep?: boolean; walk?: boolean };
+export type Done = { lift?: boolean; run?: boolean; meal_prep?: boolean };
 
 export type SchedulePrefs = {
   workStart: number; // preferred work start, minutes after midnight (540 = 9:00)
@@ -197,16 +197,7 @@ function tasksFor(d: ISODate, prefs: SchedulePrefs, done: Done): Task[] {
     });
   }
 
-  // Thursday-style rest days
-  if (/^Rest day/.test(p.lift) && !done.walk) {
-    tasks.push({
-      kind: "walk",
-      title: "Walk + mobility",
-      dur: 40,
-      remind: "30-minute walk, then 10 minutes of stretching. Steps count.",
-      windows: (w) => (ram ? [afterIftar] : w ? [[w.end + prefs.commute, LATEST], [EARLIEST, LATEST]] : [[EARLIEST, LATEST]]),
-    });
-  }
+  // rest days stay unscheduled on purpose — no calendar pressure on a day off (his call, 2 Dec)
   return tasks;
 }
 

@@ -102,6 +102,7 @@ export type Settings = {
   commute_min: number;
   calendar_synced_at: string | null;
   calendar_warnings: string | null; // newline-separated
+  calendar_script_version: number | null; // which AppScript.MD version last called in
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -123,6 +124,7 @@ export const DEFAULT_SETTINGS: Settings = {
   commute_min: 45,
   calendar_synced_at: null,
   calendar_warnings: null,
+  calendar_script_version: null,
 };
 
 export type RewardClaim = { reward_id: string; claimed_at: string };
