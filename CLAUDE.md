@@ -52,6 +52,7 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
 - **Quotes** (`src/lib/quotes.ts`): short, dry, no exclamation marks, no clichés or misattributions. One per day by date;
   race week, a missed yesterday, Friday long runs and Ramadan get their own pools.
 - **Responsive:** phones get the top bar + bottom nav; `lg` gets a fixed sidebar (status, nav, quote) and 2-column pages.
+  The sidebar minimizes to an icon rail (`SideToggle`, `[` key, `html[data-side=min]`, set before paint from localStorage).
 - **No emoji, but colour stays (his ask, 1 Dec):** monoline SVG icons (`components/icons.tsx`) and short mono codes
   (habit bars STEP/PROT/…, badge monograms like 21K, <90) instead of emoji. Dark background; colour is welcome on
   phases, rings, XP (violet), charts and status — he tried monochrome and wanted the colours back.
@@ -78,8 +79,8 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
 - **Photos** (`src/lib/photos.ts`, `PhotoUploader`, `PhotoGrid`, `BeforeAfter`): private Supabase Storage bucket `r42k`,
   files under `<user id>/<kind>/<date>/…`, rows in `photos` (kind `checkin` with pose front/side/back, or `vision` with a
   board: physique, runner, ironman, diet, mind). Compressed to ≤1600 px in the browser, shown via signed URLs.
-  Check-in photos + then-vs-now slider on Progress; the vision board is its own page (`/vision`) and one vision image a
-  day shows on Today. Only his own uploads — never fetch other people's images.
+  Check-in photos + then-vs-now slider on Progress; the vision board is its own page (`/vision`) and one vision pin shows on
+  Today (`VisionCard`): a fresh one each app open and every 6 h, shuffle-bag so all pins show before repeats. Only his own uploads — never fetch other people's images.
 
 - **Chapters** (`CHAPTERS` in plan.ts): each phase opens once with a full-screen cover + three rules (`Moments.tsx`).
 - **Seasons** (`seasonFor`): the 3D road gets snow mid-Dec → Ramadan, fanous lanterns + a crescent in Ramadan, Eid

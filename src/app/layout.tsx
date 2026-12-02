@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { Flashlight } from "@/components/Flashlight";
 import { RegisterSW } from "@/components/RegisterSW";
+import { SIDE_SCRIPT } from "@/lib/sidebar";
 import "@fontsource-variable/inter-tight";
 import "@fontsource/courier-prime/400.css";
 import "@fontsource/courier-prime/700.css";
@@ -23,7 +24,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en" className="dark" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: SIDE_SCRIPT }} />
+      </head>
       <body className="min-h-dvh font-sans antialiased">
         {children}
         <RegisterSW />

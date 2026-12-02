@@ -6,6 +6,7 @@ import { Rings } from "@/components/Rings";
 import { QuoteCard } from "@/components/QuoteCard";
 import { RaceMode } from "@/components/RaceMode";
 import { TodoList } from "@/components/TodoList";
+import { VisionCard } from "@/components/VisionCard";
 import { IconEat, IconLift, IconRun } from "@/components/icons";
 import { Bar, Card, CardTitle, PageTitle, Pill } from "@/components/ui";
 import { PHASE_COLOR } from "@/lib/colors";
@@ -62,9 +63,6 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const lowEnergy = log.energy != null && log.energy <= 2;
   const showWhy = !!data.settings.why_text && (yesterdayMissed || lowEnergy);
   const ghost = isToday ? game.ghost : null;
-  // one vision picture a day, rotating through the board
-  const dayIndex = Math.abs(Number(date.replaceAll("-", ""))) % Math.max(1, vision.length);
-  const visionPick = vision.length ? vision[dayIndex] : null;
   // late-day urgency: after 7 PM, say plainly what's left
   const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "numeric", hour12: false }).format(new Date()));
   const late = isToday && !data.demo && hour >= 19;
@@ -199,24 +197,11 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
             />
           </Card>
 
-          {/* vision: why any of this */}
-          <Link href="/vision" className="lit group relative block overflow-hidden rounded-2xl border border-white/[0.06] bg-panel/80">
-            {visionPick ? (
-              <>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={visionPick.url}
-                  alt={visionPick.caption ?? "vision"}
-                  className="h-56 w-full object-cover opacity-80 transition duration-700 group-hover:scale-[1.03] group-hover:opacity-100"
-                  style={{ filter: "contrast(1.05) saturate(0.8)" }}
-                />
-                <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
-                <span className="absolute inset-x-4 bottom-3">
-                  <span className="label !text-white/70">vision · {visionPick.board}</span>
-                  <span className="mt-1 block font-mono text-sm font-bold text-white">{visionPick.caption ?? "remember what this is for."}</span>
-                </span>
-              </>
-            ) : (
+          {/* vision: why any of this — a fresh pin each app open, rotating every 6 h */}
+          {vision.length ? (
+            <VisionCard pins={vision.map(({ id, url, board, caption }) => ({ id, url, board, caption }))} />
+          ) : (
+            <Link href="/vision" className="lit group relative block overflow-hidden rounded-2xl border border-white/[0.06] bg-panel/80">
               <span className="flex items-end gap-3 p-4">
                 <Hood pose="stand" size={30} />
                 <span className="pb-1.5">
@@ -224,8 +209,8 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
                   <span className="font-mono text-xs text-fog">pin the physique, the runner, the ironman →</span>
                 </span>
               </span>
-            )}
-          </Link>
+            </Link>
+          )}
 
           {/* goal gradient: what's closest */}
           {isToday && game.nextUp.length > 0 && (

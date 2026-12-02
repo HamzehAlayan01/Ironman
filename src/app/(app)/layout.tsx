@@ -5,7 +5,8 @@ import { Header, StatusBlock } from "@/components/Header";
 import { HoodSays } from "@/components/HoodSays";
 import { Moments } from "@/components/Moments";
 import { QuoteCard } from "@/components/QuoteCard";
-import { addDays, TZ } from "@/lib/dates";
+import { SideToggle } from "@/components/SideToggle";
+import { addDays, diffDays, TZ } from "@/lib/dates";
 import { hoodLine } from "@/lib/hood";
 import { HABIT_COUNT } from "@/lib/game";
 import { getApp } from "@/lib/load";
@@ -23,6 +24,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const clarity = (game.results[today]?.score ?? 0) / HABIT_COUNT;
   const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "numeric", hour12: false }).format(new Date()));
   const line = hoodLine(game, today, data.demo ? 12 : hour);
+  const daysToRace = Math.max(0, diffDays(KEY.race, today));
   const nextStop = game.road.nextIdx >= 0 ? game.road.stations[game.road.nextIdx] : null;
 
   return (
@@ -36,18 +38,28 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         season={seasonFor(today)}
       />
       <div className="relative z-10 min-h-dvh">
-        <aside className="fixed inset-y-0 left-0 z-20 hidden w-72 flex-col gap-6 overflow-y-auto border-r border-white/5 bg-ink/55 p-6 backdrop-blur-md lg:flex">
-          <div className="display text-5xl text-white">
-            42k<span className="text-mute">.</span>
+        <aside className="side fixed inset-y-0 left-0 z-20 hidden flex-col gap-6 overflow-y-auto overflow-x-hidden border-r border-white/5 bg-ink/55 p-6 backdrop-blur-md lg:flex">
+          <div className="side-head flex items-center justify-between">
+            <div className="display text-5xl text-white">
+              <span className="side-full">42k<span className="text-mute">.</span></span>
+              <span className="side-mini text-2xl">42<span className="text-mute">.</span></span>
+            </div>
+            <SideToggle />
           </div>
-          <StatusBlock game={game} />
+          <div className="side-full">
+            <StatusBlock game={game} />
+          </div>
+          <div className="side-mini text-center font-mono text-[11px] leading-tight text-fog" title="days to the marathon">
+            <span className="block text-lg font-bold text-white tabular-nums">{daysToRace}</span>
+            days
+          </div>
           <SideNav />
-          <div className="mt-auto">
+          <div className="side-full mt-auto">
             <QuoteCard quote={quote} compact />
           </div>
         </aside>
 
-        <div className="lg:pl-72">
+        <div className="side-main">
           {data.demo && (
             <div className="border-b border-white/5 bg-black/60 px-4 py-1.5 text-center font-mono text-[11px] tracking-wide text-fog">
               demo mode — sample data, nothing is saved

@@ -322,3 +322,26 @@ input[type="date"] {
 }
 .film::before { top: 5px; }
 .film::after { bottom: 5px; }
+
+/* desktop sidebar: full (18rem) or minimized to an icon rail (5rem) — html[data-side="min"], set by SideToggle */
+@media (min-width: 64rem) {
+  .side { width: 18rem; transition: width 0.3s cubic-bezier(0.2, 0.7, 0.2, 1), padding 0.3s ease; }
+  .side-main { padding-left: 18rem; transition: padding-left 0.3s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .side-mini { display: none; }
+  html[data-side="min"] .side { width: 5rem; padding-left: 0.875rem; padding-right: 0.875rem; }
+  html[data-side="min"] .side-main { padding-left: 5rem; }
+  html[data-side="min"] .side-full,
+  html[data-side="min"] .side-label { display: none; }
+  html[data-side="min"] .side-mini { display: block; }
+  html[data-side="min"] .side-head { flex-direction: column; gap: 0.75rem; }
+  html[data-side="min"] .side-nav a { justify-content: center; padding-left: 0; padding-right: 0; }
+  html[data-side="min"] .side-chev { transform: rotate(180deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .side, .side-main, .side-chev { transition: none !important; }
+}
+
+/* vision pin fades up out of the fog */
+@keyframes vision-in { from { opacity: 0; filter: blur(8px) contrast(1.05) saturate(0.8); } }
+.vision-in { animation: vision-in 0.9s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .vision-in { animation: none !important; } }

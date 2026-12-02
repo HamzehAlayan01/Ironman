@@ -78,7 +78,7 @@ export function BottomNav() {
 export function SideNav() {
   const { isActive, tap } = useActive();
   return (
-    <nav className="space-y-1">
+    <nav className="side-nav space-y-1">
       {[...NAV, VISION, POSTERS, MORE].map((it) => {
         const active = isActive(it.href);
         return (
@@ -87,12 +87,14 @@ export function SideNav() {
             href={it.href}
             prefetch={true}
             onClick={() => tap(it.href)}
+            title={it.label}
+            aria-label={it.label}
             className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${
               active ? "bg-white/10 text-white" : "text-mute hover:bg-white/5 hover:text-white"
             }`}
           >
             {it.icon}
-            {it.label}
+            <span className="side-label">{it.label}</span>
           </Link>
         );
       })}
