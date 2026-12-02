@@ -121,12 +121,12 @@ export function Moments({
       {now.kind === "card" && card && (
         <div className="w-full max-w-sm text-center [perspective:900px]">
           <div className="label mb-4">a card dropped</div>
-          <figure className="card-pull paper mx-auto rounded-[3px] px-6 py-8 text-left">
+          <figure className="card-pull night-quote mx-auto rounded-2xl px-6 py-8 text-left text-[#eceef8]">
             <div className="card-flip">
-              <blockquote dir={/[؀-ۿ]/.test(card.text) ? "rtl" : "ltr"} className="font-mono text-2xl font-bold leading-snug">
+              <blockquote dir={/[؀-ۿ]/.test(card.text) ? "rtl" : "ltr"} className={`${/[؀-ۿ]/.test(card.text) ? "font-arabic leading-relaxed" : "font-mono leading-snug"} text-2xl font-bold`}>
                 {card.text}
               </blockquote>
-              {card.by && <figcaption className="mt-3 font-mono text-xs text-black/55">— {card.by}</figcaption>}
+              {card.by && <figcaption className="mt-3 font-mono text-xs text-[#9aa6d8]">— {card.by}</figcaption>}
             </div>
           </figure>
           <div className="mt-5 font-mono text-[11px] text-mute">tap to keep it</div>

@@ -128,7 +128,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
       <PhaseTimeline today={today} runner={result?.green ? "high" : yesterdayMissed || late ? "low" : "ok"} />
 
       <div className="lg:hidden">
-        <QuoteCard quote={quote} compact />
+        <QuoteCard quote={quote} compact live="mobile" />
       </div>
 
       {/* phone: plan → log → the rest. desktop: plan + rest on the left, log on the right */}

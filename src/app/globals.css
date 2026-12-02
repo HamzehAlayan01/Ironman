@@ -1,13 +1,16 @@
 @import "tailwindcss";
 
-/* Fog palette: near-black blue-grey chrome, colour kept for the data. */
+/* "90s night" palette (his pick, 2 Dec): near-black indigo chrome, indigo cards, lavender greys.
+   #04050b · #090c22 · #16205a · #3346a0 · #9aa6d8 · #eceef8. Colour stays for the data. */
 @theme {
-  --color-ink: #020304;
-  --color-panel: #07090b;
-  --color-panel2: #0d1013;
-  --color-line: #16191d;
-  --color-mute: #6e757e;
-  --color-fog: #9aa3ad;
+  --color-ink: #04050b;
+  --color-panel: #080a1d;
+  --color-panel2: #0d112b;
+  --color-line: #1a1f3d;
+  --color-mute: #7a83ad;
+  --color-fog: #a4acd4;
+  --color-night: #9aa6d8;
+  --color-moon: #eceef8;
   --color-paper: #dcdad3;
   --color-go: #3ddc84;
   --color-gem: #2dd4bf;
@@ -17,6 +20,7 @@
   --color-fire: #ff8a4c;
   --font-sans: "Inter Tight Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --font-mono: "Courier Prime", ui-monospace, "Courier New", monospace;
+  --font-arabic: "Noto Kufi Arabic", "Courier Prime", sans-serif;
 }
 
 html,
@@ -345,3 +349,26 @@ input[type="date"] {
 @keyframes vision-in { from { opacity: 0; filter: blur(8px) contrast(1.05) saturate(0.8); } }
 .vision-in { animation: vision-in 0.9s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .vision-in { animation: none !important; } }
+
+/* flat night cards: the palette without the animation. Grain is baked into a background layer so text stays crisp. */
+.night,
+.night-quote {
+  background-color: #0a0e26;
+  background-image:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.75  0 0 0 0 0.78  0 0 0 0 0.95  0 0 0 0.055 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+    linear-gradient(170deg, rgb(10 14 38 / 0.94) 0%, rgb(18 26 69 / 0.92) 68%, rgb(27 40 98 / 0.92) 100%);
+  border-color: rgb(170 182 240 / 0.13);
+}
+.night { backdrop-filter: blur(6px); }
+.night-quote { border: 1px solid rgb(170 182 240 / 0.16); box-shadow: 0 24px 60px -28px rgb(51 70 160 / 0.55); }
+.night-quote blockquote { text-shadow: 0 1px 2px rgb(4 5 11 / 0.65), 0 0 18px rgb(154 166 216 / 0.35); }
+@media (hover: hover) and (pointer: fine) {
+  .lit.night {
+    background-image:
+      radial-gradient(420px circle at var(--mx, -999px) var(--my, -999px), rgb(170 182 240 / 0.07), transparent 60%),
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.75  0 0 0 0 0.78  0 0 0 0 0.95  0 0 0 0.055 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+      linear-gradient(170deg, rgb(10 14 38 / 0.94) 0%, rgb(18 26 69 / 0.92) 68%, rgb(27 40 98 / 0.92) 100%);
+    background-attachment: fixed, scroll, scroll;
+  }
+  .lit.night:hover { border-color: rgb(170 182 240 / 0.32); }
+}

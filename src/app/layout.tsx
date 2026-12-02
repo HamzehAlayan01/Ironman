@@ -6,6 +6,7 @@ import { SIDE_SCRIPT } from "@/lib/sidebar";
 import "@fontsource-variable/inter-tight";
 import "@fontsource/courier-prime/400.css";
 import "@fontsource/courier-prime/700.css";
+import "@fontsource/noto-kufi-arabic/arabic-700.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#06080b",
+  themeColor: "#04050b",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",

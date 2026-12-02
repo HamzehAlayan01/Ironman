@@ -56,7 +56,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           </div>
           <SideNav />
           <div className="side-full mt-auto">
-            <QuoteCard quote={quote} compact />
+            <QuoteCard quote={quote} compact live="desktop" />
           </div>
         </aside>
 
