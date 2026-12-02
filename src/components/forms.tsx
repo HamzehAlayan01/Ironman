@@ -147,7 +147,6 @@ export function SettingsForm({ settings }: { settings: Settings }) {
     start_weight: String(settings.start_weight),
     goal_weight: String(settings.goal_weight),
     goal_pace: fmtDuration(settings.goal_pace_s),
-    telegram_chat_id: settings.telegram_chat_id ?? "",
     jar_long_run: String(settings.jar_long_run),
     jar_meal_prep: String(settings.jar_meal_prep),
     jar_double_miss: String(settings.jar_double_miss),
@@ -170,7 +169,6 @@ export function SettingsForm({ settings }: { settings: Settings }) {
             start_weight: Number(s.start_weight),
             goal_weight: Number(s.goal_weight),
             goal_pace_s: parseDuration(s.goal_pace) ?? settings.goal_pace_s,
-            telegram_chat_id: s.telegram_chat_id,
             jar_long_run: Number(s.jar_long_run),
             jar_meal_prep: Number(s.jar_meal_prep),
             jar_double_miss: Number(s.jar_double_miss),
@@ -227,7 +225,6 @@ export function SettingsForm({ settings }: { settings: Settings }) {
           ))}
         </div>
       </div>
-      {field("telegram_chat_id", "Telegram chat id (for reminders)", "text")}
       <div className="flex items-center justify-between">
         {note ?? <span />}
         <button className={btn} disabled={pending}>

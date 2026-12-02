@@ -16,13 +16,15 @@ import { StreakFlame } from "@/components/Flame";
 import { Hood } from "@/components/Hood";
 import { getApp } from "@/lib/load";
 import { getPhotos } from "@/lib/photos";
+import { clock, getSchedule } from "@/lib/calendar";
+import { ReplanButton } from "@/components/Replan";
 import { KEY, planFor } from "@/lib/plan";
 import { quoteFor } from "@/lib/quotes";
 import { emptyLog } from "@/lib/types";
 
 export default async function TodayPage({ searchParams }: { searchParams: Promise<{ d?: string }> }) {
   const { d } = await searchParams;
-  const [{ data, game }, photos] = await Promise.all([getApp(), getPhotos()]);
+  const [{ data, game }, photos, planned] = await Promise.all([getApp(), getPhotos(), getSchedule()]);
   const vision = photos.filter((p) => p.kind === "vision");
   const today = data.today;
   let date = isISODate(d) ? d : today;
@@ -164,6 +166,27 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
               <span className="text-mute">if → then </span>
               {plan.cue}
             </div>
+            {(() => {
+              const slots = planned.filter((x) => x.date === date);
+              const connected = !!data.settings.calendar_script_url;
+              if (!slots.length && !connected) return null;
+              return (
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[12px] text-fog">
+                  <span>
+                    <span className="text-mute">calendar </span>
+                    {slots.length
+                      ? slots.map((x, i) => (
+                          <span key={x.kind}>
+                            {i > 0 && <span className="text-mute"> · </span>}
+                            <span className="font-bold text-white">{clock(x.start)}</span> {x.title.split(" — ")[0].split(" · ")[0]}
+                          </span>
+                        ))
+                      : "nothing placed for this day"}
+                  </span>
+                  {connected && isToday && <ReplanButton label="re-plan" />}
+                </div>
+              );
+            })()}
             {data.settings.bundle && (plan.km || plan.liftPlanned) && (
               <div className="mt-2 font-mono text-[12px] text-fog">
                 <span className="text-mute">only now </span>

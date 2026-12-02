@@ -89,6 +89,15 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
   (1080×2400, days to 42.2 + the phase bar + quote); saved/shared from the phone. Saturday to-do links there.
 - **Contact sheet**: check-in photos as film strips (sprockets, orange date stamps) on Progress.
 - **The letter**: an offline task — he writes it by hand and seals it; a to-do (settings `letter_written`) until done.
+- **Google Calendar planner**: an Apps Script in *his* Google account (template in `gcalScript.ts`, copied from More →
+  Google calendar with the app URL + key filled in) sends only start/end times of his events to `POST /api/calendar/plan`
+  (`settings.calendar_key` → user, service-role client, middleware lets `/api/calendar` through). `schedule()` places the
+  rest of the Sat→Fri week: work Sun–Thu 9 h starting 7–11 (prefers `work_start`, suggests earlier when needed), Sun/Tue
+  lecture blocked 18:00–21:30, Sun/Tue lifts end by 18:00, Wed run home = the commute, Fri long run from 7:00, Saturday
+  legs then meal prep, Ramadan lifts ≥ iftar + 75 min / Mon run before iftar / Wed run home ends at iftar (iftar
+  approximated in `iftarMin`). Skips what's already logged; never places in the past; reports what didn't fit. Rows go to
+  the `schedule` table (Today shows the times). The script rewrites its "Road to 42K" calendar every Saturday 6 AM and on
+  the **re-plan** button (server action → script web app `doPost` → app → events).
 - **Race-day mode** (`RaceMode.tsx`): takes over Today on 2 Apr (preview at `/race`): clock, splits at goal pace (first
   5 km +10 s/km), gel schedule, kit checklist, "open the letter."
 
@@ -101,7 +110,8 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
 - `src/app/actions.ts` — all writes (server actions, validated). `saveDay` upserts partial patches.
 - `src/app/(app)/*` — Today, Progress (+ check-ins), Train (lift cards, PRs, running records), Rewards, Plan (= "the
   road": next stop, stations, long-run elevation, then week by week), More (settings, behind a gear on phones). `src/components/QuickLog.tsx` autosaves (700 ms debounce).
-- `src/lib/telegram.ts` + `src/app/api/cron/*` — 9 PM nudge and Saturday 7 AM report (`vercel.json`, UTC schedules).
+- `src/lib/schedule.ts` (pure, tested) + `src/lib/calendar.ts` + `src/app/api/calendar/plan` + `src/lib/gcalScript.ts` —
+  Google Calendar planner (see below). No Telegram any more (he doesn't use it; removed 2 Dec).
 - `supabase/schema.sql` — tables + grants + RLS ("own rows" policy on every table). Re-runnable.
 
 ## Conventions
@@ -126,5 +136,5 @@ preview URLs. Env vars: see `.env.example`.
 
 ## Backlog ideas
 
-Strava sync for runs · iftar/suhoor times in Ramadan
+Strava sync for runs · exact iftar times in Ramadan for the planner
 (Aladhan API) · Ironman phase after the summer (bike + swim).

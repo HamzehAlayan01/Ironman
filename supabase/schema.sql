@@ -63,6 +63,13 @@ alter table public.settings add column if not exists why_text text;
 alter table public.settings add column if not exists identity text;
 alter table public.settings add column if not exists bundle text;
 alter table public.settings add column if not exists letter_written boolean not null default false;
+-- Google Calendar planner (Apps Script in his Google account ↔ /api/calendar/plan)
+alter table public.settings add column if not exists calendar_key text unique;
+alter table public.settings add column if not exists calendar_script_url text;
+alter table public.settings add column if not exists work_start text not null default '09:00';
+alter table public.settings add column if not exists commute_min integer not null default 45;
+alter table public.settings add column if not exists calendar_synced_at timestamptz;
+alter table public.settings add column if not exists calendar_warnings text;
 alter table public.daily_logs add column if not exists omega3 boolean;
 alter table public.daily_logs add column if not exists zinc boolean;
 
@@ -87,12 +94,23 @@ create table if not exists public.photos (
 );
 create index if not exists photos_user_kind on public.photos (user_id, kind, date);
 
+-- where the planner put each session this week (rewritten on every plan)
+create table if not exists public.schedule (
+  user_id   uuid not null references auth.users (id) on delete cascade,
+  date      date not null,
+  kind      text not null,
+  title     text not null,
+  starts_at timestamptz not null,
+  ends_at   timestamptz not null,
+  primary key (user_id, date, kind)
+);
+
 -- Let the API reach these tables (needed when "Grant API access to new tables" is off).
 grant select, insert, update, delete on
-  public.daily_logs, public.strength_logs, public.checkins, public.settings, public.reward_claims, public.photos
+  public.daily_logs, public.strength_logs, public.checkins, public.settings, public.reward_claims, public.photos, public.schedule
   to authenticated;
 grant all on
-  public.daily_logs, public.strength_logs, public.checkins, public.settings, public.reward_claims, public.photos
+  public.daily_logs, public.strength_logs, public.checkins, public.settings, public.reward_claims, public.photos, public.schedule
   to service_role;
 
 alter table public.daily_logs    enable row level security;
@@ -101,11 +119,12 @@ alter table public.checkins      enable row level security;
 alter table public.settings      enable row level security;
 alter table public.reward_claims enable row level security;
 alter table public.photos        enable row level security;
+alter table public.schedule      enable row level security;
 
 do $$
 declare t text;
 begin
-  foreach t in array array['daily_logs', 'strength_logs', 'checkins', 'settings', 'reward_claims', 'photos'] loop
+  foreach t in array array['daily_logs', 'strength_logs', 'checkins', 'settings', 'reward_claims', 'photos', 'schedule'] loop
     execute format('drop policy if exists "own rows" on public.%I', t);
     execute format(
       'create policy "own rows" on public.%I for all to authenticated

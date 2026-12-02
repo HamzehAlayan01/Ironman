@@ -14,6 +14,7 @@ import { chapterFor, KEY, seasonFor } from "@/lib/plan";
 import { quoteFor } from "@/lib/quotes";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60; // "re-plan" waits for the Apps Script
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const { data, game } = await getApp();

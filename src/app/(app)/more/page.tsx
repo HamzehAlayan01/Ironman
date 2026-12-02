@@ -1,26 +1,33 @@
+import { headers } from "next/headers";
+import { CalendarSetup } from "@/components/CalendarSetup";
 import { BackgroundPicker, SettingsForm, SignOutButton } from "@/components/forms";
+import { gcalScript } from "@/lib/gcalScript";
 import Link from "next/link";
 import { Card, CardTitle, PageTitle } from "@/components/ui";
 import { getApp } from "@/lib/load";
 
 export default async function MorePage() {
   const { data, game } = await getApp();
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
+  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
+  const key = data.settings.calendar_key ?? (data.demo ? "demo" : null);
+  const script = key ? gcalScript(`${proto}://${host}`, key) : null;
+  const synced = data.settings.calendar_synced_at
+    ? new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Amman", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(data.settings.calendar_synced_at))
+    : null;
   return (
     <>
-      <PageTitle title="more" sub="settings · background · install" />
+      <PageTitle title="more" sub="settings · calendar · background · install" />
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
         <div className="space-y-4">
           <Card>
             <CardTitle>settings</CardTitle>
             <SettingsForm settings={data.settings} />
-            <details className="mt-3 text-xs text-mute">
-              <summary className="cursor-pointer text-white/80">How do I get Telegram reminders?</summary>
-              <ol className="mt-2 list-decimal space-y-1 pl-4">
-                <li>Open the bot you set up for this app in Telegram and press Start.</li>
-                <li>Message @userinfobot — it replies with your numeric id.</li>
-                <li>Paste that id above and save. You&apos;ll get a nudge at 9 PM if the day isn&apos;t 7/7, and a report every Saturday morning.</li>
-              </ol>
-            </details>
+          </Card>
+          <Card>
+            <CardTitle>google calendar</CardTitle>
+            <CalendarSetup settings={data.settings} script={script} synced={synced} />
           </Card>
         </div>
 

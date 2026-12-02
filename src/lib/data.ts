@@ -56,7 +56,6 @@ export function normSettings(s: Record<string, unknown> | null): Settings {
     start_weight: Number(s.start_weight),
     goal_weight: Number(s.goal_weight),
     goal_pace_s: Number(s.goal_pace_s),
-    telegram_chat_id: (s.telegram_chat_id as string) ?? null,
     jar_long_run: Number(s.jar_long_run),
     jar_meal_prep: Number(s.jar_meal_prep),
     jar_double_miss: Number(s.jar_double_miss),
@@ -66,6 +65,12 @@ export function normSettings(s: Record<string, unknown> | null): Settings {
     identity: (s.identity as string) ?? null,
     bundle: (s.bundle as string) ?? null,
     letter_written: !!s.letter_written,
+    calendar_key: (s.calendar_key as string) ?? null,
+    calendar_script_url: (s.calendar_script_url as string) ?? null,
+    work_start: typeof s.work_start === "string" ? s.work_start : "09:00",
+    commute_min: s.commute_min == null ? 45 : Number(s.commute_min),
+    calendar_synced_at: (s.calendar_synced_at as string) ?? null,
+    calendar_warnings: (s.calendar_warnings as string) ?? null,
   };
 }
 

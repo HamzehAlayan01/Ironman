@@ -123,15 +123,23 @@ export async function saveSettings(patch: Partial<Settings>): Promise<Result> {
     for (const k of ["why_text", "identity", "bundle"] as const) {
       if (k in patch) row[k] = String(patch[k] ?? "").trim().slice(0, 300) || null;
     }
-    if ("telegram_chat_id" in patch) {
-      const t = String(patch.telegram_chat_id ?? "").trim();
-      if (t && !/^-?\d{3,20}$/.test(t)) throw new Error("Telegram chat id should be a number");
-      row.telegram_chat_id = t || null;
+    if ("work_start" in patch) {
+      const t = String(patch.work_start ?? "").trim();
+      const m = /^(\d{1,2}):(\d{2})$/.exec(t);
+      if (!m || Number(m[1]) > 12 || Number(m[2]) > 59) throw new Error("Work start should look like 09:00");
+      row.work_start = `${m[1].padStart(2, "0")}:${m[2]}`;
+    }
+    if ("commute_min" in patch) row.commute_min = cleanNumber(patch.commute_min, 0, 180);
+    if ("calendar_script_url" in patch) {
+      const u = String(patch.calendar_script_url ?? "").trim();
+      if (u && !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u))
+        throw new Error("Paste the web app URL from Apps Script — it ends in /exec");
+      row.calendar_script_url = u || null;
     }
   } catch (e) {
     return { ok: false, error: (e as Error).message };
   }
-  const nullable = ["telegram_chat_id", "why_text", "identity", "bundle"];
+  const nullable = ["why_text", "identity", "bundle", "calendar_script_url"];
   for (const k of Object.keys(row)) if (row[k] == null && !nullable.includes(k)) delete row[k];
   const c = await userClient();
   if (!c) return DEMO;
@@ -224,4 +232,54 @@ export async function deletePhoto(id: string): Promise<Result> {
   if (del.error) return { ok: false, error: del.error.message };
   revalidatePath("/", "layout");
   return { ok: true };
+}
+
+// ------------------------------------------------------------------ Google Calendar
+
+/** A new shared secret for the Apps Script. The old script stops working until it's re-copied. */
+export async function newCalendarKey(): Promise<Result> {
+  const c = await userClient();
+  if (!c) return DEMO;
+  const { randomBytes } = await import("node:crypto");
+  const key = randomBytes(24).toString("hex");
+  const { error } = await c.supabase
+    .from("settings")
+    .upsert({ user_id: c.user.id, calendar_key: key }, { onConflict: "user_id" });
+  if (error) return { ok: false, error: `${error.message}. Did you re-run supabase/schema.sql?` };
+  revalidatePath("/more");
+  return { ok: true };
+}
+
+/** Asks the Apps Script (deployed as a web app) to read the calendar and place the week again. */
+export async function replanWeek(): Promise<{ ok: true; text: string } | { ok: false; error: string }> {
+  const c = await userClient();
+  if (!c) return { ok: false, error: "Demo mode — connect Supabase first." };
+  const { data: s } = await c.supabase
+    .from("settings")
+    .select("calendar_key,calendar_script_url")
+    .eq("user_id", c.user.id)
+    .maybeSingle();
+  if (!s?.calendar_key || !s?.calendar_script_url) return { ok: false, error: "Connect your calendar in More first." };
+  try {
+    const res = await fetch(String(s.calendar_script_url), {
+      method: "POST",
+      headers: { "content-type": "text/plain" },
+      body: JSON.stringify({ key: s.calendar_key }),
+      redirect: "follow",
+      cache: "no-store",
+      signal: AbortSignal.timeout(55_000),
+    });
+    let out: { error?: string; placed?: number; warnings?: string[] };
+    try {
+      out = JSON.parse(await res.text());
+    } catch {
+      return { ok: false, error: "The script didn't answer. Is it deployed as a web app with access set to Anyone?" };
+    }
+    if (out.error) return { ok: false, error: out.error };
+    revalidatePath("/", "layout");
+    const missed = out.warnings?.length ?? 0;
+    return { ok: true, text: `${out.placed ?? 0} placed${missed ? ` · ${missed} didn't fit` : ""}` };
+  } catch (e) {
+    return { ok: false, error: `Couldn't reach the script: ${(e as Error).message}` };
+  }
 }

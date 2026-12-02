@@ -1,7 +1,7 @@
 # Road to 42K
 
 Personal tracker for the cut + lifting + marathon block (1 Dec 2026 → marathon Fri 2 Apr 2027, then the summer cut).
-Next.js 15 (App Router, TypeScript) · Supabase (Postgres + auth) · Recharts · Tailwind 4 · installable PWA · Telegram reminders via Vercel Cron.
+Next.js 15 (App Router, TypeScript) · Supabase (Postgres + auth) · Recharts · Tailwind 4 · installable PWA · Google Calendar planning via a Google Apps Script.
 
 ## What it does
 
@@ -12,7 +12,7 @@ Next.js 15 (App Router, TypeScript) · Supabase (Postgres + auth) · Recharts ·
 - **Rewards** — level + XP, streak with weekly freeze ("never miss twice"), rewards that need XP **and** a real milestone
   (shoes → race kit → Hamilton Jazzmaster → cello), 18 badges, and the penalty jar.
 - **Plan** — every week Sat → Fri with each day's session, colour-dotted by how the day went.
-- **More** — strength top sets, check-ins (waist / body fat), settings, Telegram.
+- **More** — strength top sets, check-ins (waist / body fat), settings, Google Calendar.
 
 All scoring lives in `src/lib/game.ts` and is derived from the logs, so changing a rule re-scores the whole history.
 The plan itself is generated in `src/lib/plan.ts` (it matches the "Road to 42K Tracker" sheet; `npm test` checks the km).
@@ -42,13 +42,12 @@ Penalty jar (editable in settings): missed long run 5 JD · no meal prep in a we
    (Authentication → Sign In / Providers → "Allow new users to sign up" off).
 4. **Install on Android** — Chrome → ⋮ → Add to Home screen → Install.
 
-### Telegram (optional)
+### Google Calendar (optional)
 
-1. Message @BotFather → `/newbot` → copy the token into `TELEGRAM_BOT_TOKEN` on Vercel.
-2. Set `CRON_SECRET` on Vercel to any long random string (Vercel sends it to the cron routes automatically).
-3. Press Start on your bot, get your id from @userinfobot, paste it in the app under More → Settings.
-4. Redeploy. You get a nudge at 9 PM Amman time if the day isn't 9/9 (with tomorrow's plan) and a weekly report every
-   Saturday 7 AM. Schedules are in `vercel.json` (UTC).
+More → Google calendar walks through it: create a key, copy the generated Apps Script into script.google.com under your
+own Google account, run `setup` once, deploy it as a web app and paste the `/exec` URL back. It reads only the start/end
+times of your events, places the week's runs, lifts, meal prep and walks into a "Road to 42K" calendar every Saturday
+6 AM, and again whenever you tap **re-plan**. Needs `SUPABASE_SERVICE_ROLE_KEY` on Vercel.
 
 ## Local dev
 

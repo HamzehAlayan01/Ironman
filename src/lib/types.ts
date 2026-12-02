@@ -86,7 +86,6 @@ export type Settings = {
   start_weight: number;
   goal_weight: number;
   goal_pace_s: number; // seconds per km
-  telegram_chat_id: string | null;
   jar_long_run: number; // JD
   jar_meal_prep: number;
   jar_double_miss: number;
@@ -96,13 +95,19 @@ export type Settings = {
   identity: string | null; // "I'm someone who…"
   bundle: string | null; // temptation bundling: only during runs/lifts
   letter_written: boolean; // the offline letter to race-day him
+  // Google Calendar planner
+  calendar_key: string | null; // shared secret with his Apps Script
+  calendar_script_url: string | null; // the script's web-app URL (for "re-plan")
+  work_start: string; // usual work start "09:00"
+  commute_min: number;
+  calendar_synced_at: string | null;
+  calendar_warnings: string | null; // newline-separated
 };
 
 export const DEFAULT_SETTINGS: Settings = {
   start_weight: 95.5,
   goal_weight: 85,
   goal_pace_s: 450,
-  telegram_chat_id: null,
   jar_long_run: 5,
   jar_meal_prep: 3,
   jar_double_miss: 2,
@@ -112,6 +117,12 @@ export const DEFAULT_SETTINGS: Settings = {
   identity: null,
   bundle: null,
   letter_written: false,
+  calendar_key: null,
+  calendar_script_url: null,
+  work_start: "09:00",
+  commute_min: 45,
+  calendar_synced_at: null,
+  calendar_warnings: null,
 };
 
 export type RewardClaim = { reward_id: string; claimed_at: string };
