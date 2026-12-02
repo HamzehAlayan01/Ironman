@@ -111,7 +111,7 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
 - `src/app/(app)/*` — Today, Progress (+ check-ins), Train (lift cards, PRs, running records), Rewards, Plan (= "the
   road": next stop, stations, long-run elevation, then week by week), More (settings, behind a gear on phones). `src/components/QuickLog.tsx` autosaves (700 ms debounce).
 - `src/lib/schedule.ts` (pure, tested) + `src/lib/calendar.ts` + `src/app/api/calendar/plan` + `src/lib/gcalScript.ts` —
-  Google Calendar planner (see below). No Telegram any more (he doesn't use it; removed 2 Dec).
+  Google Calendar planner (see above). No Telegram any more (he doesn't use it; removed 2 Dec).
 - `supabase/schema.sql` — tables + grants + RLS ("own rows" policy on every table). Re-runnable.
 
 ## Conventions
