@@ -7,7 +7,9 @@ import { isRamadan, KEY, planFor } from "./plan.ts";
 
 export type Kind = "lift" | "run" | "race" | "meal_prep";
 
-export type Busy = { start: string; end: string }; // ISO instants
+/** What the Apps Script made of an event's title (matched inside Google — titles never reach the app). */
+export type Tag = "work" | "lecture" | "commute" | "lift" | "run" | "busy";
+export type Busy = { start: string; end: string; tag?: Tag; sub?: string }; // ISO instants; sub = push/pull/legs/arms
 export type Done = { lift?: boolean; run?: boolean; meal_prep?: boolean };
 
 export type SchedulePrefs = {
@@ -29,6 +31,8 @@ export type ScheduleResult = {
   from: ISODate;
   until: ISODate; // inclusive
   sessions: Slot[];
+  /** sessions he put in his own calendar ("Gym pull", "Run") — counted as the plan's, never duplicated */
+  yours: Slot[];
   /** suggested work start per workday when it differs from the usual one */
   work: { date: ISODate; start: string; end: string }[];
   warnings: string[];
@@ -43,6 +47,10 @@ const EARLIEST = 6 * 60;
 const LATEST = 22 * 60 + 30;
 
 type Span = [number, number]; // minutes from local midnight
+type TSpan = { s: number; e: number; tag: Tag; sub?: string };
+
+const TAGS: Tag[] = ["work", "lecture", "commute", "lift", "run", "busy"];
+const LIFT_SUBS = ["push", "pull", "legs", "arms"];
 
 /** Iftar (maghrib) in Amman, close enough for planning: ~17:37 on 8 Feb → ~18:00 on 8 Mar. */
 export function iftarMin(d: ISODate): number {
@@ -75,16 +83,18 @@ function toLocal(isoStr: string): [ISODate, number] {
   return [dt.toISOString().slice(0, 10), dt.getUTCHours() * 60 + dt.getUTCMinutes()];
 }
 
-/** Busy instants → per-date spans in local minutes (multi-day events are split). */
-function busyByDate(busy: Busy[]): Map<ISODate, Span[]> {
-  const out = new Map<ISODate, Span[]>();
+/** Busy instants → per-date tagged spans in local minutes (multi-day events are split). */
+function busyByDate(busy: Busy[]): Map<ISODate, TSpan[]> {
+  const out = new Map<ISODate, TSpan[]>();
   for (const b of busy) {
     if (!b?.start || !b?.end || Number.isNaN(Date.parse(b.start)) || Number.isNaN(Date.parse(b.end))) continue;
+    const tag: Tag = TAGS.includes(b.tag as Tag) ? (b.tag as Tag) : "busy";
+    const sub = tag === "lift" && LIFT_SUBS.includes(String(b.sub)) ? String(b.sub) : undefined;
     let [d, s] = toLocal(b.start);
     const [d2, e2] = toLocal(b.end);
     for (let guard = 0; guard < 30 && d <= d2; guard++) {
       const e = d === d2 ? e2 : DAY;
-      if (e > s) out.set(d, [...(out.get(d) ?? []), [s, e]]);
+      if (e > s) out.set(d, [...(out.get(d) ?? []), { s, e, tag, sub }]);
       d = addDays(d, 1);
       s = 0;
     }
@@ -110,9 +120,20 @@ type Task = {
   kind: Kind;
   title: string;
   dur: number;
-  /** windows (earliest start, latest end) in preference order, given work start/end */
-  windows: (w: { start: number; end: number } | null) => Span[];
+  /** windows (earliest start, latest end) in preference order, given the workday */
+  windows: (w: Work | null) => Span[];
   remind: string;
+  homeRun?: boolean;
+};
+
+type Work = { start: number; end: number; real: boolean };
+
+/** What the day already holds, from the tagged calendar. */
+type DayInfo = {
+  deadline: number; // lifts end by this (30 min before a lecture)
+  commuteInCalendar: boolean;
+  yoursLift: boolean;
+  yoursRun: boolean;
 };
 
 function cleanLift(lift: string): string {
@@ -129,7 +150,7 @@ function liftMinutes(lift: string): number {
   return 75;
 }
 
-function tasksFor(d: ISODate, prefs: SchedulePrefs, done: Done): Task[] {
+function tasksFor(d: ISODate, prefs: SchedulePrefs, done: Done, info: DayInfo): Task[] {
   const p = planFor(d);
   const wd = dow(d);
   const ram = isRamadan(d);
@@ -139,9 +160,10 @@ function tasksFor(d: ISODate, prefs: SchedulePrefs, done: Done): Task[] {
   const easy = prefs.goalPaceS + 30;
 
   // lift
-  if (p.liftPlanned && !done.lift) {
+  if (p.liftPlanned && !done.lift && !info.yoursLift) {
     const title = cleanLift(p.lift);
-    const deadline = wd === 0 || wd === 2 ? SECOND_JOB.from : LATEST;
+    const deadline = info.deadline;
+    const toWork = info.commuteInCalendar ? 0 : prefs.commute;
     tasks.push({
       kind: "lift",
       title,
@@ -150,24 +172,26 @@ function tasksFor(d: ISODate, prefs: SchedulePrefs, done: Done): Task[] {
       windows: (w) => {
         if (ram) return [afterIftar];
         if (!w) return [[9 * 60, 14 * 60], [EARLIEST + 30, LATEST]];
-        return [[w.end + GYM, deadline], [EARLIEST, w.start - prefs.commute]];
+        return [[w.end + GYM, deadline], [EARLIEST, Math.min(deadline, w.start - toWork)]];
       },
     });
   }
 
   // runs
-  if (p.km && !done.run) {
+  if (p.km && !done.run && !info.yoursRun) {
     const race = p.isRace;
     const pace = race ? prefs.goalPaceS : easy;
     const runMin = Math.round((p.km * pace) / 60);
     const homeRun = /^Run home/.test(p.run);
     const dur = round5(runMin + (homeRun || race ? 0 : 10));
     const title = race ? p.run.split(" — ")[0] : `${p.run.replace(/\s*—\s*/, " — ")} · ${p.km} km`;
+    const home = info.commuteInCalendar ? 0 : prefs.commute;
     tasks.push({
       kind: race ? "race" : "run",
       title,
       dur,
       remind: p.cue,
+      homeRun,
       windows: (w) => {
         if (race) return [[7 * 60, 7 * 60 + dur]];
         if (wd === 5) {
@@ -179,8 +203,8 @@ function tasksFor(d: ISODate, prefs: SchedulePrefs, done: Done): Task[] {
           if (ram) return [[Math.max(w.end, iftar - dur), iftar + 5], [w.end, iftar + 30]];
           return [[w.end, w.end + dur], [w.end, w.end + dur + 60]];
         }
-        if (ram) return [[Math.max(iftar - dur - 40, w ? w.end + prefs.commute : 0), iftar - 5], afterIftar];
-        if (w) return [[w.end + prefs.commute, LATEST], [EARLIEST, w.start - prefs.commute]];
+        if (ram) return [[Math.max(iftar - dur - 40, w ? w.end + home : 0), iftar - 5], afterIftar];
+        if (w) return [[w.end + home, LATEST], [EARLIEST, w.start - home]];
         return [[7 * 60, 11 * 60], [EARLIEST, LATEST]];
       },
     });
@@ -208,26 +232,47 @@ function isWorkday(d: ISODate): boolean {
   return true;
 }
 
-type DayPlan = { slots: { task: Task; start: number }[]; missing: Task[]; work: { start: number; end: number } | null };
+type DayPlan = { slots: { task: Task; start: number }[]; missing: Task[]; work: Work | null };
 
-function planDay(d: ISODate, tasks: Task[], busy: Span[], prefs: SchedulePrefs, notBefore: number): DayPlan {
-  const work = isWorkday(d);
-  // try work starts 7:00–11:00, nearest to the usual start first
-  const starts = work
-    ? [...Array(9)].map((_, i) => 7 * 60 + 30 * i).sort((a, b) => Math.abs(a - prefs.workStart) - Math.abs(b - prefs.workStart) || a - b)
-    : [null];
+function planDay(
+  d: ISODate,
+  tasks: Task[],
+  spans: TSpan[],
+  prefs: SchedulePrefs,
+  notBefore: number,
+  hardLecture: boolean,
+): DayPlan {
+  const commuteInCalendar = spans.some((x) => x.tag === "commute");
+  // his real work hours, if Nextwo/work blocks are in the calendar: first start → last end
+  const workSpans = spans.filter((x) => x.tag === "work");
+  const real: Work | null = workSpans.length
+    ? { start: Math.min(...workSpans.map((x) => x.s)), end: Math.max(...workSpans.map((x) => x.e)), real: true }
+    : null;
+  // otherwise try work starts 7:00–11:00, nearest to the usual start first
+  const candidates: (Work | null)[] = real
+    ? [real]
+    : isWorkday(d)
+      ? [...Array(9)]
+          .map((_, i) => 7 * 60 + 30 * i)
+          .sort((a, b) => Math.abs(a - prefs.workStart) - Math.abs(b - prefs.workStart) || a - b)
+          .map((st) => ({ start: st, end: st + WORK, real: false }))
+      : [null];
+  const homeRun = tasks.some((t) => t.homeRun);
   let best: (DayPlan & { cost: number }) | null = null;
 
-  for (const s of starts) {
-    const w = s == null ? null : { start: s, end: s + WORK };
-    const fixed: Span[] = [...busy];
+  for (const w of candidates) {
+    const fixed: Span[] = spans
+      // the run home replaces the commute home that day
+      .filter((x) => !(homeRun && w && x.tag === "commute" && x.s >= w.end - 15 && x.s <= w.end + 120))
+      .filter((x) => x.tag !== "work") // the workday block below covers it
+      .map((x) => [x.s, x.e] as Span);
     if (notBefore > 0) fixed.push([0, notBefore]);
-    if (w) fixed.push([w.start - prefs.commute, w.end]);
-    if ((dow(d) === 0 || dow(d) === 2) && d <= KEY.race) fixed.push([SECOND_JOB.from, SECOND_JOB.to]);
+    if (w) fixed.push([w.start - (commuteInCalendar ? 0 : prefs.commute), w.end]);
+    if (hardLecture) fixed.push([SECOND_JOB.from, SECOND_JOB.to]);
 
     const slots: DayPlan["slots"] = [];
     const missing: Task[] = [];
-    let cost = s == null ? 0 : Math.abs(s - prefs.workStart) / 3; // 10 per 30 min moved
+    let cost = w && !w.real ? Math.abs(w.start - prefs.workStart) / 3 : 0; // 10 per 30 min moved
     for (const t of tasks) {
       const taken: Span[] = [...fixed, ...slots.map((x) => [x.start, x.start + x.task.dur] as Span)];
       let placed: number | null = null;
@@ -265,18 +310,45 @@ export function schedule(input: {
   const [today, nowMin] = toLocal(input.now);
   const until = upcomingFriday(today);
   const busy = busyByDate(input.busy);
+  // if any lecture is in the calendar, trust the calendar; otherwise assume Sun/Tue 6:30–9:30
+  const lecturesInCalendar = input.busy.some((b) => b?.tag === "lecture");
   const sessions: Slot[] = [];
+  const yours: Slot[] = [];
   const work: ScheduleResult["work"] = [];
   const warnings: string[] = [];
 
   for (const d of dateRange(today, until)) {
     if (d < KEY.start || d > KEY.planEnd) continue;
-    const tasks = tasksFor(d, input.prefs, input.done?.[d] ?? {});
-    if (!tasks.length) continue;
-    const day = planDay(d, tasks, busy.get(d) ?? [], input.prefs, d === today ? nowMin + 15 : 0);
     const p = planFor(d);
+    const spans = busy.get(d) ?? [];
+    const hardLecture = !lecturesInCalendar && (dow(d) === 0 || dow(d) === 2) && d <= KEY.race;
+    const lectures = spans.filter((x) => x.tag === "lecture").map((x) => x.s);
+    const lectureStart = lectures.length ? Math.min(...lectures) : hardLecture ? SECOND_JOB.from + 30 : null;
+    const gym = spans.find((x) => x.tag === "lift");
+    const run = spans.find((x) => x.tag === "run");
+    const info: DayInfo = {
+      deadline: lectureStart != null ? lectureStart - 30 : LATEST,
+      commuteInCalendar: spans.some((x) => x.tag === "commute"),
+      yoursLift: !!gym && p.liftPlanned,
+      yoursRun: !!run && !!p.km,
+    };
+    const label = `${p.dayName} ${d.slice(8)}`;
+
+    // sessions he placed himself
+    if (info.yoursLift && gym) {
+      const planned = cleanLift(p.lift);
+      yours.push({ date: d, kind: "lift", title: planned, start: localISO(d, gym.s), end: localISO(d, gym.e), description: "" });
+      if (gym.sub && !planned.toLowerCase().includes(gym.sub)) warnings.push(`${label}: your gym block says ${gym.sub}, the plan says ${planned}`);
+    }
+    if (info.yoursRun && run) {
+      yours.push({ date: d, kind: p.isRace ? "race" : "run", title: `${p.run.split(" — ")[0]} · ${p.km} km`, start: localISO(d, run.s), end: localISO(d, run.e), description: "" });
+    }
+
+    const tasks = tasksFor(d, input.prefs, input.done?.[d] ?? {}, info);
+    if (!tasks.length) continue;
+    const day = planDay(d, tasks, spans, input.prefs, d === today ? nowMin + 15 : 0, hardLecture);
     const workNote =
-      day.work && day.work.start !== input.prefs.workStart && day.slots.length
+      day.work && !day.work.real && day.work.start !== input.prefs.workStart && day.slots.length
         ? `Start work at ${hhmm(day.work.start)} so you're out by ${hhmm(day.work.end)}.`
         : "";
     if (workNote && day.work) work.push({ date: d, start: localISO(d, day.work.start), end: localISO(d, day.work.end) });
@@ -292,8 +364,16 @@ export function schedule(input: {
           .join("\n"),
       });
     }
-    for (const t of day.missing) warnings.push(`${p.dayName} ${d.slice(8)}: no free slot for ${t.title} (${t.dur} min)`);
+    for (const t of day.missing) {
+      let hint = "";
+      if (t.kind === "lift" && day.work?.real && lectureStart != null) {
+        const leaveBy = info.deadline - t.dur - GYM;
+        if (leaveBy > day.work.start) hint = ` — fits if you leave work by ${hhmm(leaveBy)}`;
+      }
+      warnings.push(`${label}: no free slot for ${t.title} (${t.dur} min)${hint}`);
+    }
   }
   sessions.sort((a, b) => (a.start < b.start ? -1 : 1));
-  return { from: today, until, sessions, work, warnings };
+  yours.sort((a, b) => (a.start < b.start ? -1 : 1));
+  return { from: today, until, sessions, yours, work, warnings };
 }

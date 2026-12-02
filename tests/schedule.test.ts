@@ -43,3 +43,65 @@ test("a packed day is reported, not silently dropped", () => {
   const r = schedule({ now: "2026-12-05T03:00:00Z", busy, prefs });
   assert.ok(r.warnings.some((w) => w.includes("Push")));
 });
+
+// ---- v2: the Apps Script tags events by title (work / lecture / commute / lift / run) inside Google
+
+const T = (date: string, from: string, to: string, tag: string, sub?: string) => ({
+  start: `${date}T${from}:00+03:00`,
+  end: `${date}T${to}:00+03:00`,
+  tag: tag as "work",
+  sub,
+});
+
+test("real work hours from Nextwo blocks replace the 9-hour guess", () => {
+  const busy = [T("2026-12-07", "08:00", "12:30", "work"), T("2026-12-07", "13:30", "15:00", "work")];
+  const r = schedule({ now: "2026-12-05T03:00:00Z", busy, prefs });
+  const pull = r.sessions.find((s) => s.date === "2026-12-07" && s.kind === "lift")!;
+  assert.equal(at(pull), "15:15"); // straight from work to the gym, not into the 12:30 gap
+  assert.ok(!r.work.some((w) => w.date === "2026-12-07"), "no start-time suggestion when hours are real");
+});
+
+test("lectures in the calendar replace the Sun/Tue assumption", () => {
+  // lecture moved to Monday; Sunday has none → Sunday evening is free, Monday lift must end by 17:30
+  const busy = [T("2026-12-06", "08:00", "17:00", "work"), T("2026-12-07", "18:00", "21:00", "lecture"), T("2026-12-07", "07:00", "15:00", "work")];
+  const r = schedule({ now: "2026-12-05T03:00:00Z", busy, prefs });
+  const sun = r.sessions.find((s) => s.date === "2026-12-06" && s.kind === "lift")!;
+  assert.equal(at(sun), "17:15");
+  const mon = r.sessions.find((s) => s.date === "2026-12-07" && s.kind === "lift")!;
+  assert.ok(mon.end.slice(11, 16) <= "17:30");
+  // "Qafza preparation" is just busy (not tagged lecture) — it doesn't switch the assumption on
+  const r2 = schedule({ now: "2026-12-05T03:00:00Z", busy: [T("2026-12-06", "12:00", "13:00", "busy")], prefs });
+  assert.ok(r2.sessions.filter((s) => s.date === "2026-12-06" && s.kind === "lift").every((s) => s.end.slice(11, 16) <= "18:00"));
+});
+
+test("a lift that can't fit before the lecture says when to leave work", () => {
+  const busy = [T("2026-12-06", "09:00", "18:00", "work"), T("2026-12-06", "18:30", "21:30", "lecture")];
+  // free morning → it goes before work instead of being dropped
+  const early = schedule({ now: "2026-12-05T03:00:00Z", busy, prefs });
+  assert.equal(at(early.sessions.find((s) => s.date === "2026-12-06" && s.kind === "lift")!), "06:00");
+  // busy morning → reported, with when to leave work
+  const r = schedule({ now: "2026-12-05T03:00:00Z", busy: [...busy, T("2026-12-06", "06:00", "08:15", "busy")], prefs });
+  const w = r.warnings.find((x) => x.includes("Push"))!;
+  assert.ok(w, "push didn't fit");
+  assert.match(w, /leave work by 16:30/);
+});
+
+test("his own Gym / Run blocks count as the session — no duplicates, mismatch noted", () => {
+  const busy = [T("2026-12-06", "17:00", "18:00", "lift", "legs"), T("2026-12-11", "06:30", "08:00", "run")];
+  const r = schedule({ now: "2026-12-05T03:00:00Z", busy, prefs });
+  assert.ok(!r.sessions.some((s) => s.date === "2026-12-06" && s.kind === "lift"));
+  assert.ok(!r.sessions.some((s) => s.date === "2026-12-11" && s.kind === "run"));
+  assert.equal(r.yours.length, 2);
+  assert.ok(r.warnings.some((x) => /says legs, the plan says Push/.test(x)));
+});
+
+test("a commute block in the calendar is used instead of the assumed one; the run home replaces it", () => {
+  const busy = [
+    T("2026-12-09", "08:15", "09:00", "commute"),
+    T("2026-12-09", "09:00", "17:00", "work"),
+    T("2026-12-09", "17:00", "17:45", "commute"),
+  ];
+  const r = schedule({ now: "2026-12-05T03:00:00Z", busy, prefs });
+  const wed = r.sessions.find((s) => s.date === "2026-12-09" && s.kind === "run")!;
+  assert.equal(at(wed), "17:00");
+});

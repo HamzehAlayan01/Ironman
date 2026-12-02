@@ -2,7 +2,15 @@
 import { useState, useTransition } from "react";
 import { newCalendarKey, saveSettings } from "@/app/actions";
 import { ReplanButton } from "@/components/Replan";
-import type { Settings } from "@/lib/types";
+import { KEYWORD_ORDER, type CalendarKeywords, type Settings } from "@/lib/types";
+
+const WORD_LABELS: Record<keyof CalendarKeywords, [string, string]> = {
+  commute: ["Commute", "used instead of the assumed commute; the Wednesday run home replaces it"],
+  lecture: ["Lecture", "lifts finish 30 min before it; once any is in your calendar, Sun/Tue isn't assumed any more"],
+  lift: ["Your gym session", "counts as that day's lift — nothing added; push/pull/legs/arms in the title is checked against the plan"],
+  run: ["Your run", "counts as that day's run — nothing added"],
+  work: ["Work", "your real hours (first start → last end) instead of 9 h from your usual start"],
+};
 
 const input =
   "w-full rounded-xl bg-panel2 px-3 py-2.5 text-base font-semibold outline-none placeholder:text-mute/50 focus:ring-2 focus:ring-gem";
@@ -28,6 +36,9 @@ export function CalendarSetup({
     commute_min: String(settings.commute_min),
     calendar_script_url: settings.calendar_script_url ?? "",
   });
+  const [words, setWords] = useState<Record<keyof CalendarKeywords, string>>(
+    Object.fromEntries(KEYWORD_ORDER.map((k) => [k, settings.calendar_keywords[k].join(", ")])) as Record<keyof CalendarKeywords, string>,
+  );
   const connected = !!(settings.calendar_key && settings.calendar_script_url);
   const warnings = (settings.calendar_warnings ?? "").split("\n").filter(Boolean);
 
@@ -98,10 +109,29 @@ export function CalendarSetup({
         </label>
       </div>
       <p className="text-[11px] leading-relaxed text-mute">
-        Work is assumed Sun–Thu for 9 hours; the planner may suggest starting earlier (7:00–11:00) so a lift fits before the
-        lecture or the run home is on time. Your Sun/Tue lecture (6:30–9:30) is blocked automatically — don&apos;t add your
-        work hours as calendar events.
+        Days with no Work block in your calendar are assumed Sun–Thu, 9 hours, starting 7:00–11:00 (nearest your usual
+        start; earlier if that&apos;s what makes a lift or the run home fit). Without Lecture blocks, Sun/Tue 6:30–9:30 is
+        assumed.
       </p>
+
+      <details className="rounded-xl border border-white/[0.06] p-3" open={!connected}>
+        <summary className="cursor-pointer text-sm font-semibold text-white/90">Calendar words</summary>
+        <p className="mt-2 text-[11px] leading-relaxed text-mute">
+          The script matches event titles against these words inside Google — whole words, any case, any order of other
+          words around them (&quot;Gym Pull&quot;, &quot;Qafza Lecture · React L4&quot;). Checked top to bottom, first match
+          wins; anything else (&quot;Qafza preparation&quot;, a movie) is just busy. Separate with commas; Arabic works too.
+          Changing these needs no re-paste.
+        </p>
+        <div className="mt-3 space-y-2.5">
+          {KEYWORD_ORDER.map((k) => (
+            <label key={k} className="block">
+              <span className="text-[11px] text-white/80">{WORD_LABELS[k][0]}</span>
+              <span className="text-[11px] text-mute"> — {WORD_LABELS[k][1]}</span>
+              <input value={words[k]} onChange={(e) => setWords({ ...words, [k]: e.target.value })} className={`${input} mt-1 font-mono text-sm`} />
+            </label>
+          ))}
+        </div>
+      </details>
 
       <ol className="space-y-4">
         {step(
@@ -178,6 +208,9 @@ export function CalendarSetup({
                 work_start: f.work_start,
                 commute_min: Number(f.commute_min),
                 calendar_script_url: f.calendar_script_url,
+                calendar_keywords: Object.fromEntries(
+                  KEYWORD_ORDER.map((k) => [k, words[k].split(",").map((x) => x.trim()).filter(Boolean)]),
+                ) as CalendarKeywords,
               }),
             )
           }

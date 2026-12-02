@@ -54,7 +54,7 @@ export async function POST(req: Request) {
 
   // keep what already happened today, replace everything from now on
   await db.from("schedule").delete().eq("user_id", userId).gte("date", r.from).lte("date", r.until).gte("starts_at", now);
-  if (r.sessions.length) {
+  if (r.sessions.length || r.yours.length) {
     const { error: e2 } = await db.from("schedule").upsert(toRows(userId, r), { onConflict: "user_id,date,kind" });
     if (e2) return NextResponse.json({ error: `${e2.message}. Did you re-run supabase/schema.sql?` }, { status: 500 });
   }

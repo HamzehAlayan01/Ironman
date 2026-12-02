@@ -82,6 +82,31 @@ export type CheckIn = {
   notes: string | null;
 };
 
+export type CalendarKeywords = { commute: string[]; lecture: string[]; lift: string[]; run: string[]; work: string[] };
+
+/** Checked in this order — "Commute to Nextwo" is a commute, "Gym pull" is a lift, "Qafza preparation" is just busy. */
+export const KEYWORD_ORDER = ["commute", "lecture", "lift", "run", "work"] as const;
+
+export const DEFAULT_KEYWORDS: CalendarKeywords = {
+  commute: ["commute"],
+  lecture: ["qafza lecture"],
+  lift: ["gym"],
+  run: ["run"],
+  work: ["nextwo"],
+};
+
+export function cleanKeywords(v: unknown): CalendarKeywords {
+  const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  const out = { ...DEFAULT_KEYWORDS };
+  for (const k of KEYWORD_ORDER) {
+    if (!Array.isArray(o[k])) continue;
+    out[k] = [...new Set((o[k] as unknown[]).map((x) => String(x).toLowerCase().replace(/\s+/g, " ").trim()).filter(Boolean))]
+      .slice(0, 12)
+      .map((x) => x.slice(0, 40));
+  }
+  return out;
+}
+
 export type Settings = {
   start_weight: number;
   goal_weight: number;
@@ -103,6 +128,7 @@ export type Settings = {
   calendar_synced_at: string | null;
   calendar_warnings: string | null; // newline-separated
   calendar_script_version: number | null; // which AppScript.MD version last called in
+  calendar_keywords: CalendarKeywords; // title words the Apps Script uses to tag events (matched inside Google)
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -125,6 +151,7 @@ export const DEFAULT_SETTINGS: Settings = {
   calendar_synced_at: null,
   calendar_warnings: null,
   calendar_script_version: null,
+  calendar_keywords: DEFAULT_KEYWORDS,
 };
 
 export type RewardClaim = { reward_id: string; claimed_at: string };

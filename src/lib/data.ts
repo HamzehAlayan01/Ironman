@@ -3,6 +3,7 @@ import { addDays, dateRange, todayISO, type ISODate } from "./dates";
 import { KEY, planFor } from "./plan";
 import { createClient, supabaseConfigured } from "./supabase/server";
 import {
+  cleanKeywords,
   DEFAULT_SETTINGS,
   LIFTS,
   type CheckIn,
@@ -72,6 +73,7 @@ export function normSettings(s: Record<string, unknown> | null): Settings {
     calendar_synced_at: (s.calendar_synced_at as string) ?? null,
     calendar_warnings: (s.calendar_warnings as string) ?? null,
     calendar_script_version: s.calendar_script_version == null ? null : Number(s.calendar_script_version),
+    calendar_keywords: cleanKeywords(s.calendar_keywords),
   };
 }
 

@@ -23,8 +23,9 @@ The calendar planner has two halves:
 ```
 Saturday 6 AM trigger ─┐
 re-plan button ─ app ─► doPost(key) ─┤
-                                     └► plan(): busy times (start/end only)
-                                          ─► POST /api/calendar/plan {key, version, now, busy}
+                                     └► plan(): POST /api/calendar/config {key} ◄─ his words
+                                          tag each event by title (inside Google)
+                                          ─► POST /api/calendar/plan {key, version, now, busy:[{start,end,tag,sub}]}
                                           ◄─ {sessions, warnings, until}
                                         rewrite future events in "Road to 42K"
 ```
@@ -32,9 +33,29 @@ re-plan button ─ app ─► doPost(key) ─┤
 - The key is `settings.calendar_key` (48 hex chars, More → Create key). A new key breaks the old script until it's
   re-copied.
 - The web app is deployed as *Execute as: Me · Who has access: Anyone*; `doPost` refuses anything without the key.
-- Only start/end times leave Google. Titles, places and guests are never read or sent.
+- Titles are matched against his **calendar words** (More → Google calendar, stored in `settings.calendar_keywords`)
+  *inside the script*. Only start/end + a type leave Google: `work`, `lecture`, `commute`, `lift` (+ `push`/`pull`/
+  `legs`/`arms`), `run` or `busy`. Titles, places and guests are never sent.
+- The script fetches the words from `POST /api/calendar/config` on every run, so editing them needs no re-paste.
 
 ## Changelog
+
+### v2 — 2 Dec 2026
+
+Reads titles (inside Google) so the planner understands his own blocks.
+
+- New `config_()`: fetches his calendar words from the app before each run.
+- New `tag_()` / `has_()` / `words_()`: whole-word, case-insensitive phrase match, Arabic included. Checked in order
+  commute → lecture → lift → run → work, first match wins, else `busy`. "Commute to Nextwo" → commute,
+  "Qafza Lecture · React L4" → lecture, "Qafza preparation" → busy, "Gym Pull" → lift + `pull`, "Long Run" → run.
+- New `sub_()`: push / pull / legs / arms from a gym title (only these words leave Google).
+- Default words: commute `commute` · lecture `qafza lecture` · lift `gym` · run `run` · work `nextwo`.
+- App side (no re-paste for these): real work hours from work blocks (first start → last end), lectures from the
+  calendar replace the Sun/Tue assumption, commute blocks replace the assumed commute (the Wednesday run home replaces
+  that day's commute home), his own gym/run blocks count as the session (no duplicate; a gym block that names a
+  different muscle group than the plan is noted), and a lift that can't fit says when to leave work.
+
+Needs: paste + Save + **Manage deployments → New version**. No need to re-run `setup`.
 
 ### v1 — 2 Dec 2026
 

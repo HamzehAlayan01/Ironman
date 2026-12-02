@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { isISODate } from "@/lib/dates";
 import { createClient, supabaseConfigured } from "@/lib/supabase/server";
-import { BOOL_FIELDS, LIFTS, NUMBER_FIELDS, type DayPatch, type Settings } from "@/lib/types";
+import { BOOL_FIELDS, cleanKeywords, LIFTS, NUMBER_FIELDS, type DayPatch, type Settings } from "@/lib/types";
 
 type Result = { ok: true } | { ok: false; error: string };
 
@@ -130,6 +130,7 @@ export async function saveSettings(patch: Partial<Settings>): Promise<Result> {
       row.work_start = `${m[1].padStart(2, "0")}:${m[2]}`;
     }
     if ("commute_min" in patch) row.commute_min = cleanNumber(patch.commute_min, 0, 180);
+    if ("calendar_keywords" in patch) row.calendar_keywords = cleanKeywords(patch.calendar_keywords);
     if ("calendar_script_url" in patch) {
       const u = String(patch.calendar_script_url ?? "").trim();
       if (u && !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u))

@@ -90,10 +90,14 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
 - **Contact sheet**: check-in photos as film strips (sprockets, orange date stamps) on Progress.
 - **The letter**: an offline task — he writes it by hand and seals it; a to-do (settings `letter_written`) until done.
 - **Google Calendar planner**: an Apps Script in *his* Google account (template in `gcalScript.ts`, copied from More →
-  Google calendar with the app URL + key filled in) sends only start/end times of his events to `POST /api/calendar/plan`
+  Google calendar with the app URL + key filled in) tags each event by title *inside Google* using his calendar words
+  (`settings.calendar_keywords`, fetched from `POST /api/calendar/config`; order commute → lecture → lift → run → work,
+  else busy) and sends only start/end + tag to `POST /api/calendar/plan`
   (`settings.calendar_key` → user, service-role client, middleware lets `/api/calendar` through). `schedule()` places the
-  rest of the Sat→Fri week: work Sun–Thu 9 h starting 7–11 (prefers `work_start`, suggests earlier when needed), Sun/Tue
-  lecture blocked 18:00–21:30, Sun/Tue lifts end by 18:00, Wed run home = the commute, Fri long run from 7:00, Saturday
+  rest of the Sat→Fri week: work = his Nextwo blocks (first start → last end), else Sun–Thu 9 h starting 7–11 (prefers
+  `work_start`, suggests earlier when needed); lectures from "Qafza Lecture" blocks (lifts end 30 min before), else
+  Sun/Tue 18:30–21:30 assumed; commute blocks replace the assumed commute; his own "Gym …"/"Run" blocks count as the
+  session (`yours`, no duplicate, muscle-group mismatch noted); Wed run home = the commute, Fri long run from 7:00, Saturday
   legs then meal prep, Ramadan lifts ≥ iftar + 75 min / Mon run before iftar / Wed run home ends at iftar (iftar
   approximated in `iftarMin`). Skips what's already logged; never places in the past; reports what didn't fit. Rows go to
   the `schedule` table (Today shows the times). The script rewrites its "Road to 42K" calendar every Saturday 6 AM and on

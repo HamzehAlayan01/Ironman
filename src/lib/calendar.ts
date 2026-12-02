@@ -19,7 +19,7 @@ export function doneFrom(logs: Pick<DayLog, "date" | "lift_done" | "run_km" | "m
 }
 
 export function toRows(userId: string, r: ScheduleResult) {
-  return r.sessions.map((s) => ({
+  return [...r.sessions, ...r.yours].map((s) => ({
     user_id: userId,
     date: s.date,
     kind: s.kind,
@@ -35,7 +35,7 @@ export const getSchedule = cache(async (): Promise<Planned[]> => {
   if (!supabaseConfigured()) {
     const { DEFAULT_SETTINGS } = await import("./types");
     const r = schedule({ now: `${today}T06:00:00+03:00`, busy: [], prefs: prefsFrom(DEFAULT_SETTINGS) });
-    return r.sessions.map((s) => ({ date: s.date, kind: s.kind, title: s.title.replace(/^42k · /, ""), start: s.start, end: s.end }));
+    return [...r.sessions, ...r.yours].map((s) => ({ date: s.date, kind: s.kind, title: s.title.replace(/^42k · /, ""), start: s.start, end: s.end }));
   }
   const supabase = await createClient();
   const { data, error } = await supabase
