@@ -122,17 +122,17 @@ export default async function RewardsPage() {
             {Array.from({ length: cards.total }).map((_, i) => {
               const q = cards.list[i];
               return q ? (
-                <figure key={i} className="night-quote flex min-h-28 flex-col justify-between rounded-xl p-3 text-[#eceef8]">
+                <figure key={i} className="paper flex min-h-28 flex-col justify-between rounded-[3px] p-3">
                   <blockquote
                     dir={/[؀-ۿ]/.test(q.text) ? "rtl" : "ltr"}
-                    className={`${/[؀-ۿ]/.test(q.text) ? "font-arabic leading-relaxed" : "font-mono leading-snug"} text-[13px] font-bold`}
+                    className="font-mono text-[13px] font-bold leading-snug"
                   >
                     {q.text}
                   </blockquote>
-                  {q.by && <figcaption className="mt-2 font-mono text-[10px] text-[#9aa6d8]">— {q.by}</figcaption>}
+                  {q.by && <figcaption className="mt-2 font-mono text-[10px] text-black/50">— {q.by}</figcaption>}
                 </figure>
               ) : (
-                <div key={i} className="grid min-h-28 place-items-center rounded-[3px] border border-dashed border-[#9aa6d8]/20 font-mono text-[11px] text-white/20">
+                <div key={i} className="grid min-h-28 place-items-center rounded-[3px] border border-dashed border-white/10 font-mono text-[11px] text-white/20">
                   {String(i + 1).padStart(2, "0")}
                 </div>
               );

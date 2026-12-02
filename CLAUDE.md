@@ -43,15 +43,16 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
 - Everything in `game.ts` is derived from logs at request time (nothing stored), so rule changes re-score history.
 - Colours: score 9 teal, 7–8 green, 5–6 amber, ≤4 red, unlogged grey (`src/lib/colors.ts`). He asked for colour coding
   explicitly.
-- **Look ("90s night", his pick on 2 Dec from an anime still he liked — palette only, no scenes):** near-black indigo
-  chrome and lavender greys (`@theme` in `globals.css`: #04050b · #090c22 · #16205a · #3346a0 · #9aa6d8 · #eceef8),
-  every `Card` is a flat indigo night panel with baked-in grain (`.night`), heavy lowercase headings with a full stop
-  ("today."), Inter Tight + Courier Prime via fontsource, Noto Kufi Arabic for Arabic quotes (`font-arabic`).
-  **The quote card is the only animated card**: `QuoteSkyGL.tsx`, a slow three.js domain-warped "silk" shader in the
-  palette (no objects or scenes — he asked for "just the colours"), half resolution, ~30 fps, paused off-screen;
-  it runs on the sidebar quote on desktop and the Today quote on phones (`live` prop), still frame under reduced motion
-  or Background "still"/"off". Collected/dropped quote cards use the same flat `.night-quote`. The sealed letter in race
-  mode stays paper. Options he was shown live in the "Quote card options" artifact. Real people's photos are never used.
+- **Look ("dark fog", Pinterest-style):** near-black/fog-grey palette (`@theme` in `globals.css`), heavy lowercase
+  headings with a full stop ("today."), Inter Tight + Courier Prime (typewriter) via fontsource, film grain + vignette.
+  Noto Kufi Arabic for Arabic quotes (`font-arabic`). Real people's photos are never used. He tried the indigo palette on
+  every card (2 Dec) and went back to this — keep it.
+- **The quote card is the one exception ("90s night", his pick on 2 Dec, from an anime still he liked — palette only,
+  no scenes):** indigo #04050b · #090c22 · #16205a · #3346a0 · #9aa6d8 · #eceef8 (`.night-quote`), animated by
+  `QuoteSkyGL.tsx`, a slow three.js domain-warped "silk" shader (no objects — "just the colours"), half resolution,
+  ~30 fps, paused off-screen; runs on the sidebar quote on desktop and the Today quote on phones (`live` prop), still
+  frame under reduced motion or Background "still"/"off". Collected/dropped quote cards stay paper. The options he was
+  shown live in the "Quote card options" artifact.
 - **3D background:** `FogRoad.tsx` (plain three.js, loaded client-only through `Backdrop.tsx`): a night road with street
   lamps drifting past. Fog density follows today's score (`clarity` = score/9) — the fog lifts as he shows up.
   Respects prefers-reduced-motion, pauses on hidden tabs, and More → Background toggles moving/still/off (localStorage).
