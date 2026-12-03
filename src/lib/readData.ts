@@ -1,0 +1,168 @@
+import "server-only";
+import { cache } from "react";
+import { addDays, todayISO, type ISODate } from "./dates";
+import type { Quote } from "./quotes";
+import {
+  badges,
+  DEFAULT_READ,
+  listening,
+  resurface,
+  rhythm,
+  today as todayFor,
+  type Book,
+  type BookKind,
+  type Episode,
+  type Highlight,
+  type ReadSettings,
+  type Session,
+} from "./read";
+import { createClient, supabaseConfigured } from "./supabase/server";
+
+export type ReadData = { demo: boolean; today: ISODate; settings: ReadSettings; books: Book[]; sessions: Session[]; highlights: Highlight[]; episodes: Episode[] };
+
+const n = (v: unknown) => (v == null || v === "" ? 0 : Number(v));
+const s = (v: unknown) => (v == null || v === "" ? null : String(v));
+const d = (v: unknown) => (v == null ? null : String(v).slice(0, 10));
+
+export function normBook(r: Record<string, unknown>): Book {
+  return {
+    id: String(r.id),
+    title: String(r.title),
+    author: s(r.author),
+    pages: n(r.pages) || 1,
+    cover: s(r.cover),
+    isbn: s(r.isbn),
+    kind: (["week", "long", "audio"].includes(String(r.kind)) ? r.kind : "week") as BookKind,
+    status: (["queue", "reading", "done", "dropped"].includes(String(r.status)) ? r.status : "queue") as Book["status"],
+    current: n(r.current),
+    started: d(r.started),
+    target: d(r.target),
+    finished: d(r.finished),
+    takeaway: s(r.takeaway),
+    change: s(r.change),
+    sort: n(r.sort),
+  };
+}
+
+async function load(): Promise<ReadData> {
+  if (!supabaseConfigured()) return demoRead();
+  const db = await createClient();
+  const [st, books, sessions, highlights, episodes] = await Promise.all([
+    db.from("read_settings").select("*").maybeSingle(),
+    db.from("read_books").select("*").order("sort").order("created_at"),
+    db.from("read_sessions").select("id,book_id,date,pages,minutes").order("date").order("created_at"),
+    db.from("read_highlights").select("*").order("created_at", { ascending: false }),
+    db.from("read_episodes").select("*").order("created_at"),
+  ]);
+  const err = st.error ?? books.error ?? sessions.error ?? highlights.error ?? episodes.error;
+  if (err) throw new Error(`Database error: ${err.message}. Did you run supabase/schema.sql?`);
+  return {
+    demo: false,
+    today: todayISO(),
+    settings: st.data
+      ? { podcast_goal: n(st.data.podcast_goal), podcast_per: st.data.podcast_per === "month" ? "month" : "week", year_books: n(st.data.year_books) }
+      : DEFAULT_READ,
+    books: (books.data ?? []).map(normBook),
+    sessions: (sessions.data ?? []).map((r) => ({ id: String(r.id), book_id: String(r.book_id), date: String(r.date).slice(0, 10), pages: n(r.pages), minutes: n(r.minutes) })),
+    highlights: (highlights.data ?? []).map((r) => ({
+      id: String(r.id),
+      book_id: s(r.book_id),
+      kind: (["highlight", "quote", "note", "thought"].includes(String(r.kind)) ? r.kind : "highlight") as Highlight["kind"],
+      text: String(r.text),
+      page: r.page == null ? null : n(r.page),
+      thought: s(r.thought),
+      to_42k: !!r.to_42k,
+      interval: n(r.interval) || 1,
+      next_review: String(r.next_review).slice(0, 10),
+      created: String(r.created_at).slice(0, 10),
+    })),
+    episodes: (episodes.data ?? []).map((r) => ({
+      id: String(r.id),
+      show: s(r.show),
+      title: String(r.title),
+      cover: s(r.cover),
+      url: s(r.url),
+      minutes: r.minutes == null ? null : n(r.minutes),
+      status: r.status === "done" ? "done" : "queue",
+      done_on: d(r.done_on),
+      for_run: !!r.for_run,
+    })),
+  };
+}
+
+/** Everything the reading room shows, worked out once per request. */
+export const getRead = cache(async () => {
+  const data = await load();
+  const { today, books, sessions, highlights, episodes, settings } = data;
+  const reading = books.filter((b) => b.status === "reading").map((b) => ({ book: b, today: todayFor(b, sessions, today) }));
+  return {
+    data,
+    reading,
+    rhythm: rhythm(books, sessions, today),
+    badges: badges(books, sessions, highlights, episodes),
+    resurfaced: resurface(highlights, today, 3),
+    listen: listening(episodes, settings, today),
+    titleOf: new Map(books.map((b) => [b.id, b])),
+  };
+});
+
+export type ReadView = Awaited<ReturnType<typeof getRead>>;
+
+/** Highlights he marked for the 42k quote card — "— Author, Title". Cheap, and never throws into 42k. */
+export const ownQuotes = cache(async (): Promise<Quote[]> => {
+  if (!supabaseConfigured()) return [];
+  try {
+    const db = await createClient();
+    const { data } = await db.from("read_highlights").select("text, read_books(title, author)").eq("to_42k", true).limit(200);
+    return (data ?? []).map((r) => {
+      const b = (Array.isArray(r.read_books) ? r.read_books[0] : r.read_books) as { title?: string; author?: string } | null;
+      const by = [b?.author, b?.title].filter(Boolean).join(", ");
+      return { text: String(r.text), by: by || undefined };
+    });
+  } catch {
+    return [];
+  }
+});
+
+// ------------------------------------------------------------------ demo mode
+// Invented titles and authors, invented lines — never words put in a real person's mouth.
+
+export function demoRead(): ReadData {
+  const today = process.env.DEMO_TODAY ?? todayISO();
+  const B = (id: string, title: string, author: string, pages: number, kind: BookKind, status: Book["status"], extra: Partial<Book> = {}): Book => ({
+    id, title, author, pages, cover: null, isbn: null, kind, status, current: 0, started: null, target: null, finished: null, takeaway: null, change: null, sort: 0, ...extra,
+  });
+  const books = [
+    B("b1", "The Quiet Mile", "R. Haddad", 296, "week", "reading", { current: 118, started: addDays(today, -3), target: addDays(today, 3) }),
+    B("b2", "A Long Winter Road", "M. Varga", 820, "long", "reading", { current: 210, started: addDays(today, -12), target: addDays(today, 20) }),
+    B("b3", "Small Fires", "L. Osei", 240, "week", "queue"),
+    B("b4", "Salt and Iron", "N. Farah", 312, "week", "queue"),
+    B("b5", "The Cartographer's Year", "J. Lind", 640, "long", "queue"),
+    B("b6", "Notes on Patience", "S. Amari", 220, "week", "done", { current: 220, finished: addDays(today, -6), takeaway: "Slow is a speed too.", change: "Read before the phone." }),
+    B("b7", "The River Ledger", "A. Calder", 350, "week", "done", { current: 350, finished: addDays(today, -15) }),
+    B("b8", "Glass Mornings", "K. Ito", 410, "long", "done", { current: 410, finished: addDays(today, -28) }),
+  ];
+  const sessions: Session[] = [];
+  let i = 0;
+  for (let k = 1; k <= 26; k++) {
+    if (k % 6 === 0) continue;
+    sessions.push({ id: `s${i++}`, book_id: k % 2 ? "b1" : "b2", date: addDays(today, -k), pages: 12 + ((k * 13) % 60), minutes: 20 + ((k * 7) % 50) });
+  }
+  sessions.push({ id: `s${i++}`, book_id: "b1", date: today, pages: 24, minutes: 30 });
+  const H = (id: string, text: string, book_id: string | null, kind: Highlight["kind"], next: number, thought: string | null = null): Highlight => ({
+    id, book_id, kind, text, page: 40 + id.length * 7, thought, to_42k: false, interval: 2, next_review: addDays(today, next), created: addDays(today, -10),
+  });
+  const highlights = [
+    H("h1", "The road doesn't get shorter. You get longer.", "b1", "quote", -1, "Same as the long runs."),
+    H("h2", "Most mornings are won the night before.", "b6", "highlight", 0),
+    H("h3", "Read one page when you can't read ten.", null, "thought", 2),
+    H("h4", "Patience is attention that stays.", "b6", "quote", -3),
+  ];
+  const E = (id: string, show: string, title: string, status: Episode["status"], done_on: ISODate | null, for_run = false): Episode => ({ id, show, title, cover: null, url: null, minutes: 55, status, done_on, for_run });
+  const episodes = [
+    E("e1", "Slow Talks", "On attention", "done", addDays(today, -2)),
+    E("e2", "Long Form", "The craft of drafts", "queue", null, true),
+    E("e3", "Field Notes", "Walking cities", "queue", null),
+  ];
+  return { demo: true, today, settings: DEFAULT_READ, books, sessions, highlights, episodes };
+}

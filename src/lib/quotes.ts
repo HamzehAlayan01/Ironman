@@ -87,11 +87,16 @@ function pick(list: Quote[], seed: ISODate): Quote {
   return list[((n * 7) % list.length + list.length) % list.length];
 }
 
-export function quoteFor(date: ISODate, opts: { missedYesterday?: boolean } = {}): Quote {
+/**
+ * `own` = highlights he marked "use as a 42k quote card" in the reading room. They take every other ordinary day
+ * (race week, a missed yesterday, Fridays and Saturdays keep their own pools).
+ */
+export function quoteFor(date: ISODate, opts: { missedYesterday?: boolean; own?: Quote[] } = {}): Quote {
   if (date >= addDays(KEY.race, -6) && date <= KEY.race) return pick(RACE_WEEK, date);
   if (opts.missedYesterday) return pick(MISSED, date);
   if (dow(date) === 5) return pick(LONG_RUN, date); // Friday
   if (dow(date) === 6 || PHASE_STARTS.includes(date)) return pick(FRESH, date); // Saturday = new week
+  if (opts.own?.length && diffDays(date, "2026-01-01") % 2 === 0) return pick(opts.own, date);
   if (isRamadan(date)) return pick(RAMADAN, date);
   return pick(GENERAL, date);
 }

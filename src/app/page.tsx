@@ -4,6 +4,7 @@ import { diffDays, TZ } from "@/lib/dates";
 import { getApp } from "@/lib/load";
 import { jd } from "@/lib/money";
 import { getMoney } from "@/lib/moneyData";
+import { getRead } from "@/lib/readData";
 import { KEY, planFor } from "@/lib/plan";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +14,8 @@ export const dynamic = "force-dynamic";
  * (SECOND-BRAIN.md). Each room keeps its own look — the house is the dark fog.
  */
 export default async function Home() {
-  const [{ data, game }, money] = await Promise.all([getApp(), getMoney()]);
+  const [{ data, game }, money, read] = await Promise.all([getApp(), getMoney(), getRead()]);
+  const book = read.reading[0] ?? null;
   const wk = money.week;
   const weekly = money.data.settings.weekly;
   const today = data.today;
@@ -57,7 +59,17 @@ export default async function Home() {
               </span>
               {money.cycle.daysLeft <= 3 ? <span className="text-mute"> · payday in {money.cycle.daysLeft}</span> : null}
             </li>
-            <li className="text-mute/70">life · read · cello — rooms not built yet</li>
+            <li>
+              <span className="text-mute">read </span>
+              <span className="text-white">
+                {book
+                  ? book.today.readingDay && book.today.pages > 0
+                    ? `${book.today.pages} pages of ${book.book.title}`
+                    : `${book.book.title} — today's pages are read`
+                  : "nothing on the desk — pick a book"}
+              </span>
+            </li>
+            <li className="text-mute/70">life · cello — rooms not built yet</li>
           </ul>
         </section>
 
@@ -86,10 +98,34 @@ export default async function Home() {
               </span>
             </Link>
 
-            {/* Read — the 90s night */}
-            <Room name="read" line="books, audiobooks, podcasts · the highlights vault" className="night-quote">
-              <span className="font-mono text-sm font-bold text-[#eceef8]">&ldquo;the line you want to keep&rdquo;</span>
-            </Room>
+            {/* Read — "dried wing" (his pick, 3 Dec): crimson, wine, taupe, parchment — live */}
+            <Link
+              href="/read"
+              className="group relative flex min-h-52 flex-col justify-between overflow-hidden rounded-2xl border border-[#8a2c3a]/35 bg-[radial-gradient(80%_60%_at_0%_0%,rgba(138,44,58,.35),transparent_70%),linear-gradient(165deg,#1d0f13,#120a0c)] p-5 transition hover:-translate-y-0.5 hover:border-[#8a2c3a]/70"
+            >
+              <svg aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 400 220" preserveAspectRatio="none">
+                <g fill="none" stroke="#c7a5aa" strokeOpacity="0.08">
+                  {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+                    <path key={i} d={`M-10,-10 Q${120 + i * 18},${30 + i * 10} ${420},${20 + i * 32}`} />
+                  ))}
+                </g>
+              </svg>
+              <span className="relative flex items-start justify-between">
+                <span className="display text-5xl text-parch">
+                  read<span className="text-crimson">.</span>
+                </span>
+                <span className="rounded-full border border-crimson/50 px-2.5 py-1 font-mono text-[11px] text-rose">open</span>
+              </span>
+              <span className="relative mt-6 space-y-2">
+                <span className="block truncate font-serif text-lg italic text-parch/90">{book ? book.book.title : "the desk is empty"}</span>
+                <span className="flex items-center justify-between font-mono text-[11px] text-parch/50">
+                  <span>
+                    {read.rhythm.booksYear} books this year · chapter {read.rhythm.chapter.roman}
+                  </span>
+                  <span className="transition group-hover:text-parch">enter →</span>
+                </span>
+              </span>
+            </Link>
 
             {/* Life — paper and typewriter */}
             <Room name="life" line="one sentence a day · stories worth telling" className="paper !text-[#111]" dark>

@@ -12,7 +12,7 @@ the other rooms are ideas.
 | Room | What it holds | Look |
 | --- | --- | --- |
 | **42k** (live) | training, diet, habits, PRs, calendar planner | dark fog, the night road |
-| **read** | books, audiobooks, podcasts, the highlights vault | the 90s indigo night (the quote card's palette) |
+| **read** (live) | books, audiobooks, podcasts, the highlights vault | "dried wing": crimson, wine, taupe, parchment (his pick, 3 Dec) |
 | **life** | one sentence a day + the stories worth telling | paper and typewriter |
 | **cello** | practice log, tuner, metronome, a recording a week | warm wood and amber, staff lines |
 | **money** (live) | payday jars, the weekly casual limit, goals, the car check | "autumn ride": bottle green, rust leaves, wicker tan, cream, a little chrome (his pick, 3 Dec) |
@@ -89,6 +89,6 @@ Saturday money check-in.
 
 ## Order
 1. ✅ Home page + 42k moved into its room (2 Dec 2026).
-2. **life + read** together — they share the daily sentence, highlights and quotes.
+2. ✅ **read** — MVP live 3 Dec 2026 (life still to come; it can borrow highlights).
 3. **cello** — after the marathon, when the evenings open up (side quest in 42k until then).
 4. ✅ **money** — moved up on his ask; live 3 Dec 2026.

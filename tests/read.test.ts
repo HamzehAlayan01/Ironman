@@ -1,0 +1,76 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { chapter, defaultTarget, isReadingDay, listening, readingDays, resurface, review, rhythm, roman, spine, today, type Book, type Highlight, type Session } from "../src/lib/read.ts";
+
+const book = (extra: Partial<Book> = {}): Book => ({
+  id: "b", title: "A book", author: null, pages: 300, cover: null, isbn: null, kind: "week", status: "reading",
+  current: 0, started: null, target: null, finished: null, takeaway: null, change: null, sort: 0, ...extra,
+});
+let n = 0;
+const ses = (date: string, pages: number, minutes = 0, book_id = "b"): Session => ({ id: `s${n++}`, book_id, date, pages, minutes });
+
+test("work-week books are read Sun–Thu, the long book Fri/Sat", () => {
+  assert.equal(isReadingDay("2026-12-06", "week"), true); // Sun
+  assert.equal(isReadingDay("2026-12-04", "week"), false); // Fri
+  assert.equal(isReadingDay("2026-12-04", "long"), true);
+  assert.deepEqual(readingDays("2026-12-03", "2026-12-07", "week"), ["2026-12-03", "2026-12-06", "2026-12-07"]);
+});
+
+test("default finish: 300 pages = 5 work mornings, 800 = 8 weekend days", () => {
+  assert.equal(defaultTarget("2026-12-06", "week", 300), "2026-12-10"); // Sun → Thu
+  assert.equal(defaultTarget("2026-12-04", "long", 800), "2026-12-26"); // 4 weekends
+});
+
+test("today's pages spread what's left over the days to the target, and count what's read today", () => {
+  const b = book({ current: 60, target: "2026-12-10" });
+  const t = today(b, [ses("2026-12-07", 60)], "2026-12-07"); // Mon: 300 left at the start of today over Mon–Thu
+  assert.equal(t.pages, 15); // 75 a day, 60 done
+  assert.equal(t.finish, "2026-12-10");
+  assert.equal(today(book({ target: "2026-12-10" }), [], "2026-12-11").pages, 0); // Fri: not a work-week day
+});
+
+test("past the target the finish date slides quietly — never 'behind'", () => {
+  const t = today(book({ current: 200, target: "2026-12-03" }), [], "2026-12-06");
+  assert.equal(t.slid, true);
+  assert.equal(t.pages, 60);
+  assert.equal(t.finish, "2026-12-07"); // 100 left at 60 a day → Sun + Mon
+});
+
+test("rhythm: read days, pages, chapters, pages per hour", () => {
+  const s = [ses("2026-12-01", 30, 40), ses("2026-12-02", 5), ses("2026-12-03", 1200, 0)];
+  const r = rhythm([book({ status: "done", finished: "2026-12-03" })], s, "2026-12-03");
+  assert.equal(r.readDaysMonth, 2); // 5 pages is still pages, not a reading day
+  assert.equal(r.pagesMonth, 1235);
+  assert.equal(r.chapter.n, 2);
+  assert.equal(r.booksMonth, 1);
+  assert.equal(r.pagesPerHour, 45);
+  assert.equal(roman(14), "XIV");
+  assert.deepEqual(chapter(2500), { n: 3, roman: "III", into: 500, toNext: 500 });
+});
+
+test("vault: due highlights first, keep spaces them out, again brings them back tomorrow", () => {
+  const h = (id: string, next: string): Highlight => ({ id, book_id: null, kind: "highlight", text: id, page: null, thought: null, to_42k: false, interval: 1, next_review: next, created: "2026-12-01" });
+  const all = [h("a", "2026-12-10"), h("b", "2026-12-02"), h("c", "2026-12-03"), h("d", "2026-12-20")];
+  const r = resurface(all, "2026-12-03", 3);
+  assert.deepEqual(r.slice(0, 2).map((x) => x.id), ["b", "c"]);
+  assert.equal(r.length, 3);
+  assert.deepEqual(resurface(all, "2026-12-03", 3), r); // stable for the day
+  assert.deepEqual(review({ interval: 4 }, true, "2026-12-03"), { interval: 10, next_review: "2026-12-13" });
+  assert.deepEqual(review({ interval: 10 }, false, "2026-12-03"), { interval: 1, next_review: "2026-12-04" });
+});
+
+test("listening: weeks run Sat → Fri, Friday suggests the long-run episode", () => {
+  const ep = (id: string, status: "queue" | "done", done_on: string | null, for_run = false) => ({ id, show: null, title: id, cover: null, url: null, minutes: null, status, done_on, for_run });
+  const eps = [ep("old", "done", "2026-12-04"), ep("x", "queue", null), ep("run", "queue", null, true), ep("new", "done", "2026-12-06")];
+  const l = listening(eps, { podcast_goal: 1, podcast_per: "week", year_books: 60 }, "2026-12-11"); // Fri
+  assert.equal(l.start, "2026-12-05");
+  assert.equal(l.done, 1);
+  assert.equal(l.met, true);
+  assert.equal(l.next?.id, "run");
+});
+
+test("spines: colour from the title, thickness from the pages", () => {
+  const a = spine({ title: "Same", pages: 300, kind: "week" });
+  assert.deepEqual(spine({ title: "Same", pages: 300, kind: "week" }), a);
+  assert.ok(spine({ title: "x", pages: 900, kind: "long" }).width > a.width);
+});

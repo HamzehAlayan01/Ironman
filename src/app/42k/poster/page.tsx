@@ -1,4 +1,5 @@
 import { PosterStudio, type WeekPoster } from "@/components/PosterStudio";
+import { ownQuotes } from "@/lib/readData";
 import { PageTitle } from "@/components/ui";
 import { diffDays, fmtShort } from "@/lib/dates";
 import { getApp } from "@/lib/load";
@@ -6,14 +7,14 @@ import { chapterFor, KEY, TIMELINE } from "@/lib/plan";
 import { quoteFor } from "@/lib/quotes";
 
 export default async function PosterPage() {
-  const { data, game } = await getApp();
+  const [{ data, game }, own] = await Promise.all([getApp(), ownQuotes()]);
   const today = data.today;
   const done = game.weeks.filter((w) => w.end < today);
   const weeks: WeekPoster[] = done
     .map((w, i) => {
       const prev = i > 0 ? done[i - 1] : null;
       const ch = chapterFor(w.end);
-      const q = quoteFor(w.end);
+      const q = quoteFor(w.end, { own });
       return {
         label: w.label.toLowerCase(),
         dates: `${fmtShort(w.start)} – ${fmtShort(w.end)}`.toLowerCase(),
@@ -34,7 +35,7 @@ export default async function PosterPage() {
 
   const total = diffDays(KEY.race, KEY.start) + 1;
   const current = TIMELINE.find((t) => today >= t.from && today <= t.to);
-  const q = quoteFor(today);
+  const q = quoteFor(today, { own });
   const lock = {
     daysLeft: Math.max(0, diffDays(KEY.race, today)),
     progress: Math.min(1, Math.max(0, (diffDays(today, KEY.start) + 0.5) / total)),

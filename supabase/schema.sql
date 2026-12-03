@@ -155,14 +155,83 @@ create table if not exists public.money_moves (
 create index if not exists money_moves_user_date on public.money_moves (user_id, date);
 alter table public.money_jars add column if not exists priority boolean not null default false;
 
+-- ============================================================ the reading room
+create table if not exists public.read_settings (
+  user_id      uuid primary key references auth.users (id) on delete cascade,
+  podcast_goal smallint not null default 1 check (podcast_goal between 0 and 20),
+  podcast_per  text not null default 'week' check (podcast_per in ('week', 'month')),
+  year_books   smallint not null default 60 check (year_books between 0 and 500)
+);
+
+create table if not exists public.read_books (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  title      text not null,
+  author     text,
+  pages      integer not null default 300 check (pages > 0),   -- minutes for audiobooks
+  cover      text,
+  isbn       text,
+  kind       text not null default 'week' check (kind in ('week', 'long', 'audio')),
+  status     text not null default 'queue' check (status in ('queue', 'reading', 'done', 'dropped')),
+  current    integer not null default 0,
+  started    date,
+  target     date,
+  finished   date,
+  takeaway   text,
+  change     text,
+  sort       integer not null default 0,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.read_sessions (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  book_id    uuid not null references public.read_books (id) on delete cascade,
+  date       date not null,
+  pages      integer not null default 0,
+  minutes    integer not null default 0,
+  created_at timestamptz not null default now()
+);
+create index if not exists read_sessions_user_date on public.read_sessions (user_id, date);
+
+create table if not exists public.read_highlights (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null references auth.users (id) on delete cascade,
+  book_id     uuid references public.read_books (id) on delete set null,
+  kind        text not null default 'highlight' check (kind in ('highlight', 'quote', 'note', 'thought')),
+  text        text not null,
+  page        integer,
+  thought     text,
+  to_42k      boolean not null default false,
+  interval    smallint not null default 1,
+  next_review date not null default current_date,
+  created_at  timestamptz not null default now()
+);
+
+create table if not exists public.read_episodes (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  show       text,
+  title      text not null,
+  cover      text,
+  url        text,
+  minutes    integer,
+  status     text not null default 'queue' check (status in ('queue', 'done')),
+  done_on    date,
+  for_run    boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
 -- Let the API reach these tables (needed when "Grant API access to new tables" is off).
 grant select, insert, update, delete on
   public.daily_logs, public.strength_logs, public.checkins, public.settings, public.reward_claims, public.photos, public.schedule,
-  public.money_settings, public.money_lines, public.money_jars, public.money_moves
+  public.money_settings, public.money_lines, public.money_jars, public.money_moves,
+  public.read_settings, public.read_books, public.read_sessions, public.read_highlights, public.read_episodes
   to authenticated;
 grant all on
   public.daily_logs, public.strength_logs, public.checkins, public.settings, public.reward_claims, public.photos, public.schedule,
-  public.money_settings, public.money_lines, public.money_jars, public.money_moves
+  public.money_settings, public.money_lines, public.money_jars, public.money_moves,
+  public.read_settings, public.read_books, public.read_sessions, public.read_highlights, public.read_episodes
   to service_role;
 
 alter table public.daily_logs    enable row level security;
@@ -176,12 +245,18 @@ alter table public.money_settings enable row level security;
 alter table public.money_lines    enable row level security;
 alter table public.money_jars     enable row level security;
 alter table public.money_moves    enable row level security;
+alter table public.read_settings   enable row level security;
+alter table public.read_books      enable row level security;
+alter table public.read_sessions   enable row level security;
+alter table public.read_highlights enable row level security;
+alter table public.read_episodes   enable row level security;
 
 do $$
 declare t text;
 begin
   foreach t in array array['daily_logs', 'strength_logs', 'checkins', 'settings', 'reward_claims', 'photos', 'schedule',
-                         'money_settings', 'money_lines', 'money_jars', 'money_moves'] loop
+                         'money_settings', 'money_lines', 'money_jars', 'money_moves',
+                         'read_settings', 'read_books', 'read_sessions', 'read_highlights', 'read_episodes'] loop
     execute format('drop policy if exists "own rows" on public.%I', t);
     execute format(
       'create policy "own rows" on public.%I for all to authenticated

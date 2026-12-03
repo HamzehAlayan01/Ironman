@@ -2,8 +2,8 @@
 
 The site is an umbrella: a **home** at `/` (`src/app/page.tsx`) with a **room** (portal) per part of his life, each with
 its own look. **42k** — the cut + lifting + marathon tracker — is the first room, at `/42k` (`src/app/42k/*`). The other
-rooms (read, life, cello) are planned in `SECOND-BRAIN.md`; the home page shows them as "soon" cards in their own
-looks. **money** is the second live room (see "The money room" below). Call it **42k**, never "Road to 42K" (his ask, 2 Dec). Built with Claude from 1 Dec 2026; this file carries the
+rooms (life, cello) are planned in `SECOND-BRAIN.md`; the home page shows them as "soon" cards in their own
+looks. **money** and **read** are live rooms too (see their sections below). Call it **42k**, never "Road to 42K" (his ask, 2 Dec). Built with Claude from 1 Dec 2026; this file carries the
 context. Read it (and SECOND-BRAIN.md before adding a room) before changing anything.
 
 Shared across rooms: login (`/login`, middleware), Supabase project, `/api/*`, root layout (fonts, PWA). Old 42k URLs
@@ -151,6 +151,28 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
   (Qafza) is a separate arrival card.
 - 42k rewards show on their jars (earned / % xp); "bought it" warns if not earned. Money never touches 42k's score,
   streak or green day. Writes: `src/app/money/actions.ts`; UI: `components/MoneyForms.tsx`, `MoneyTabs.tsx`.
+
+## The reading room (`/read`, MVP 3 Dec 2026)
+
+- Look: **"dried wing"** (his pick, a grasshopper-wing palette, darker): dusk `#120a0c`, velvet, wine, crimson
+  `#8a2c3a`, rose, taupe, parchment, sage (`@theme` + `.wing`, `.r-card`, `.r-fill`, candle in `globals.css`); faint
+  wing-vein SVG in `src/app/read/layout.tsx`; Fraunces serif (`font-serif`) for titles and quotes. Tabs today · shelf ·
+  vault · listen.
+- **Forgiving on purpose (his ask):** no streak to break, no red, no money rewards. A reading day = 20 pages or 15 min;
+  the week shows dots; "chapters" (every 1,000 pages) instead of levels; marks (badges); "let it go" for books that
+  don't deserve the end. Past a finish date, it slides quietly ("no rush").
+- His plan: work-week books Sun–Thu early mornings (~300 p in 5 days), one long book on Fri/Sat (~100 p/day), audiobooks
+  any day (pages = minutes). Today's pages = left at the start of today ÷ reading days to the target (`read.ts`, tested
+  in `tests/read.test.ts`). Candle timer (localStorage) learns pages/hour.
+- Tables `read_settings`, `read_books`, `read_sessions`, `read_highlights` (spaced resurfacing: keep ×2.5, again → 1 day;
+  3 a day on Today), `read_episodes` (podcast queue, "for a run" ones come up on Fridays). Writes in
+  `src/app/read/actions.ts`, UI in `components/ReadForms.tsx` + `ReadBits.tsx`.
+- Lookups: `/api/read/books` (Open Library → Google Books; optional `GOOGLE_BOOKS_KEY`), barcode scan via the browser's
+  BarcodeDetector; `/api/read/podcasts` (Apple's free podcast directory). Episodes open in Spotify via a search link —
+  Spotify API sign-in is a later step (he has Premium; dev mode allows it for personal use).
+- **Highlights → 42k:** only ones he ticks "use as a 42k quote card" (optional per highlight); `ownQuotes()` feeds
+  `quoteFor(…, { own })` on every other ordinary day, credited "— Author, Title". Never his words put on real people.
+- App shortcuts in the manifest: log pages, new highlight, 42k today, log a spend. Demo data uses invented books/authors.
 
 ## Code map
 

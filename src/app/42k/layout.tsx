@@ -13,17 +13,18 @@ import { HABIT_COUNT } from "@/lib/game";
 import { getApp } from "@/lib/load";
 import { chapterFor, KEY, seasonFor } from "@/lib/plan";
 import { quoteFor } from "@/lib/quotes";
+import { ownQuotes } from "@/lib/readData";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "42k" };
 export const maxDuration = 60; // "re-plan" waits for the Apps Script
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
-  const { data, game } = await getApp();
+  const [{ data, game }, own] = await Promise.all([getApp(), ownQuotes()]);
   const today = data.today;
   const yesterday = addDays(today, -1);
   const y = game.results[yesterday];
-  const quote = quoteFor(today, { missedYesterday: yesterday >= KEY.start && !y?.green });
+  const quote = quoteFor(today, { missedYesterday: yesterday >= KEY.start && !y?.green, own });
   const clarity = (game.results[today]?.score ?? 0) / HABIT_COUNT;
   const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "numeric", hour12: false }).format(new Date()));
   const line = hoodLine(game, today, data.demo ? 12 : hour);

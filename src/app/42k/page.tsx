@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ownQuotes } from "@/lib/readData";
 import type { ReactNode } from "react";
 import { PhaseTimeline } from "@/components/PhaseTimeline";
 import { QuickLog } from "@/components/QuickLog";
@@ -24,7 +25,7 @@ import { emptyLog } from "@/lib/types";
 
 export default async function TodayPage({ searchParams }: { searchParams: Promise<{ d?: string }> }) {
   const { d } = await searchParams;
-  const [{ data, game }, photos, planned] = await Promise.all([getApp(), getPhotos(), getSchedule()]);
+  const [{ data, game }, photos, planned, own] = await Promise.all([getApp(), getPhotos(), getSchedule(), ownQuotes()]);
   const vision = photos.filter((p) => p.kind === "vision");
   const today = data.today;
   let date = isISODate(d) ? d : today;
@@ -59,6 +60,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
 
   const quote = quoteFor(date, {
     missedYesterday: date > KEY.start && !game.results[addDays(date, -1)]?.green,
+    own,
   });
 
   const yesterdayMissed = date > KEY.start && !game.results[addDays(date, -1)]?.green;
