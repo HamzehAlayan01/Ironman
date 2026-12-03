@@ -453,9 +453,12 @@ export function MoneySettingsForm({ s }: { s: MoneySettings }) {
   );
 }
 
-/** What owning a car costs a month, against the commute it replaces. Numbers are guesses to overwrite. */
+/**
+ * What owning a car costs a month, against the commute it replaces. Numbers are guesses to overwrite.
+ * Electric / plug-in hybrid (his plan, 3 Dec): "charging" instead of fuel — ~17 fils/km at Jordan's EV tariff.
+ */
 export function CarCheck({ commute, free }: { commute: number; free: number }) {
-  const [p, setP] = useState({ installment: 175, fuel: 60, insurance: 35, fees: 10, upkeep: 25 });
+  const [p, setP] = useState({ installment: 175, fuel: 20, insurance: 40, fees: 10, upkeep: 15 });
   const c = carCheck(p, commute, free);
   const field = (k: keyof typeof p, label: string) => (
     <label className="space-y-1">
@@ -472,7 +475,7 @@ export function CarCheck({ commute, free }: { commute: number; free: number }) {
     <div className="space-y-3">
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
         {field("installment", "installment")}
-        {field("fuel", "fuel")}
+        {field("fuel", "charging")}
         {field("insurance", "insurance")}
         {field("fees", "licence/fees")}
         {field("upkeep", "upkeep")}
@@ -494,7 +497,8 @@ export function CarCheck({ commute, free }: { commute: number; free: number }) {
       <p className="font-mono text-[11px] text-cream/45">
         {c.freeAfter < 50
           ? "With these numbers the car eats nearly everything the jars live on. Wait for a raise or steady extra income."
-          : "The jars still breathe with these numbers."}
+          : "The jars still breathe with these numbers."}{" "}
+        Charging ≈ 17 fils/km at home (about 15–25 JD a month for a daily commute); a regular, non-plug-in hybrid still burns petrol — put its fuel here instead.
       </p>
     </div>
   );
