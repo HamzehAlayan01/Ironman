@@ -15,7 +15,7 @@ and the home page.
 | **read** | books, audiobooks, podcasts, the highlights vault | the 90s indigo night (the quote card's palette) |
 | **life** | one sentence a day + the stories worth telling | paper and typewriter |
 | **cello** | practice log, tuner, metronome, a recording a week | warm wood and amber, staff lines |
-| **money** | spending, savings, what the rewards cost | a calm printed ledger, no motion |
+| **money** | payday jars, the weekly casual limit, goals, the car check | "autumn ride": bottle green, rust leaves, wicker tan, cream, a little chrome (his pick, 3 Dec) |
 
 ## The home page (`/`)
 
@@ -56,7 +56,19 @@ From *Storyworthy* (Matthew Dicks): every day gets a date and one sentence, so n
   ready, a 30-second recording each week to hear the progress. Real frontend problems — good workshop material.
 
 ### money
-- Spending, savings goals, what each reward costs (shoes, watch, Jazzmaster, cello). Last to build, most careful.
+Its first version is the **Money 2027** Claude Sheet (monthly budget, goals with on-track checks, car check). The room
+replaces it when built. Personal amounts stay in the Sheet / database, never in this repo.
+- **Payday cycle (27th → 26th):** money in, fixed bills ticked off as they go out, what's left for the cycle.
+- **The weekly casual limit (his rule, it works):** 50 JD a week for eating out, friends, dates, fun — groceries don't
+  count. Log a spend in two taps from the phone; the meter shows "40 of 50 left". What's left on Friday rolls into a
+  goal jar, with a small moment for it.
+- **Jars (sinking funds):** one per goal (shoes, watch, Hungary, license, swimming, cello, Jazzmaster, car), filled on
+  payday. 42k rewards show **earned** (the milestone) and **funded** (the jar) — buy only when both are true, cash.
+- **Qafza money:** each payment logged and split on arrival (mostly to goals), never into the monthly baseline.
+- **Emergency fund:** shown on its own, never mixed with goals.
+- **Subscriptions:** yearly cost and a quarterly "still worth it?" check.
+- **Car check:** installment + fuel + insurance + fees + maintenance vs today's commute, before signing anything.
+- **Saturday money check-in (2 minutes):** after meal prep, beside the week poster.
 
 ## Outside the house (ideas)
 - **Qafza workshop companion:** live polls and quizzes, self-checking code challenges, attendance, a gallery of

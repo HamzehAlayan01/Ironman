@@ -96,13 +96,15 @@ export default async function Home() {
               <span className="font-mono text-sm text-[#e8c79a]">♩ = 60</span>
             </Room>
 
-            {/* Money — a printed ledger, calm */}
+            {/* Money — "autumn ride" (his pick, 3 Dec): bottle green, rust leaves, wicker, cream */}
             <Room
               name="money"
-              line="spending · savings · what the rewards cost"
-              className="bg-[repeating-linear-gradient(180deg,transparent_0_23px,rgba(140,190,160,.12)_23px_24px),linear-gradient(180deg,#07100c,#040806)] border-[#7fb79a]/20"
+              line="payday jars · 50 JD a week · goals that pay for themselves"
+              className="border-[#d9773d]/25 bg-[radial-gradient(14px_9px_at_82%_22%,rgba(217,119,61,.55),transparent),radial-gradient(10px_7px_at_70%_34%,rgba(194,88,42,.5),transparent),radial-gradient(12px_8px_at_90%_44%,rgba(224,138,75,.45),transparent),radial-gradient(9px_6px_at_76%_12%,rgba(182,119,63,.5),transparent),radial-gradient(60%_80%_at_100%_0%,rgba(217,119,61,.16),transparent),linear-gradient(160deg,#1d3a33,#0f201c)]"
             >
-              <span className="font-mono text-sm tabular-nums text-[#a8d5bd]">JD 0.000</span>
+              <span className="font-mono text-sm tabular-nums text-[#efe4d2]">
+                40 <span className="text-[#e08a4b]">/ 50 JD</span> <span className="text-[#efe4d2]/50">left this week</span>
+              </span>
             </Room>
           </div>
         </section>
