@@ -16,6 +16,15 @@
   --color-bad: #ef4565;
   --color-xp: #8b9cff;
   --color-fire: #ff8a4c;
+  /* the money room: "autumn ride" — bottle green, rust leaves, wicker, cream, chrome */
+  --color-moss: #1d3a33;
+  --color-moss2: #0f201c;
+  --color-rust: #d9773d;
+  --color-ember: #c2582a;
+  --color-leaf: #e08a4b;
+  --color-wicker: #b6773f;
+  --color-cream: #efe4d2;
+  --color-chrome: #c9cfd3;
   --font-sans: "Inter Tight Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --font-mono: "Courier Prime", ui-monospace, "Courier New", monospace;
   --font-arabic: "Noto Kufi Arabic", "Courier Prime", sans-serif;
@@ -359,3 +368,68 @@ input[type="date"] {
   box-shadow: 0 24px 60px -28px rgb(51 70 160 / 0.55);
 }
 .night-quote blockquote { text-shadow: 0 1px 2px rgb(4 5 11 / 0.65), 0 0 18px rgb(154 166 216 / 0.35); }
+
+/* ---------------------------------------------------------------- the money room: "autumn ride" (his pick, 3 Dec)
+   a bottle-green bike, a wicker basket, rust leaves, a cream hat. Only under /money. */
+.autumn {
+  background-color: #0c1a17;
+  background-image:
+    radial-gradient(70% 45% at 100% 0%, rgb(217 119 61 / 0.16), transparent 70%),
+    radial-gradient(60% 40% at 0% 100%, rgb(182 119 63 / 0.10), transparent 70%),
+    linear-gradient(170deg, #1d3a33 0%, #12261f 45%, #0b1714 100%);
+  color: var(--color-cream);
+}
+.m-card {
+  border-radius: 1rem;
+  border: 1px solid rgb(239 228 210 / 0.09);
+  background: rgb(10 22 19 / 0.62);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 24px 50px -30px rgb(0 0 0 / 0.8);
+}
+.m-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgb(239 228 210 / 0.5);
+}
+/* woven wicker: jars are baskets */
+.wicker {
+  background-color: rgb(182 119 63 / 0.16);
+  background-image:
+    repeating-linear-gradient(45deg, rgb(182 119 63 / 0.28) 0 2px, transparent 2px 6px),
+    repeating-linear-gradient(-45deg, rgb(120 72 34 / 0.28) 0 2px, transparent 2px 6px);
+}
+.m-fill {
+  background: linear-gradient(90deg, var(--color-ember), var(--color-rust) 60%, var(--color-leaf));
+  transform-origin: left;
+  animation: m-grow 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.m-fill.full { background: linear-gradient(90deg, #8fae8a, #c8d8a8); }
+@keyframes m-grow { from { transform: scaleX(0); } }
+
+/* a few leaves drift down behind the page */
+.leaves { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.leaves i {
+  position: absolute;
+  top: -8%;
+  width: 14px;
+  height: 10px;
+  border-radius: 80% 0 80% 0;
+  opacity: 0.55;
+  animation: leaf-fall linear infinite;
+}
+@keyframes leaf-fall {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  25% { transform: translate3d(28px, 28vh, 0) rotate(110deg); }
+  50% { transform: translate3d(-18px, 56vh, 0) rotate(200deg); }
+  75% { transform: translate3d(24px, 84vh, 0) rotate(300deg); }
+  100% { transform: translate3d(-6px, 116vh, 0) rotate(400deg); }
+}
+/* the meter: a quiet tick when money comes off */
+@keyframes m-pop { 40% { transform: scale(1.06); color: var(--color-leaf); } }
+.m-pop { animation: m-pop 0.4s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .leaves i { animation: none; display: none; }
+  .m-fill, .m-pop { animation: none !important; }
+}

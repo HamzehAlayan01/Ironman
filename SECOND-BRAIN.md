@@ -1,8 +1,8 @@
 # The second brain — reminder for later
 
 One website for my whole life: a **home** at `/` and a **room** (portal) per part of it, each with its own look.
-42k is the first room and already lives at `/42k`. Collected on 2 Dec 2026 — nothing below is built yet except 42k
-and the home page.
+42k is the first room and lives at `/42k`; **money** went live at `/money` on 3 Dec 2026. Collected on 2 Dec 2026 —
+the other rooms are ideas.
 
 > The rule: **one room at a time.** The way a second brain fails is that building the system becomes the hobby
 > and the reading, the cello and the stories never happen. During the marathon block, build little.
@@ -15,7 +15,7 @@ and the home page.
 | **read** | books, audiobooks, podcasts, the highlights vault | the 90s indigo night (the quote card's palette) |
 | **life** | one sentence a day + the stories worth telling | paper and typewriter |
 | **cello** | practice log, tuner, metronome, a recording a week | warm wood and amber, staff lines |
-| **money** | payday jars, the weekly casual limit, goals, the car check | "autumn ride": bottle green, rust leaves, wicker tan, cream, a little chrome (his pick, 3 Dec) |
+| **money** (live) | payday jars, the weekly casual limit, goals, the car check | "autumn ride": bottle green, rust leaves, wicker tan, cream, a little chrome (his pick, 3 Dec) |
 
 ## The home page (`/`)
 
@@ -56,12 +56,14 @@ From *Storyworthy* (Matthew Dicks): every day gets a date and one sentence, so n
   ready, a 30-second recording each week to hear the progress. Real frontend problems — good workshop material.
 
 ### money
-Its first version is the **Money 2027** Claude Sheet (monthly budget, goals with on-track checks, car check). The room
-replaces it when built. Personal amounts stay in the Sheet / database, never in this repo.
+**Live at `/money` since 3 Dec 2026** (week · jars · plan). It replaces the **Money 2027** Claude Sheet, which stays as
+the snapshot it was planned in. Personal amounts live only in the database (seeded once by hand), never in this repo —
+demo mode uses made-up round numbers. Built: everything below except the subscriptions yearly/quarterly check and the
+Saturday money check-in.
 - **Payday cycle (27th → 26th):** money in, fixed bills ticked off as they go out, what's left for the cycle.
-- **The weekly casual limit (his rule, it works):** 50 JD a week for eating out, friends, dates, fun — groceries don't
-  count. Log a spend in two taps from the phone; the meter shows "40 of 50 left". What's left on Friday rolls into a
-  goal jar, with a small moment for it.
+- **The weekly casual limit (his rule, it works):** 50 JD a week, **Sunday → Saturday**, for eating out, friends,
+  dates, fun — groceries don't count. Log a spend in two taps from the phone; the meter shows "40 of 50 left". Last
+  week's leftover is offered to a jar ("bank it"). Weeks count from the first casual spend.
 - **Jars (sinking funds):** one per goal (shoes, watch, Hungary, license, swimming, cello, Jazzmaster, car), filled on
   payday. 42k rewards show **earned** (the milestone) and **funded** (the jar) — buy only when both are true, cash.
 - **Qafza money:** each payment logged and split on arrival (mostly to goals), never into the monthly baseline.
@@ -89,4 +91,4 @@ replaces it when built. Personal amounts stay in the Sheet / database, never in 
 1. ✅ Home page + 42k moved into its room (2 Dec 2026).
 2. **life + read** together — they share the daily sentence, highlights and quotes.
 3. **cello** — after the marathon, when the evenings open up (side quest in 42k until then).
-4. **money** — last.
+4. ✅ **money** — moved up on his ask; live 3 Dec 2026.

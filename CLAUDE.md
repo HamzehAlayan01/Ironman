@@ -2,8 +2,8 @@
 
 The site is an umbrella: a **home** at `/` (`src/app/page.tsx`) with a **room** (portal) per part of his life, each with
 its own look. **42k** — the cut + lifting + marathon tracker — is the first room, at `/42k` (`src/app/42k/*`). The other
-rooms (read, life, cello, money) are planned in `SECOND-BRAIN.md`; the home page shows them as "soon" cards in their own
-looks (money = "autumn ride": bottle green, rust leaves, wicker tan, cream). Call it **42k**, never "Road to 42K" (his ask, 2 Dec). Built with Claude from 1 Dec 2026; this file carries the
+rooms (read, life, cello) are planned in `SECOND-BRAIN.md`; the home page shows them as "soon" cards in their own
+looks. **money** is the second live room (see "The money room" below). Call it **42k**, never "Road to 42K" (his ask, 2 Dec). Built with Claude from 1 Dec 2026; this file carries the
 context. Read it (and SECOND-BRAIN.md before adding a room) before changing anything.
 
 Shared across rooms: login (`/login`, middleware), Supabase project, `/api/*`, root layout (fonts, PWA). Old 42k URLs
@@ -123,6 +123,23 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
   putting new rules in `schedule.ts` so no re-paste is needed.
 - **Race-day mode** (`RaceMode.tsx`): takes over Today on 2 Apr (preview at `/race`): clock, splits at goal pace (first
   5 km +10 s/km), gel schedule, kit checklist, "open the letter."
+
+## The money room (`/money`, live 3 Dec 2026)
+
+- Look: **"autumn ride"** (his pick from a photo, 3 Dec) — bottle green `moss`/`moss2`, rust/ember/leaf, wicker,
+  cream, chrome (`@theme` tokens + `.autumn`, `.m-card`, `.wicker` jar tracks, falling `.leaves` in `globals.css`).
+  Nothing from the fog look or the 3D road. Own layout `src/app/money/layout.tsx`, tabs week · jars · plan.
+- Data: `money_settings` (payday 27, weekly 50, week starts Sunday), `money_lines` (monthly budget; `every` months,
+  supplements = 30 every 2), `money_jars` (goal jars + the emergency fund; `reward` links shoes/kit/jazzmaster/cello
+  to 42k), `money_moves` (casual · income · save · spend_jar · bill). **His real amounts are never in the repo** —
+  they were seeded by hand in Supabase; demo mode uses made-up round numbers (`moneyData.ts`).
+- Rules (`src/lib/money.ts`, pure, tested in `tests/money.test.ts`): pay cycle 27th → 26th; free a month = income −
+  lines − weekly×52/12; each goal jar is "on track" if jars + free × paydays + expected income (future-dated income
+  moves, e.g. Qafza) cover every target due up to it; payday split = pace per jar, overflow to the soonest. Extra
+  income that arrives is offered as a split on the week page ("it didn't come" deletes it). Splits are tagged in the
+  move note (`payday:<date>`, `split:<id>`, `leftover:<week start>`) so they're offered once.
+- 42k rewards show on their jars (earned / % xp); "bought it" warns if not earned. Money never touches 42k's score,
+  streak or green day. Writes: `src/app/money/actions.ts`; UI: `components/MoneyForms.tsx`, `MoneyTabs.tsx`.
 
 ## Code map
 

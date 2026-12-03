@@ -107,12 +107,61 @@ create table if not exists public.schedule (
   primary key (user_id, date, kind)
 );
 
+-- ============================================================ the money room
+-- budget lines (what a month looks like), jars (goals + the emergency fund) and moves (what happened)
+create table if not exists public.money_settings (
+  user_id    uuid primary key references auth.users (id) on delete cascade,
+  payday     smallint not null default 27 check (payday between 1 and 28),
+  weekly     numeric(8, 2) not null default 50,
+  week_start smallint not null default 0 check (week_start between 0 and 6)
+);
+
+create table if not exists public.money_lines (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  name       text not null,
+  grp        text not null default 'other',
+  amount     numeric(10, 2) not null default 0,
+  every      smallint not null default 1 check (every between 1 and 12),
+  sort       integer not null default 0,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.money_jars (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  name       text not null,
+  kind       text not null default 'goal' check (kind in ('goal', 'emergency')),
+  target     numeric(10, 2) not null default 0,
+  due        date,
+  reward     text,
+  note       text,
+  sort       integer not null default 0,
+  done_at    date,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.money_moves (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  date       date not null,
+  kind       text not null check (kind in ('casual', 'income', 'save', 'spend_jar', 'bill')),
+  amount     numeric(10, 2) not null check (amount > 0),
+  jar_id     uuid references public.money_jars (id) on delete cascade,
+  line_id    uuid references public.money_lines (id) on delete set null,
+  note       text,
+  created_at timestamptz not null default now()
+);
+create index if not exists money_moves_user_date on public.money_moves (user_id, date);
+
 -- Let the API reach these tables (needed when "Grant API access to new tables" is off).
 grant select, insert, update, delete on
-  public.daily_logs, public.strength_logs, public.checkins, public.settings, public.reward_claims, public.photos, public.schedule
+  public.daily_logs, public.strength_logs, public.checkins, public.settings, public.reward_claims, public.photos, public.schedule,
+  public.money_settings, public.money_lines, public.money_jars, public.money_moves
   to authenticated;
 grant all on
-  public.daily_logs, public.strength_logs, public.checkins, public.settings, public.reward_claims, public.photos, public.schedule
+  public.daily_logs, public.strength_logs, public.checkins, public.settings, public.reward_claims, public.photos, public.schedule,
+  public.money_settings, public.money_lines, public.money_jars, public.money_moves
   to service_role;
 
 alter table public.daily_logs    enable row level security;
@@ -122,11 +171,16 @@ alter table public.settings      enable row level security;
 alter table public.reward_claims enable row level security;
 alter table public.photos        enable row level security;
 alter table public.schedule      enable row level security;
+alter table public.money_settings enable row level security;
+alter table public.money_lines    enable row level security;
+alter table public.money_jars     enable row level security;
+alter table public.money_moves    enable row level security;
 
 do $$
 declare t text;
 begin
-  foreach t in array array['daily_logs', 'strength_logs', 'checkins', 'settings', 'reward_claims', 'photos', 'schedule'] loop
+  foreach t in array array['daily_logs', 'strength_logs', 'checkins', 'settings', 'reward_claims', 'photos', 'schedule',
+                         'money_settings', 'money_lines', 'money_jars', 'money_moves'] loop
     execute format('drop policy if exists "own rows" on public.%I', t);
     execute format(
       'create policy "own rows" on public.%I for all to authenticated

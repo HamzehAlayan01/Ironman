@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Hood } from "@/components/Hood";
 import { diffDays, TZ } from "@/lib/dates";
 import { getApp } from "@/lib/load";
+import { jd } from "@/lib/money";
+import { getMoney } from "@/lib/moneyData";
 import { KEY, planFor } from "@/lib/plan";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +13,9 @@ export const dynamic = "force-dynamic";
  * (SECOND-BRAIN.md). Each room keeps its own look — the house is the dark fog.
  */
 export default async function Home() {
-  const { data, game } = await getApp();
+  const [{ data, game }, money] = await Promise.all([getApp(), getMoney()]);
+  const wk = money.week;
+  const weekly = money.data.settings.weekly;
   const today = data.today;
   const p = planFor(today);
   const days = Math.max(0, diffDays(KEY.race, today));
@@ -46,7 +50,14 @@ export default async function Home() {
               <span className="text-white">{todayBits.length ? todayBits.join(" · ") : "rest — walk and stretch"}</span>
               {r ? <span className="text-mute"> · {r.score}/7 logged</span> : null}
             </li>
-            <li className="text-mute/70">life · read · cello · money — rooms not built yet</li>
+            <li>
+              <span className="text-mute">money </span>
+              <span className="text-white">
+                {wk.left >= 0 ? `${jd(wk.left)} / ${jd(weekly)} JD left this week` : `${jd(-wk.left)} JD over this week`}
+              </span>
+              {money.cycle.daysLeft <= 3 ? <span className="text-mute"> · payday in {money.cycle.daysLeft}</span> : null}
+            </li>
+            <li className="text-mute/70">life · read · cello — rooms not built yet</li>
           </ul>
         </section>
 
@@ -96,16 +107,35 @@ export default async function Home() {
               <span className="font-mono text-sm text-[#e8c79a]">♩ = 60</span>
             </Room>
 
-            {/* Money — "autumn ride" (his pick, 3 Dec): bottle green, rust leaves, wicker, cream */}
-            <Room
-              name="money"
-              line="payday jars · 50 JD a week · goals that pay for themselves"
-              className="border-[#d9773d]/25 bg-[radial-gradient(14px_9px_at_82%_22%,rgba(217,119,61,.55),transparent),radial-gradient(10px_7px_at_70%_34%,rgba(194,88,42,.5),transparent),radial-gradient(12px_8px_at_90%_44%,rgba(224,138,75,.45),transparent),radial-gradient(9px_6px_at_76%_12%,rgba(182,119,63,.5),transparent),radial-gradient(60%_80%_at_100%_0%,rgba(217,119,61,.16),transparent),linear-gradient(160deg,#1d3a33,#0f201c)]"
+            {/* Money — "autumn ride" (his pick, 3 Dec): bottle green, rust leaves, wicker, cream — live */}
+            <Link
+              href="/money"
+              className="group relative flex min-h-52 flex-col justify-between overflow-hidden rounded-2xl border border-[#d9773d]/30 transition hover:-translate-y-0.5 hover:border-[#d9773d]/60 bg-[radial-gradient(14px_9px_at_82%_22%,rgba(217,119,61,.55),transparent),radial-gradient(10px_7px_at_70%_34%,rgba(194,88,42,.5),transparent),radial-gradient(12px_8px_at_90%_44%,rgba(224,138,75,.45),transparent),radial-gradient(9px_6px_at_76%_12%,rgba(182,119,63,.5),transparent),radial-gradient(60%_80%_at_100%_0%,rgba(217,119,61,.16),transparent),linear-gradient(160deg,#1d3a33,#0f201c)] p-5"
             >
-              <span className="font-mono text-sm tabular-nums text-[#efe4d2]">
-                40 <span className="text-[#e08a4b]">/ 50 JD</span> <span className="text-[#efe4d2]/50">left this week</span>
+              <span className="flex items-start justify-between">
+                <span className="display text-5xl text-cream">
+                  money<span className="text-rust">.</span>
+                </span>
+                <span className="rounded-full border border-rust/40 px-2.5 py-1 font-mono text-[11px] text-leaf">open</span>
               </span>
-            </Room>
+              <span className="mt-6 space-y-2">
+                <span className="block font-mono text-sm tabular-nums text-cream">
+                  {wk.left >= 0 ? (
+                    <>
+                      {jd(wk.left)} <span className="text-leaf">/ {jd(weekly)} JD</span> <span className="text-cream/50">left this week</span>
+                    </>
+                  ) : (
+                    <>
+                      {jd(-wk.left)} JD <span className="text-leaf">over</span> <span className="text-cream/50">this week</span>
+                    </>
+                  )}
+                </span>
+                <span className="flex items-center justify-between font-mono text-[11px] text-cream/50">
+                  <span>payday {money.cycle.daysLeft === 0 ? "today" : `in ${money.cycle.daysLeft} days`}</span>
+                  <span className="transition group-hover:text-cream">enter →</span>
+                </span>
+              </span>
+            </Link>
           </div>
         </section>
       </main>
