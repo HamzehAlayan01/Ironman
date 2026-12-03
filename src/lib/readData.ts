@@ -4,6 +4,7 @@ import { addDays, todayISO, type ISODate } from "./dates";
 import type { Quote } from "./quotes";
 import {
   badges,
+  candleThemes,
   DEFAULT_READ,
   listening,
   resurface,
@@ -86,6 +87,11 @@ async function load(): Promise<ReadData> {
       status: r.status === "done" ? "done" : "queue",
       done_on: d(r.done_on),
       for_run: !!r.for_run,
+      current: n(r.current),
+      started: d(r.started),
+      target: d(r.target),
+      today_on: d(r.today_on),
+      today_min: n(r.today_min),
     })),
   };
 }
@@ -95,11 +101,14 @@ export const getRead = cache(async () => {
   const data = await load();
   const { today, books, sessions, highlights, episodes, settings } = data;
   const reading = books.filter((b) => b.status === "reading").map((b) => ({ book: b, today: todayFor(b, sessions, today) }));
+  const marks = badges(books, sessions, highlights, episodes);
+  const r = rhythm(books, sessions, today);
   return {
     data,
     reading,
-    rhythm: rhythm(books, sessions, today),
-    badges: badges(books, sessions, highlights, episodes),
+    rhythm: r,
+    badges: marks,
+    candles: candleThemes(marks, r.total),
     resurfaced: resurface(highlights, today, 3),
     listen: listening(episodes, settings, today),
     titleOf: new Map(books.map((b) => [b.id, b])),
@@ -158,10 +167,12 @@ export function demoRead(): ReadData {
     H("h3", "Read one page when you can't read ten.", null, "thought", 2),
     H("h4", "Patience is attention that stays.", "b6", "quote", -3),
   ];
-  const E = (id: string, show: string, title: string, status: Episode["status"], done_on: ISODate | null, for_run = false): Episode => ({ id, show, title, cover: null, url: null, minutes: 55, status, done_on, for_run });
+  const E = (id: string, show: string, title: string, status: Episode["status"], done_on: ISODate | null, for_run = false, current = 0, started: ISODate | null = null): Episode => ({
+    id, show, title, cover: null, url: null, minutes: 56, status, done_on, for_run, current, started, target: started ? addDays(started, 6) : null,
+  });
   const episodes = [
     E("e1", "Slow Talks", "On attention", "done", addDays(today, -2)),
-    E("e2", "Long Form", "The craft of drafts", "queue", null, true),
+    E("e2", "Long Form", "The craft of drafts", "queue", null, true, 16, addDays(today, -2)),
     E("e3", "Field Notes", "Walking cities", "queue", null),
   ];
   return { demo: true, today, settings: DEFAULT_READ, books, sessions, highlights, episodes };

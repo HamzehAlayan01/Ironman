@@ -161,9 +161,17 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
 - **Forgiving on purpose (his ask):** no streak to break, no red, no money rewards. A reading day = 20 pages or 15 min;
   the week shows dots; "chapters" (every 1,000 pages) instead of levels; marks (badges); "let it go" for books that
   don't deserve the end. Past a finish date, it slides quietly ("no rush").
-- His plan: work-week books Sun–Thu early mornings (~300 p in 5 days), one long book on Fri/Sat (~100 p/day), audiobooks
-  any day (pages = minutes). Today's pages = left at the start of today ÷ reading days to the target (`read.ts`, tested
-  in `tests/read.test.ts`). Candle timer (localStorage) learns pages/hour.
+- His split rule (3 Dec): a **short book over 5 work mornings** (Sun–Thu), a **long book over the Fridays/Saturdays of a
+  month** (last Fri/Sat before start + 1 month), an **audiobook or a podcast episode over 7 days** (`defaultTarget`).
+  Today's share = left at the start of today ÷ reading days to the target; past it, length ÷ slots (5/8/7) and the date
+  slides. Audiobooks are typed in hours, stored as minutes. Episodes carry `current/started/target/today_on/today_min`
+  (started on first log or "start"). Tested in `tests/read.test.ts`.
+- **Reading year:** he started in Dec 2026, so December counts toward 2027 (`readingYear`).
+- **The candle** (`CandleGL.tsx`, three.js, loaded client-only): dark table, wax lit from the flame, shader flame,
+  burns down over an hour; ~30 fps only while lit, still frame under reduced motion. Timer state in localStorage.
+  Themes unlocked by reading, never bought (`candleThemes`): beeswax (start) · crimson taper (first book) · ghost flame
+  (100-page day) · black wax (2,000 pages) · fanous (10 Ramadan reading days) · last ember (5 books in a month).
+  Chosen theme in localStorage. Idea for later (his): Strava-like shared reading sessions with friends.
 - Tables `read_settings`, `read_books`, `read_sessions`, `read_highlights` (spaced resurfacing: keep ×2.5, again → 1 day;
   3 a day on Today), `read_episodes` (podcast queue, "for a run" ones come up on Fridays). Writes in
   `src/app/read/actions.ts`, UI in `components/ReadForms.tsx` + `ReadBits.tsx`.

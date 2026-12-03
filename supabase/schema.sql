@@ -221,6 +221,11 @@ create table if not exists public.read_episodes (
   for_run    boolean not null default false,
   created_at timestamptz not null default now()
 );
+alter table public.read_episodes add column if not exists current integer not null default 0;
+alter table public.read_episodes add column if not exists started date;
+alter table public.read_episodes add column if not exists target  date;
+alter table public.read_episodes add column if not exists today_on date;
+alter table public.read_episodes add column if not exists today_min integer not null default 0;
 
 -- Let the API reach these tables (needed when "Grant API access to new tables" is off).
 grant select, insert, update, delete on

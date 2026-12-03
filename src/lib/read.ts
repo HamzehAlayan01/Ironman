@@ -48,13 +48,25 @@ export type Episode = {
   status: "queue" | "done";
   done_on: ISODate | null;
   for_run: boolean;
+  /** Minutes listened, and the 7-day window once it's started. */
+  current: number;
+  started: ISODate | null;
+  target: ISODate | null;
+  /** Minutes logged on `today_on` — so today's share isn't asked for twice. */
+  today_on?: ISODate | null;
+  today_min?: number;
 };
 export type ReadSettings = { podcast_goal: number; podcast_per: "week" | "month"; year_books: number };
 export const DEFAULT_READ: ReadSettings = { podcast_goal: 1, podcast_per: "week", year_books: 60 };
 
 /** His plan: work-week books in the early mornings Sun–Thu (~300 pages in 5 days), the long book on Fri/Sat. */
 export const KIND_LABEL: Record<BookKind, string> = { week: "work-week book", long: "weekend book", audio: "audiobook" };
-const PACE: Record<BookKind, number> = { week: 60, long: 100, audio: 45 };
+/**
+ * His rule (3 Dec): a book is split over its own window — a short book over 5 work mornings, a long book over the
+ * Fridays/Saturdays of a month, an audiobook or a podcast over 7 days. These are also the "slots" a book's length is
+ * divided by when it slides past its date.
+ */
+const SPLIT: Record<BookKind, number> = { week: 5, long: 8, audio: 7 };
 /** A day counts as a reading day at 20 pages or 15 minutes. Anything less still counts toward the pages. */
 export const READ_DAY = { pages: 20, minutes: 15 };
 
@@ -83,9 +95,27 @@ export function nthReadingDay(from: ISODate, n: number, kind: BookKind): ISODate
 }
 
 /** Default finish date when he starts a book: 5 work mornings, 4 weekends, or two weeks of listening. */
-export function defaultTarget(start: ISODate, kind: BookKind, pages: number): ISODate {
-  const days = kind === "week" ? Math.max(1, Math.ceil(pages / PACE.week)) : kind === "long" ? Math.max(2, Math.ceil(pages / PACE.long)) : 14;
-  return nthReadingDay(start, kind === "week" ? Math.min(days, 10) : days, kind);
+export function defaultTarget(start: ISODate, kind: BookKind, _pages?: number): ISODate {
+  if (kind === "week") return nthReadingDay(start, 5, "week"); // 5 work mornings
+  if (kind === "audio") return addDays(start, 6); // 7 days
+  // the long book: the last Friday/Saturday within a month of starting
+  const end = addDays(addMonths(start, 1), -1);
+  const days = readingDays(start, end, "long");
+  return days.length >= 2 ? days[days.length - 1] : nthReadingDay(start, 8, "long");
+}
+
+export function addMonths(d: ISODate, n: number): ISODate {
+  const y = Number(d.slice(0, 4));
+  const m = Number(d.slice(5, 7)) - 1 + n;
+  const day = Number(d.slice(8, 10));
+  const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  const dt = new Date(Date.UTC(y, m, Math.min(day, last)));
+  return dt.toISOString().slice(0, 10);
+}
+
+/** His reading year: he started in December 2026, so those weeks count toward 2027. */
+export function readingYear(d: ISODate): string {
+  return d < "2027-01-01" ? "2027" : d.slice(0, 4);
 }
 
 /**
@@ -107,7 +137,7 @@ export function today(book: Book, sessions: Session[], date: ISODate) {
     goal = Math.ceil(leftAtStart / days.length);
     finish = target;
   } else {
-    goal = PACE[book.kind];
+    goal = Math.max(1, Math.ceil(book.pages / SPLIT[book.kind]));
     const need = Math.ceil(leftAtStart / goal);
     finish = nthReadingDay(date, Math.max(1, need), book.kind);
     slid = !!book.target;
@@ -147,7 +177,7 @@ export function roman(n: number): string {
 export function rhythm(books: Book[], sessions: Session[], date: ISODate) {
   const days = dayTotals(sessions);
   const month = date.slice(0, 7);
-  const year = date.slice(0, 4);
+  const year = readingYear(date);
   const week = [...Array(7)].map((_, i) => {
     const d = addDays(date, i - 6);
     const t = days.get(d);
@@ -176,7 +206,8 @@ export function rhythm(books: Book[], sessions: Session[], date: ISODate) {
     total,
     best,
     booksMonth: done.filter((b) => b.finished!.startsWith(month)).length,
-    booksYear: done.filter((b) => b.finished!.startsWith(year)).length,
+    booksYear: done.filter((b) => readingYear(b.finished!) === year).length,
+    year,
     chapter: chapter(total),
     pagesPerHour,
   };
@@ -226,8 +257,40 @@ export function listening(episodes: Episode[], s: ReadSettings, date: ISODate) {
   const start = s.podcast_per === "week" ? addDays(date, -((dow(date) + 1) % 7)) : `${date.slice(0, 7)}-01`;
   const doneIn = episodes.filter((e) => e.status === "done" && e.done_on && e.done_on >= start && e.done_on <= date).length;
   const queue = episodes.filter((e) => e.status === "queue");
-  const next = queue.find((e) => e.for_run && dow(date) === 5) ?? queue[0] ?? null;
-  return { start, done: doneIn, goal: s.podcast_goal, met: doneIn >= s.podcast_goal, queue, next, longRun: dow(date) === 5 };
+  const playing = queue.filter((e) => e.started);
+  const next = queue.find((e) => e.for_run && dow(date) === 5) ?? playing[0] ?? queue[0] ?? null;
+  // each started episode is split over its 7 days, like an audiobook
+  const plans = playing
+    .filter((e) => e.minutes)
+    .map((e) => ({
+      episode: e,
+      today: today(episodeAsBook(e), e.today_on === date && e.today_min ? [{ id: "t", book_id: e.id, date, pages: e.today_min, minutes: e.today_min }] : [], date),
+    }));
+  return { start, done: doneIn, goal: s.podcast_goal, met: doneIn >= s.podcast_goal, queue, next, longRun: dow(date) === 5, plans };
+}
+
+/** An episode, seen as a 7-day audiobook (pages = minutes). `current` already includes today's listening. */
+export function episodeAsBook(e: Episode): Book {
+  return {
+    id: e.id, title: e.title, author: e.show, pages: e.minutes ?? 60, cover: e.cover, isbn: null, kind: "audio",
+    status: e.status === "done" ? "done" : "reading", current: e.current, started: e.started, target: e.target, finished: e.done_on,
+    takeaway: null, change: null, sort: 0,
+  };
+}
+
+// ---------------------------------------------------------------- the candle's themes (unlocked by reading, never bought)
+
+export type CandleTheme = { id: string; name: string; how: string; unlocked: boolean };
+export function candleThemes(marks: { id: string; earned: boolean }[], totalPages: number): CandleTheme[] {
+  const has = (id: string) => marks.some((m) => m.id === id && m.earned);
+  return [
+    { id: "beeswax", name: "Beeswax", how: "Yours from the first page", unlocked: true },
+    { id: "taper", name: "Crimson taper", how: "Finish your first book", unlocked: has("first") },
+    { id: "ghost", name: "Ghost flame", how: "Read 100 pages in a day", unlocked: has("p100") },
+    { id: "ink", name: "Black wax", how: "Reach chapter III (2,000 pages)", unlocked: totalPages >= 2000 },
+    { id: "fanous", name: "Fanous", how: "Read 10 days in Ramadan", unlocked: has("ramadan") },
+    { id: "ember", name: "Last ember", how: "Five books in one month", unlocked: has("five") },
+  ];
 }
 
 // ---------------------------------------------------------------- the shelf

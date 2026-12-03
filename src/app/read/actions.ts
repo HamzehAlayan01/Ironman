@@ -208,7 +208,43 @@ export async function addEpisode(e: { show?: string | null; title: string; cover
 }
 
 export async function episodeDone(id: string, done: boolean) {
-  return run(({ db }) => db.from("read_episodes").update({ status: done ? "done" : "queue", done_on: done ? todayISO() : null }).eq("id", uuid(id)));
+  return run(async ({ db }) => {
+    const { data, error } = await db.from("read_episodes").select("minutes").eq("id", uuid(id)).single();
+    if (error) return { error };
+    return db
+      .from("read_episodes")
+      .update({ status: done ? "done" : "queue", done_on: done ? todayISO() : null, ...(done && data.minutes ? { current: data.minutes } : {}) })
+      .eq("id", id);
+  });
+}
+
+/** Start an episode: its length is split over the next 7 days. */
+export async function startEpisode(id: string) {
+  const today = todayISO();
+  return run(({ db }) => db.from("read_episodes").update({ started: today, target: defaultTarget(today, "audio") }).eq("id", uuid(id)));
+}
+
+/** Minutes listened today; reaching the end marks it listened. Starts the 7-day window if it wasn't running. */
+export async function logEpisode(id: string, minutes: number) {
+  return run(async ({ db }) => {
+    const { data: e, error } = await db.from("read_episodes").select("minutes,current,started,today_on,today_min").eq("id", uuid(id)).single();
+    if (error) return { error };
+    const today = todayISO();
+    const add = int(minutes, 1, 1000);
+    const total = e.minutes ? Number(e.minutes) : null;
+    const now = total ? Math.min(total, Number(e.current) + add) : Number(e.current) + add;
+    const done = total != null && now >= total;
+    return db
+      .from("read_episodes")
+      .update({
+        current: now,
+        today_on: today,
+        today_min: (String(e.today_on) === today ? Number(e.today_min) : 0) + (now - Number(e.current)),
+        ...(e.started ? {} : { started: today, target: defaultTarget(today, "audio") }),
+        ...(done ? { status: "done", done_on: today } : {}),
+      })
+      .eq("id", id);
+  });
 }
 
 export async function episodeForRun(id: string, on: boolean) {

@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, useTransition } from "react";
 import {
   addBook,
@@ -11,7 +12,9 @@ import {
   episodeDone,
   episodeForRun,
   finishNotes,
+  logEpisode,
   logReading,
+  startEpisode,
   reviewHighlight,
   saveReadSettings,
   setBookStatus,
@@ -21,7 +24,10 @@ import {
 } from "@/app/read/actions";
 import type { FoundBook } from "@/app/api/read/books/route";
 import type { FoundEpisode, FoundShow } from "@/app/api/read/podcasts/route";
-import type { Book, BookKind, ReadSettings } from "@/lib/read";
+import type { Book, BookKind, CandleTheme, ReadSettings } from "@/lib/read";
+
+const CandleGL = dynamic(() => import("./CandleGL"), { ssr: false, loading: () => <span className="block h-full w-full" /> });
+const THEME_KEY = "read.candle.theme";
 
 export const rInput =
   "w-full rounded-xl border border-rose/10 bg-black/25 px-3 py-2.5 text-base font-semibold text-parch outline-none placeholder:text-parch/30 focus:border-crimson/70";
@@ -153,13 +159,28 @@ function readTimer(): Timer | null {
 }
 
 /** A candle that burns down over an hour. Survives closing the app; stop asks where you got to. */
-export function Candle({ book }: { book: Book }) {
+export function Candle({ book, themes = [] }: { book: Book; themes?: CandleTheme[] }) {
   const [t, setT] = useState<Timer | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [stopAt, setStopAt] = useState<number | null>(null);
   const [page, setPage] = useState("");
   const { pending, run, note } = useAction();
-  useEffect(() => setT(readTimer()), []);
+  const [theme, setTheme] = useState("beeswax");
+  const [picking, setPicking] = useState(false);
+  useEffect(() => {
+    setT(readTimer());
+    try {
+      const v = localStorage.getItem(THEME_KEY);
+      if (v && themes.some((x) => x.id === v && x.unlocked)) setTheme(v);
+    } catch {}
+  }, [themes]);
+  const choose = (id: string) => {
+    setTheme(id);
+    setPicking(false);
+    try {
+      localStorage.setItem(THEME_KEY, id);
+    } catch {}
+  };
   useEffect(() => {
     if (!t || stopAt) return;
     const id = setInterval(() => setNow(Date.now()), 1000);
@@ -170,7 +191,7 @@ export function Candle({ book }: { book: Book }) {
   const elapsed = mine ? Math.max(0, (stopAt ?? now) - t!.start) : 0;
   const mins = Math.floor(elapsed / 60000);
   const secs = Math.floor((elapsed % 60000) / 1000);
-  const height = 64 * Math.max(0.12, 1 - elapsed / 3_600_000);
+  const burn = Math.min(1, elapsed / 3_600_000);
   const start = () => {
     const v = { bookId: book.id, start: Date.now() };
     try {
@@ -191,12 +212,35 @@ export function Candle({ book }: { book: Book }) {
   if (other) return <p className="font-mono text-[11px] text-parch/40">the candle is lit on another book</p>;
   return (
     <div className="flex items-end gap-4">
-      <div className="flex h-24 w-8 items-end justify-center" aria-hidden>
-        <div className="candle" style={{ height: mine ? height : 64 }}>
-          {mine && !stopAt && <span className="flame" />}
-        </div>
+      <div className="relative h-44 w-28 shrink-0 overflow-hidden rounded-xl bg-[radial-gradient(70%_60%_at_50%_45%,#24100f_0%,#0c0607_80%)]">
+        <CandleGL theme={theme} lit={!!mine && !stopAt} burn={mine ? burn : 0} />
+        {themes.length > 1 && (
+          <button
+            className="absolute bottom-1.5 right-1.5 rounded-full bg-black/50 px-2 py-0.5 font-mono text-[9px] text-parch/60 hover:text-parch"
+            onClick={() => setPicking(!picking)}
+            aria-label="change the candle"
+          >
+            {themes.find((x) => x.id === theme)?.name.toLowerCase() ?? "candle"} ▾
+          </button>
+        )}
       </div>
       <div className="min-w-0 flex-1 space-y-2">
+        {picking && (
+          <ul className="space-y-1">
+            {themes.map((x) => (
+              <li key={x.id}>
+                <button
+                  disabled={!x.unlocked}
+                  onClick={() => choose(x.id)}
+                  className={`w-full rounded-lg px-2 py-1 text-left text-xs transition ${x.id === theme ? "bg-crimson/30 text-parch" : x.unlocked ? "text-parch/80 hover:bg-parch/5" : "text-parch/35"}`}
+                  title={x.how}
+                >
+                  {x.unlocked ? x.name : `◌ ${x.name} — ${x.how}`}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
         {!mine && (
           <button className={ghost} onClick={start}>
             light the candle · start reading
@@ -400,19 +444,35 @@ export function AddBook() {
         <input type="hidden" name="isbn" value={f.isbn} />
         <input name="title" className={`${rInput} col-span-6`} placeholder="title" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} required />
         <input name="author" className={`${rInput} col-span-4`} placeholder="author" value={f.author} onChange={(e) => setF({ ...f, author: e.target.value })} />
-        <input
-          name="pages"
-          className={`${rInput} col-span-2 tabular-nums`}
-          placeholder={f.kind === "audio" ? "minutes" : "pages"}
-          inputMode="numeric"
-          value={f.pages}
-          onChange={(e) => setF({ ...f, pages: e.target.value.replace(/\D/g, ""), kind: f.kind === "audio" ? "audio" : kindFor(Number(e.target.value) || null) })}
-          required
-        />
+        {f.kind === "audio" ? (
+          <>
+            {/* audiobooks are typed in hours, stored in minutes */}
+            <input type="hidden" name="pages" value={Math.round((Number(f.pages) || 0) * 60) || ""} />
+            <input
+              className={`${rInput} col-span-2 tabular-nums`}
+              placeholder="hours"
+              inputMode="decimal"
+              value={f.pages}
+              onChange={(e) => setF({ ...f, pages: e.target.value.replace(/[^\d.]/g, "") })}
+              aria-label="length in hours"
+              required
+            />
+          </>
+        ) : (
+          <input
+            name="pages"
+            className={`${rInput} col-span-2 tabular-nums`}
+            placeholder="pages"
+            inputMode="numeric"
+            value={f.pages}
+            onChange={(e) => setF({ ...f, pages: e.target.value.replace(/\D/g, ""), kind: kindFor(Number(e.target.value) || null) })}
+            required
+          />
+        )}
         <input type="hidden" name="kind" value={f.kind} />
         <div className="col-span-6 flex flex-wrap gap-1.5">
           {(["week", "long", "audio"] as BookKind[]).map((k) => (
-            <button type="button" key={k} className={chip(f.kind === k)} onClick={() => setF({ ...f, kind: k })}>
+            <button type="button" key={k} className={chip(f.kind === k)} onClick={() => setF({ ...f, kind: k, pages: k === f.kind ? f.pages : "" })}>
               {k === "week" ? "work-week" : k === "long" ? "weekend (long)" : "audiobook"}
             </button>
           ))}
@@ -777,5 +837,27 @@ export function ReadSettingsForm({ s }: { s: ReadSettings }) {
         </button>
       </div>
     </form>
+  );
+}
+
+/** Start an episode (its length is split over 7 days) or log minutes listened. */
+export function EpisodeLog({ id, started, minutes }: { id: string; started: boolean; minutes: number | null }) {
+  const { pending, run, note } = useAction();
+  return (
+    <div className="space-y-1.5">
+      <span className="flex flex-wrap gap-1.5">
+        {!started && minutes ? (
+          <button className={chip(false)} disabled={pending} onClick={() => run(() => startEpisode(id), "Started — 7 days")}>
+            start · {Math.ceil(minutes / 7)} min a day
+          </button>
+        ) : null}
+        {[10, 20, 30].map((m) => (
+          <button key={m} className={chip(false)} disabled={pending} onClick={() => run(() => logEpisode(id, m), `+${m} min`)}>
+            +{m} min
+          </button>
+        ))}
+      </span>
+      {note}
+    </div>
   );
 }

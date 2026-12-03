@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { EpisodeActions, PodcastFinder, ReadSettingsForm } from "@/components/ReadForms";
+import { EpisodeActions, EpisodeLog, PodcastFinder, ReadSettingsForm } from "@/components/ReadForms";
 import { fmtShort } from "@/lib/dates";
 import { getRead } from "@/lib/readData";
 
@@ -58,10 +58,14 @@ export default async function Listen() {
                   <span className="block truncate text-sm text-parch">{e.title}</span>
                   <span className="block truncate font-mono text-[11px] text-parch/45">
                     {e.show ?? "—"}
-                    {e.minutes ? ` · ${e.minutes} min` : ""}
+                    {e.minutes ? ` · ${e.started ? `${e.current}/${e.minutes}` : e.minutes} min` : ""}
+                    {e.target ? ` · by ${fmtShort(e.target)}` : ""}
                   </span>
                 </span>
                 <EpisodeActions e={e} />
+                <div className="w-full pl-14">
+                  <EpisodeLog id={e.id} started={!!e.started} minutes={e.minutes} />
+                </div>
               </li>
             ))}
             {listen.queue.length === 0 && <li className="py-2 font-mono text-xs text-parch/50">Empty. Find one on the left.</li>}

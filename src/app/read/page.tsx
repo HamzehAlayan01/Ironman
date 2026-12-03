@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { Cover } from "@/components/ReadBits";
-import { Candle, HighlightForm, LogReading, ReviewButtons, DrawBook } from "@/components/ReadForms";
+import { Candle, DrawBook, EpisodeLog, HighlightForm, LogReading, ReviewButtons } from "@/components/ReadForms";
 import { DOW, fmtDay } from "@/lib/dates";
 import { KIND_LABEL, roman } from "@/lib/read";
 import { getRead } from "@/lib/readData";
 
 export default async function ReadToday() {
-  const { data, reading, rhythm, resurfaced, listen, titleOf } = await getRead();
+  const { data, reading, rhythm, resurfaced, listen, titleOf, candles } = await getRead();
   const pile = data.books.filter((b) => b.status === "queue");
   const desk = data.books.filter((b) => b.status !== "done" && b.status !== "dropped");
 
@@ -56,7 +56,7 @@ export default async function ReadToday() {
 
               <div className="mt-4 grid gap-4 md:grid-cols-[1fr_auto]">
                 <LogReading book={b} />
-                <Candle book={b} />
+                <Candle book={b} themes={candles} />
               </div>
             </section>
           );
@@ -106,7 +106,7 @@ export default async function ReadToday() {
               <dd className="mt-1 text-xl font-bold tabular-nums text-parch">{rhythm.pagesMonth.toLocaleString()}</dd>
             </div>
             <div>
-              <dt className="text-parch/45">books · {data.today.slice(0, 4)}</dt>
+              <dt className="text-parch/45">books · {rhythm.year}</dt>
               <dd className="mt-1 text-xl font-bold tabular-nums text-parch">
                 {rhythm.booksYear}
                 <span className="text-sm text-parch/40">/{data.settings.year_books}</span>
@@ -147,25 +147,39 @@ export default async function ReadToday() {
           </section>
         )}
 
-        {/* listening */}
-        <Link href="/read/listen" className="r-card block p-5 transition hover:border-rose/25">
-          <div className="flex items-baseline justify-between">
+        {/* listening: each started episode is split over its 7 days */}
+        <section className="r-card p-5">
+          <Link href="/read/listen" className="flex items-baseline justify-between">
             <div className="r-label">listen · this {data.settings.podcast_per}</div>
             <div className={`font-mono text-xs ${listen.met ? "text-sage" : "text-parch/55"}`}>
               {listen.done}/{listen.goal}
-              {listen.met ? " ✓" : ""}
+              {listen.met ? " ✓" : ""} →
             </div>
-          </div>
-          {listen.next ? (
-            <p className="mt-2 text-sm text-parch/85">
-              <span className="text-parch/45">{listen.longRun && listen.next.for_run ? "for today's long run: " : "next: "}</span>
-              {listen.next.title}
-              {listen.next.show ? <span className="text-parch/45"> · {listen.next.show}</span> : null}
-            </p>
-          ) : (
-            <p className="mt-2 text-sm text-parch/60">The queue is empty — find an episode.</p>
+          </Link>
+          {listen.plans.map(({ episode: e, today: t }) => (
+            <div key={e.id} className="mt-3 space-y-2">
+              <p className="text-sm text-parch/85">
+                {e.title}
+                {e.show ? <span className="text-parch/45"> · {e.show}</span> : null}
+              </p>
+              <p className="font-mono text-[11px] text-parch/50">
+                {t.pages > 0 ? `${t.pages} min today` : "today's minutes are in"} · {e.current}/{e.minutes} min · {t.slid ? `no rush — ${fmtDay(t.finish)}` : `done by ${fmtDay(t.finish)}`}
+              </p>
+              <EpisodeLog id={e.id} started minutes={e.minutes} />
+            </div>
+          ))}
+          {listen.plans.length === 0 && listen.next && (
+            <div className="mt-3 space-y-2">
+              <p className="text-sm text-parch/85">
+                <span className="text-parch/45">{listen.longRun && listen.next.for_run ? "for today's long run: " : "next: "}</span>
+                {listen.next.title}
+                {listen.next.show ? <span className="text-parch/45"> · {listen.next.show}</span> : null}
+              </p>
+              <EpisodeLog id={listen.next.id} started={!!listen.next.started} minutes={listen.next.minutes} />
+            </div>
           )}
-        </Link>
+          {!listen.next && <p className="mt-2 text-sm text-parch/60">The queue is empty — find an episode.</p>}
+        </section>
 
         <details className="r-card p-5">
           <summary className="cursor-pointer list-none font-mono text-sm text-parch/80 hover:text-parch">+ a highlight</summary>

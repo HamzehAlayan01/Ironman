@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chapter, defaultTarget, isReadingDay, listening, readingDays, resurface, review, rhythm, roman, spine, today, type Book, type Highlight, type Session } from "../src/lib/read.ts";
+import { candleThemes, chapter, defaultTarget, readingYear, isReadingDay, listening, readingDays, resurface, review, rhythm, roman, spine, today, type Book, type Highlight, type Session } from "../src/lib/read.ts";
 
 const book = (extra: Partial<Book> = {}): Book => ({
   id: "b", title: "A book", author: null, pages: 300, cover: null, isbn: null, kind: "week", status: "reading",
@@ -16,9 +16,21 @@ test("work-week books are read Sun–Thu, the long book Fri/Sat", () => {
   assert.deepEqual(readingDays("2026-12-03", "2026-12-07", "week"), ["2026-12-03", "2026-12-06", "2026-12-07"]);
 });
 
-test("default finish: 300 pages = 5 work mornings, 800 = 8 weekend days", () => {
+test("default finish: short = 5 work mornings, long = the weekends of a month, audio = 7 days", () => {
   assert.equal(defaultTarget("2026-12-06", "week", 300), "2026-12-10"); // Sun → Thu
-  assert.equal(defaultTarget("2026-12-04", "long", 800), "2026-12-26"); // 4 weekends
+  assert.equal(defaultTarget("2026-12-03", "week", 300), "2026-12-09"); // Thu, Sun, Mon, Tue, Wed
+  assert.equal(defaultTarget("2026-12-04", "long", 800), "2027-01-02"); // last Fri/Sat before 4 Jan
+  assert.equal(defaultTarget("2026-12-03", "audio", 420), "2026-12-09");
+});
+
+test("an audiobook is split over its 7 days; the reading year starts in December 2026", () => {
+  const t = today(book({ kind: "audio", pages: 420, target: "2026-12-09" }), [], "2026-12-03");
+  assert.equal(t.pages, 60); // 7 hours over 7 days
+  assert.equal(readingYear("2026-12-20"), "2027");
+  assert.equal(readingYear("2027-03-01"), "2027");
+  assert.equal(readingYear("2028-01-01"), "2028");
+  const r = rhythm([book({ status: "done", finished: "2026-12-20" })], [], "2027-01-05");
+  assert.equal(r.booksYear, 1);
 });
 
 test("today's pages spread what's left over the days to the target, and count what's read today", () => {
@@ -60,7 +72,7 @@ test("vault: due highlights first, keep spaces them out, again brings them back 
 });
 
 test("listening: weeks run Sat → Fri, Friday suggests the long-run episode", () => {
-  const ep = (id: string, status: "queue" | "done", done_on: string | null, for_run = false) => ({ id, show: null, title: id, cover: null, url: null, minutes: null, status, done_on, for_run });
+  const ep = (id: string, status: "queue" | "done", done_on: string | null, for_run = false) => ({ id, show: null, title: id, cover: null, url: null, minutes: null, status, done_on, for_run, current: 0, started: null, target: null });
   const eps = [ep("old", "done", "2026-12-04"), ep("x", "queue", null), ep("run", "queue", null, true), ep("new", "done", "2026-12-06")];
   const l = listening(eps, { podcast_goal: 1, podcast_per: "week", year_books: 60 }, "2026-12-11"); // Fri
   assert.equal(l.start, "2026-12-05");
@@ -73,4 +85,15 @@ test("spines: colour from the title, thickness from the pages", () => {
   const a = spine({ title: "Same", pages: 300, kind: "week" });
   assert.deepEqual(spine({ title: "Same", pages: 300, kind: "week" }), a);
   assert.ok(spine({ title: "x", pages: 900, kind: "long" }).width > a.width);
+});
+
+test("a started podcast is split over 7 days; candle themes unlock from reading", () => {
+  const e = { id: "p", show: "S", title: "E", cover: null, url: null, minutes: 70, status: "queue" as const, done_on: null, for_run: false, current: 20, started: "2026-12-03", target: "2026-12-09" };
+  const l = listening([e], { podcast_goal: 1, podcast_per: "week", year_books: 60 }, "2026-12-05");
+  assert.equal(l.plans[0].today.pages, 10); // 50 left over Sat–Wed
+  // after 10 minutes today, today's share is done
+  const after = listening([{ ...e, current: 30, today_on: "2026-12-05", today_min: 10 }], { podcast_goal: 1, podcast_per: "week", year_books: 60 }, "2026-12-05");
+  assert.equal(after.plans[0].today.pages, 0);
+  const th = candleThemes([{ id: "first", earned: true }], 2100);
+  assert.deepEqual(th.filter((t) => t.unlocked).map((t) => t.id), ["beeswax", "taper", "ink"]);
 });

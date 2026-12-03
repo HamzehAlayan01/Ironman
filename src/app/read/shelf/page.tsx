@@ -1,20 +1,20 @@
 import { Cover, Spine } from "@/components/ReadBits";
 import { AddBook, BookActions, DrawBook, FinishCard } from "@/components/ReadForms";
 import { fmtShort } from "@/lib/dates";
-import { KIND_LABEL } from "@/lib/read";
+import { KIND_LABEL, readingYear } from "@/lib/read";
 import { getRead } from "@/lib/readData";
 
 export const metadata = { title: "shelf · read" };
 
 export default async function Shelf() {
-  const { data, badges, rhythm } = await getRead();
+  const { data, badges, rhythm, candles } = await getRead();
   const { books, settings, today } = data;
   const desk = books.filter((b) => b.status === "reading");
   const pile = books.filter((b) => b.status === "queue");
   const done = books.filter((b) => b.status === "done" && b.finished).sort((a, b) => (a.finished! < b.finished! ? -1 : 1));
   const dropped = books.filter((b) => b.status === "dropped");
-  const years = [...new Set(done.map((b) => b.finished!.slice(0, 4)))].sort().reverse();
-  if (!years.includes(today.slice(0, 4))) years.unshift(today.slice(0, 4));
+  const years = [...new Set(done.map((b) => readingYear(b.finished!)))].sort().reverse();
+  if (!years.includes(readingYear(today))) years.unshift(readingYear(today));
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1.3fr]">
@@ -89,12 +89,12 @@ export default async function Shelf() {
         )}
 
         {years.map((y) => {
-          const row = done.filter((b) => b.finished!.startsWith(y));
-          const isNow = y === today.slice(0, 4);
+          const row = done.filter((b) => readingYear(b.finished!) === y);
+          const isNow = y === readingYear(today);
           return (
             <section key={y} className="r-card p-5">
               <div className="flex items-baseline justify-between">
-                <div className="r-label">{y}</div>
+                <div className="r-label">{y === "2027" ? "2027 · from December 2026" : y}</div>
                 <div className="font-mono text-[11px] text-parch/45">
                   {row.length}
                   {isNow ? ` / ${settings.year_books}` : ""} books · {row.reduce((a, b) => a + (b.kind === "audio" ? 0 : b.pages), 0).toLocaleString()} pages
@@ -151,6 +151,15 @@ export default async function Shelf() {
                 <div className={`font-mono text-lg font-bold ${b.earned ? "text-rose" : "text-parch/40"}`}>{b.code}</div>
                 <div className="mt-1 text-xs text-parch/85">{b.name}</div>
                 <div className="font-mono text-[10px] text-parch/40">{b.desc}</div>
+              </li>
+            ))}
+          </ul>
+          <div className="r-label mt-5">candles</div>
+          <ul className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {candles.map((c) => (
+              <li key={c.id} className={`rounded-xl border px-3 py-2 ${c.unlocked ? "border-crimson/40 bg-wine/20" : "border-rose/10 opacity-50"}`}>
+                <div className="text-xs text-parch/90">{c.name}</div>
+                <div className="font-mono text-[10px] text-parch/45">{c.unlocked ? "lit on today's books" : c.how}</div>
               </li>
             ))}
           </ul>

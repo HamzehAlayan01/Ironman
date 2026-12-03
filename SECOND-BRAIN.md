@@ -25,6 +25,8 @@ highlight to reread, ten minutes of cello. The rooms are where you go to dig in.
 ## Ideas per room
 
 ### read — highlights vault
+- Later (his idea, 3 Dec): community reading — share a candle session (pages, minutes) like a Strava activity; no route,
+  so it's about how much you read, not how it's measured.
 - Save highlights from books, audiobooks and podcasts from the phone in a few seconds.
 - Resurface 3 a day, spaced out over time, so they're actually remembered.
 - Best highlights become quote cards in 42k (I said I'd bring my own quotes — this is where they come from).
