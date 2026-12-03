@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { CountUp } from "@/components/CountUp";
-import { BillTick, CasualLog, DeleteMove, SplitForm } from "@/components/MoneyForms";
+import { BillBucket, CasualLog, DeleteMove, SplitForm } from "@/components/MoneyForms";
 import { DOW, fmtShort } from "@/lib/dates";
-import { jd } from "@/lib/money";
+import { extraSplit, GROUPS, jd } from "@/lib/money";
+import { GROUP_COLOR } from "@/lib/moneyLook";
 import { getMoney } from "@/lib/moneyData";
 
 export default async function MoneyWeek() {
@@ -15,18 +16,22 @@ export default async function MoneyWeek() {
   const firstMove = moves.reduce<string | null>((a, m) => (!a || m.date < a ? m.date : a), null);
 
   // money that's waiting to go into jars
+  const ranked = [...open.filter((j) => j.priority), ...open.filter((j) => !j.priority)];
   const jarOptions = (suggest: Map<string, number>) => [
-    ...open.map((j) => ({
+    ...ranked.map((j) => ({
       id: j.id,
       name: j.name,
       suggest: suggest.get(j.id) ?? 0,
-      hint: j.due ? `by ${fmtShort(j.due)} · ${jd(j.remaining)} to go` : `${jd(j.remaining)} to go`,
+      hint: `${j.priority ? "priority · " : ""}${j.due ? `by ${fmtShort(j.due)} · ` : ""}${jd(j.remaining)} to go`,
     })),
     ...emergency.map((e) => ({ id: e.id, name: e.name, suggest: suggest.get(e.id) ?? 0, hint: `${jd(e.balance)} / ${jd(e.target)}` })),
   ];
   const showPayday = cycle.isPaydayWeek && !cycle.paydaySplitDone && month.free > 0 && open.length > 0 && !!firstMove && firstMove <= cycle.start;
   const showLeftover = week.last.counts && !week.last.rolled && week.last.left > 0 && open.length + emergency.length > 0;
-  const soonest = open.find((j) => j.remaining > 0) ?? null;
+  const extra = (amount: number) => new Map(extraSplit(amount, goals).map((x) => [x.jar.id, x.amount] as [string, number]));
+  const buckets = GROUPS.filter((g) => g !== "income")
+    .map((g) => ({ g, rows: cycle.bills.filter((b) => b.line.grp === g) }))
+    .filter((b) => b.rows.length > 0);
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1.25fr_1fr]">
@@ -123,7 +128,7 @@ export default async function MoneyWeek() {
             <div className="m-label !text-leaf">{m.note ?? "extra income"} · {fmtShort(m.date)}</div>
             <p className="mt-2 text-lg font-bold text-cream">{jd(m.amount)} JD came in. Give every dinar a job.</p>
             <div className="mt-3">
-              <SplitForm tag={`split:${m.id}`} total={m.amount} options={jarOptions(new Map(splitMap(m.amount, open)))} dismissId={m.id} />
+              <SplitForm tag={`split:${m.id}`} total={m.amount} options={jarOptions(extra(m.amount))} dismissId={m.id} />
             </div>
           </section>
         ))}
@@ -149,7 +154,7 @@ export default async function MoneyWeek() {
               <SplitForm
                 tag={`leftover:${week.last.start}`}
                 total={week.last.left}
-                options={jarOptions(new Map(soonest ? [[soonest.id, week.last.left]] : emergency[0] ? [[emergency[0].id, week.last.left]] : []))}
+                options={jarOptions(extra(week.last.left))}
                 action="bank it"
               />
             </div>
@@ -173,14 +178,14 @@ export default async function MoneyWeek() {
               "Everything monthly is paid or set aside."
             )}
           </p>
-          <ul className="mt-3 divide-y divide-cream/[0.06]">
-            {cycle.bills.map(({ line, paid }) => (
-              <li key={line.id} className="flex items-center gap-3 py-2">
-                <BillTick lineId={line.id} amount={line.amount} paidId={paid?.id ?? null} />
-                <span className={`min-w-0 flex-1 truncate text-sm ${paid ? "text-cream/45 line-through decoration-cream/30" : "text-cream/85"}`}>{line.name}</span>
-                {line.every > 1 && <span className="font-mono text-[10px] text-cream/35">every {line.every} mo</span>}
-                <span className="font-mono text-sm tabular-nums text-cream/80">{jd(line.amount)}</span>
-              </li>
+          <ul className="mt-2 divide-y divide-cream/[0.06]">
+            {buckets.map(({ g, rows }) => (
+              <BillBucket
+                key={g}
+                name={g}
+                color={GROUP_COLOR[g]}
+                items={rows.map(({ line, paid }) => ({ id: line.id, name: line.name, amount: line.amount, every: line.every, paidId: paid?.id ?? null }))}
+              />
             ))}
           </ul>
           {cycle.bills.length === 0 && (
@@ -203,18 +208,4 @@ export default async function MoneyWeek() {
       </div>
     </div>
   );
-}
-
-function splitMap(amount: number, open: { id: string; remaining: number; paydaysLeft: number; perPayday: number; status: string }[]): [string, number][] {
-  // extra income goes to the soonest jars first, filling each before the next
-  let left = amount;
-  const out: [string, number][] = [];
-  for (const j of open) {
-    if (left <= 0) break;
-    if (j.remaining <= 0) continue;
-    const give = Math.min(left, j.remaining);
-    out.push([j.id, Math.round(give * 100) / 100]);
-    left -= give;
-  }
-  return out;
 }

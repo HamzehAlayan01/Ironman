@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { casualWeek, cycleFor, monthly, paydaysBetween, planJars, split, weekFor, type Jar, type Line, type Move } from "../src/lib/money.ts";
+import { casualWeek, cycleFor, extraSplit, monthly, paydaysBetween, planJars, split, weekFor, type Jar, type Line, type Move } from "../src/lib/money.ts";
 
 const S = { payday: 27, weekly: 50, week_start: 0 };
 let n = 0;
@@ -74,4 +74,11 @@ test("casual weeks only count from the first casual spend (a jar deposit doesn't
   const w = casualWeek(moves, "2026-12-07", S);
   assert.equal(w.last.counts, false);
   assert.equal(w.streak, 0);
+});
+
+test("extra income goes to the priority jar first, then the soonest", () => {
+  const jars = [jar("shoes", 130, "2027-01-31"), jar("car", 2000, "2028-01-31", { priority: true })];
+  const v = planJars(jars, [mv("2026-12-03", "save", 800, { jar_id: "car" })], 150, "2026-12-03", S);
+  assert.deepEqual(extraSplit(285, v).map((x) => [x.jar.id, x.amount]), [["car", 285]]);
+  assert.deepEqual(extraSplit(1300, v).map((x) => [x.jar.id, x.amount]), [["car", 1200], ["shoes", 100]]);
 });

@@ -138,6 +138,12 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
   moves, e.g. Qafza) cover every target due up to it; payday split = pace per jar, overflow to the soonest. Extra
   income that arrives is offered as a split on the week page ("it didn't come" deletes it). Splits are tagged in the
   move note (`payday:<date>`, `split:<id>`, `leftover:<week start>`) so they're offered once.
+- 3 Dec, round 2 (his asks): **no emergency fund** (family is his safety net — the 800 went to the car); the car down
+  payment is the one **priority** jar (`money_jars.priority`): extra income and leftovers are suggested there first
+  (`extraSplit`), on-track maths unchanged. Month checklist is **buckets** by group (tick a bucket or open it,
+  optimistic). Jars can **move / take out** money (`moveJar`: spend_jar + save, note `move:<id>`). Speed: no backdrop
+  blur, still grain, `loading.tsx`, tabs light up on tap, actions revalidate only `/money` + `/`, 42k rewards stream in
+  via Suspense on jars. Layout max width 1480 px.
 - 42k rewards show on their jars (earned / % xp); "bought it" warns if not earned. Money never touches 42k's score,
   streak or green day. Writes: `src/app/money/actions.ts`; UI: `components/MoneyForms.tsx`, `MoneyTabs.tsx`.
 

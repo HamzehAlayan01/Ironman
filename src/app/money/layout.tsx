@@ -21,7 +21,7 @@ const LEAVES = [
 export default async function MoneyLayout({ children }: { children: ReactNode }) {
   const { data } = await getMoney();
   return (
-    <div className="relative min-h-dvh text-cream">
+    <div className="money-room relative min-h-dvh text-cream">
       <div className="autumn fixed inset-0" aria-hidden />
       <div className="leaves" aria-hidden>
         {LEAVES.map((x, i) => (
@@ -35,7 +35,7 @@ export default async function MoneyLayout({ children }: { children: ReactNode })
             demo mode — sample data, nothing is saved
           </div>
         )}
-        <header className="mx-auto flex w-full max-w-5xl items-end justify-between gap-4 px-4 pt-6 md:px-8 md:pt-10">
+        <header className="mx-auto flex w-full max-w-[1480px] items-end justify-between gap-4 px-4 pt-6 md:px-8 md:pt-10">
           <div>
             <Link href="/" className="font-mono text-[11px] text-cream/50 transition hover:text-cream">
               ← all rooms
@@ -46,7 +46,7 @@ export default async function MoneyLayout({ children }: { children: ReactNode })
           </div>
           <MoneyTabs />
         </header>
-        <main className="stagger mx-auto w-full max-w-5xl space-y-4 px-4 pb-20 pt-6 md:px-8">{children}</main>
+        <main className="stagger mx-auto w-full max-w-[1480px] space-y-4 px-4 pb-20 pt-6 md:px-8">{children}</main>
       </div>
     </div>
   );

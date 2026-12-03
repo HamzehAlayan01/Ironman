@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { JarActions, JarForm } from "@/components/MoneyForms";
 import { fmtShort } from "@/lib/dates";
 import { getApp } from "@/lib/load";
@@ -15,24 +16,14 @@ const STATUS: Record<JarView["status"], { label: string; cls: string }> = {
 };
 
 export default async function Jars() {
-  const [{ month, goals, emergency }, { game }] = await Promise.all([getMoney(), getApp()]);
-  const rewards = new Map(game.rewards.map((r) => [r.id, r]));
-  const open = goals.filter((j) => j.status !== "done");
+  const { month, goals, emergency } = await getMoney();
+  const open = [...goals.filter((j) => j.status !== "done" && j.priority), ...goals.filter((j) => j.status !== "done" && !j.priority)];
+  const others = (id: string) => [...open, ...emergency].filter((j) => j.id !== id).map((j) => ({ id: j.id, name: j.name }));
   const done = goals.filter((j) => j.status === "done");
   const inGoals = open.reduce((a, j) => a + Math.max(0, j.balance), 0);
   const toGo = open.reduce((a, j) => a + j.remaining, 0);
   const short = open.filter((j) => j.status === "short");
 
-  const rewardBits = (j: JarView) => {
-    if (!j.reward) return null;
-    const r = rewards.get(j.reward);
-    if (!r) return null;
-    if (r.claimedAt) return { line: "42k · claimed", warn: null };
-    if (r.unlocked) return { line: "42k · earned — go get it", warn: null };
-    const left = r.conditions.filter((c) => !c.done).map((c) => c.label);
-    const line = `42k · ${Math.round(r.pointsProgress * 100)}% of ${r.points.toLocaleString()} xp${left.length ? ` · ${left.join(" · ")}` : ""}`;
-    return { line, warn: "Not earned in 42k yet. The money can wait for you — that's the deal." };
-  };
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_1.4fr]">
@@ -52,7 +43,7 @@ export default async function Jars() {
               {e.progress < 1 ? ` · ${jd(e.target - e.balance)} JD to go` : " · full"}
             </p>
             <div className="mt-4">
-              <JarActions jar={e} balance={e.balance} />
+              <JarActions jar={e} balance={e.balance} others={others(e.id)} />
             </div>
           </section>
         ))}
@@ -97,12 +88,14 @@ export default async function Jars() {
       <div className="space-y-3">
         {open.map((j) => {
           const st = STATUS[j.status];
-          const rb = rewardBits(j);
           return (
-            <section key={j.id} className="m-card p-5">
+            <section key={j.id} className={`m-card p-5 ${j.priority ? "!border-rust/45" : ""}`}>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <h2 className="truncate text-lg font-bold text-cream">{j.name}</h2>
+                  <h2 className="truncate text-lg font-bold text-cream">
+                    {j.priority && <span className="mr-2 align-middle font-mono text-[10px] font-normal uppercase tracking-widest text-leaf">priority</span>}
+                    {j.name}
+                  </h2>
                   <div className="mt-0.5 font-mono text-[11px] text-cream/50">
                     {j.due ? `by ${fmtShort(j.due)} ${j.due.slice(0, 4)}` : "no date"}
                     {j.paydaysLeft > 0 && j.remaining > 0 ? ` · ${j.paydaysLeft} payday${j.paydaysLeft === 1 ? "" : "s"} · ~${jd(Math.ceil(j.perPayday))} each` : ""}
@@ -122,12 +115,18 @@ export default async function Jars() {
               <div className="wicker mt-2 h-2 overflow-hidden rounded-full">
                 <div className={`m-fill h-full rounded-full ${j.progress >= 1 ? "full" : ""}`} style={{ width: `${j.progress * 100}%` }} />
               </div>
-              {rb && <p className={`mt-2 font-mono text-[11px] ${rb.warn ? "text-cream/50" : "text-[#a9c79a]"}`}>{rb.line}</p>}
+              {j.reward && (
+                <Suspense fallback={<p className="mt-2 h-4" />}>
+                  <RewardLine id={j.reward} />
+                </Suspense>
+              )}
               {j.note && <p className="mt-2 text-xs text-cream/55">{j.note}</p>}
               <details className="mt-3">
                 <summary className="cursor-pointer list-none font-mono text-[11px] text-cream/45 hover:text-cream">manage ↓</summary>
                 <div className="mt-3">
-                  <JarActions jar={j} balance={j.balance} rewardNote={rb?.warn ?? null} />
+                  <Suspense fallback={<JarActions jar={j} balance={j.balance} others={others(j.id)} />}>
+                    <Manage jar={j} others={others(j.id)} />
+                  </Suspense>
                 </div>
               </details>
             </section>
@@ -154,4 +153,29 @@ export default async function Jars() {
       </div>
     </div>
   );
+}
+
+// 42k rewards stream in after the jars (42k's data is the heavy part of this page)
+async function reward(id: string) {
+  const { game } = await getApp();
+  const r = game.rewards.find((x) => x.id === id);
+  if (!r) return null;
+  if (r.claimedAt) return { line: "42k · claimed", warn: null };
+  if (r.unlocked) return { line: "42k · earned — go get it", warn: null };
+  const left = r.conditions.filter((c) => !c.done).map((c) => c.label);
+  return {
+    line: `42k · ${Math.round(r.pointsProgress * 100)}% of ${r.points.toLocaleString()} xp${left.length ? ` · ${left.join(" · ")}` : ""}`,
+    warn: "Not earned in 42k yet. The money can wait for you — that's the deal.",
+  };
+}
+
+async function RewardLine({ id }: { id: string }) {
+  const rb = await reward(id);
+  if (!rb) return null;
+  return <p className={`mt-2 font-mono text-[11px] ${rb.warn ? "text-cream/50" : "text-[#a9c79a]"}`}>{rb.line}</p>;
+}
+
+async function Manage({ jar, others }: { jar: JarView; others: { id: string; name: string }[] }) {
+  const rb = jar.reward ? await reward(jar.reward) : null;
+  return <JarActions jar={jar} balance={jar.balance} others={others} rewardNote={rb?.warn ?? null} />;
 }

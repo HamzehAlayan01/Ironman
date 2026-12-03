@@ -2,20 +2,9 @@ import { CarCheck, DeleteMove, IncomeForm, LineForm, LineRow, MoneySettingsForm 
 import { fmtShort } from "@/lib/dates";
 import { GROUPS, jd } from "@/lib/money";
 import { getMoney } from "@/lib/moneyData";
+import { GROUP_COLOR } from "@/lib/moneyLook";
 
 export const metadata = { title: "plan · money" };
-
-const GROUP_COLOR: Record<string, string> = {
-  bills: "#c9cfd3",
-  subscriptions: "#8fae8a",
-  transport: "#b6773f",
-  food: "#d9773d",
-  home: "#e08a4b",
-  fitness: "#c2582a",
-  other: "#6f8a80",
-  casual: "#efe4d2",
-  free: "#a9c79a",
-};
 
 export default async function MoneyPlan() {
   const { data, month } = await getMoney();

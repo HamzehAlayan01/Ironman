@@ -60,6 +60,7 @@ async function load(): Promise<MoneyData> {
       note: s(r.note),
       sort: n(r.sort),
       done_at: d(r.done_at),
+      priority: !!r.priority,
     })),
     moves: (moves.data ?? []).map((r) => ({
       id: String(r.id),
@@ -124,7 +125,7 @@ export function demoMoney(): MoneyData {
     done_at: null,
   });
   const jars = [
-    J("j0", "Emergency fund", 1500, null, null, "emergency"),
+    { ...J("j0", "Car down payment", 2000, addDays(today, 400)), priority: true },
     J("j1", "Running shoes", 120, addDays(today, 50), "shoes"),
     J("j2", "Running watch", 220, addDays(today, 110), "kit"),
     J("j3", "Trip", 600, addDays(today, 160)),

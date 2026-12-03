@@ -21,6 +21,8 @@ export type Jar = {
   note: string | null;
   sort: number;
   done_at: ISODate | null;
+  /** The one he's pushing (the car): extra income and leftovers go here first. Doesn't change the on-track maths. */
+  priority?: boolean;
 };
 
 /**
@@ -211,6 +213,21 @@ export function split(amount: number, jars: JarView[]): { jar: JarView; amount: 
     }
   }
   return open.filter((j) => out.has(j.id)).map((j) => ({ jar: j, amount: out.get(j.id)! }));
+}
+
+/** Extra money (Qafza, last week's leftover): the priority jar first, then the soonest jars, filling each in turn. */
+export function extraSplit(amount: number, jars: JarView[]): { jar: JarView; amount: number }[] {
+  const open = jars.filter((j) => j.status !== "done" && j.remaining > 0);
+  const order = [...open.filter((j) => j.priority), ...open.filter((j) => !j.priority)];
+  let left = r2(amount);
+  const out: { jar: JarView; amount: number }[] = [];
+  for (const j of order) {
+    if (left <= 0) break;
+    const give = r2(Math.min(left, j.remaining));
+    out.push({ jar: j, amount: give });
+    left = r2(left - give);
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------- the cycle

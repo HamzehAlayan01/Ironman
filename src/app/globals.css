@@ -382,8 +382,8 @@ input[type="date"] {
 .m-card {
   border-radius: 1rem;
   border: 1px solid rgb(239 228 210 / 0.09);
-  background: rgb(10 22 19 / 0.62);
-  backdrop-filter: blur(6px);
+  /* no backdrop blur: re-blurring under falling leaves made phones stutter */
+  background: rgb(11 24 21 / 0.86);
   box-shadow: 0 24px 50px -30px rgb(0 0 0 / 0.8);
 }
 .m-label {
@@ -408,6 +408,8 @@ input[type="date"] {
 .m-fill.full { background: linear-gradient(90deg, #8fae8a, #c8d8a8); }
 @keyframes m-grow { from { transform: scaleX(0); } }
 
+/* the film grain stays still in this room (cheaper to paint) */
+.money-room .grain { animation: none; }
 /* a few leaves drift down behind the page */
 .leaves { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
 .leaves i {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import {
   addCasual,
   addIncome,
@@ -8,7 +8,9 @@ import {
   deleteJar,
   deleteLine,
   deleteMove,
-  payBill,
+  deleteMoves,
+  moveJar,
+  payBills,
   reopenJar,
   saveJar,
   saveLine,
@@ -124,23 +126,91 @@ export function DeleteMove({ id, label = "×" }: { id: string; label?: string })
   );
 }
 
-export function BillTick({ lineId, amount, paidId }: { lineId: string; amount: number; paidId: string | null }) {
-  const { pending, run } = useAction();
+type BillItem = { id: string; name: string; amount: number; every: number; paidId: string | null };
+
+function Tick({ state, onClick, label }: { state: "on" | "off" | "some"; onClick: () => void; label: string }) {
   return (
     <button
-      disabled={pending}
-      onClick={() => run(() => (paidId ? deleteMove(paidId) : payBill(lineId, amount)))}
-      aria-label={paidId ? "mark unpaid" : "mark paid"}
-      className={`grid size-6 shrink-0 place-items-center rounded-md border transition active:scale-90 disabled:opacity-50 ${
-        paidId ? "border-[#a9c79a] bg-[#a9c79a] text-moss2" : "border-cream/25 hover:border-cream/60"
+      onClick={onClick}
+      aria-label={label}
+      className={`grid size-6 shrink-0 place-items-center rounded-md border transition active:scale-90 ${
+        state === "on" ? "border-[#a9c79a] bg-[#a9c79a] text-moss2" : state === "some" ? "border-[#a9c79a]/70 text-[#a9c79a]" : "border-cream/25 hover:border-cream/60"
       }`}
     >
-      {paidId && (
+      {state === "on" && (
         <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2.4">
           <path d="M3 8.5 6.5 12 13 4.5" />
         </svg>
       )}
+      {state === "some" && <span className="h-0.5 w-2.5 rounded bg-current" />}
     </button>
+  );
+}
+
+/** One bucket of the month (bills, subscriptions…): tick it all at once, or open it and tick lines. Ticks show instantly. */
+export function BillBucket({ name, color, items }: { name: string; color: string; items: BillItem[] }) {
+  const [open, setOpen] = useState(false);
+  const [, start] = useTransition();
+  const [paid, setPaid] = useOptimistic(
+    items.map((i) => !!i.paidId),
+    (_: boolean[], next: boolean[]) => next,
+  );
+  const [err, setErr] = useState<string | null>(null);
+  const n = paid.filter(Boolean).length;
+  const total = items.reduce((a, i) => a + i.amount, 0);
+  const left = items.reduce((a, i, k) => a + (paid[k] ? 0 : i.amount), 0);
+  const done = (r: R) => setErr(r.ok ? null : r.error);
+  const all = () =>
+    start(async () => {
+      if (n === items.length) {
+        setPaid(items.map(() => false));
+        done(await deleteMoves(items.flatMap((i) => (i.paidId ? [i.paidId] : []))));
+      } else {
+        setPaid(items.map(() => true));
+        done(await payBills(items.filter((i) => !i.paidId).map((i) => ({ line_id: i.id, amount: i.amount }))));
+      }
+      try {
+        navigator.vibrate?.(12);
+      } catch {}
+    });
+  const one = (k: number) =>
+    start(async () => {
+      const it = items[k];
+      setPaid(paid.map((v, j) => (j === k ? !v : v)));
+      done(it.paidId ? await deleteMoves([it.paidId]) : await payBills([{ line_id: it.id, amount: it.amount }]));
+    });
+  return (
+    <li className="py-2.5">
+      <div className="flex items-center gap-3">
+        <Tick state={n === items.length ? "on" : n > 0 ? "some" : "off"} onClick={all} label={`tick all ${name}`} />
+        <button className="flex min-w-0 flex-1 items-center gap-2 text-left" onClick={() => setOpen(!open)} aria-expanded={open}>
+          <span className="size-2 shrink-0 rounded-full" style={{ background: color }} />
+          <span className={`truncate text-sm ${n === items.length ? "text-cream/45" : "text-cream/90"}`}>{name}</span>
+          <span className="font-mono text-[11px] text-cream/40">
+            {n}/{items.length}
+          </span>
+          <span className={`ml-auto font-mono text-sm tabular-nums ${n === items.length ? "text-cream/40" : "text-cream/85"}`}>
+            {n > 0 && n < items.length ? `${jd(left)} of ${jd(total)}` : jd(total)}
+          </span>
+          <svg viewBox="0 0 16 16" className={`size-3.5 shrink-0 text-cream/40 transition ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="m4 6 4 4 4-4" />
+          </svg>
+        </button>
+      </div>
+      {open && (
+        <ul className="mt-2 space-y-1 border-l border-cream/10 pl-4 ml-3">
+          {items.map((i, k) => (
+            <li key={i.id} className="flex items-center gap-3 py-1">
+              <Tick state={paid[k] ? "on" : "off"} onClick={() => one(k)} label={paid[k] ? `${i.name}: mark unpaid` : `${i.name}: mark paid`} />
+              <span className={`min-w-0 flex-1 truncate text-sm ${paid[k] ? "text-cream/40 line-through decoration-cream/30" : "text-cream/80"}`}>{i.name}</span>
+              {i.every > 1 && <span className="font-mono text-[10px] text-cream/35">every {i.every} mo</span>}
+              <span className="font-mono text-xs tabular-nums text-cream/70">{jd(i.amount)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {err && <p className="mt-1 font-mono text-xs text-leaf">{err}</p>}
+    </li>
   );
 }
 
@@ -219,10 +289,12 @@ export function SplitForm({
 
 // ------------------------------------------------------------------ jars
 
-export function JarActions({ jar, balance, rewardNote }: { jar: Jar; balance: number; rewardNote?: string | null }) {
+export function JarActions({ jar, balance, rewardNote, others = [] }: { jar: Jar; balance: number; rewardNote?: string | null; others?: { id: string; name: string }[] }) {
   const { pending, run, note } = useAction();
   const [add, setAdd] = useState("");
-  const [mode, setMode] = useState<null | "edit" | "buy" | "delete">(null);
+  const [mode, setMode] = useState<null | "edit" | "buy" | "delete" | "move">(null);
+  const [out, setOut] = useState("");
+  const [to, setTo] = useState<string>(others[0]?.id ?? "");
   if (jar.done_at) {
     return (
       <div className="flex items-center justify-between gap-2">
@@ -249,6 +321,11 @@ export function JarActions({ jar, balance, rewardNote }: { jar: Jar; balance: nu
         </button>
       </form>
       <div className="flex flex-wrap gap-2">
+        {balance > 0 && (
+          <button className={ghost} onClick={() => setMode(mode === "move" ? null : "move")}>
+            move / take out
+          </button>
+        )}
         {jar.kind === "goal" && (
           <button className={ghost} onClick={() => setMode(mode === "buy" ? null : "buy")}>
             bought it
@@ -261,6 +338,47 @@ export function JarActions({ jar, balance, rewardNote }: { jar: Jar; balance: nu
           delete
         </button>
       </div>
+      {mode === "move" && (
+        <form
+          className="space-y-2 rounded-xl border border-cream/10 bg-black/20 p-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const v = Math.min(Number(out), balance);
+            if (v > 0)
+              run(() => moveJar(jar.id, to || null, v), to ? `${jd(v)} JD moved` : `${jd(v)} JD taken out`, () => {
+                setOut("");
+                setMode(null);
+              });
+          }}
+        >
+          <div className="flex gap-2">
+            <input
+              className={`${mInput} !w-28 !py-1.5 tabular-nums`}
+              inputMode="decimal"
+              placeholder={`max ${jd(balance)}`}
+              value={out}
+              onChange={(e) => setOut(e.target.value.replace(",", "."))}
+              aria-label="amount to move"
+            />
+            <select className={`${mInput} !py-1.5`} value={to} onChange={(e) => setTo(e.target.value)} aria-label="move to">
+              {others.map((o) => (
+                <option key={o.id} value={o.id}>
+                  → {o.name}
+                </option>
+              ))}
+              <option value="">→ out, to spend</option>
+            </select>
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <button type="button" className="font-mono text-[11px] text-cream/50 hover:text-cream" onClick={() => setOut(String(balance))}>
+              all {jd(balance)}
+            </button>
+            <button className={`${mBtn} !py-1.5`} disabled={pending || !(Number(out) > 0)}>
+              {to ? "move" : "take out"}
+            </button>
+          </div>
+        </form>
+      )}
       {mode === "buy" && (
         <div className="space-y-2 rounded-xl border border-cream/10 bg-black/20 p-3 text-sm">
           {rewardNote && <p className="font-mono text-xs text-leaf">{rewardNote}</p>}
@@ -324,6 +442,10 @@ export function JarForm({ jar, onDone }: { jar?: Jar; onDone?: () => void }) {
       <label className="col-span-2 space-y-1">
         <span className="m-label">note</span>
         <input name="note" className={mInput} defaultValue={jar?.note ?? ""} maxLength={120} />
+      </label>
+      <label className="col-span-2 flex items-center gap-2 text-sm text-cream/80">
+        <input type="checkbox" name="priority" defaultChecked={!!jar?.priority} className="size-4 accent-[#d9773d]" />
+        priority — extra income and leftovers go here first
       </label>
       <div className="col-span-2 flex items-center justify-between gap-2">
         {note ?? <span />}

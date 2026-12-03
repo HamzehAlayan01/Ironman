@@ -153,6 +153,7 @@ create table if not exists public.money_moves (
   created_at timestamptz not null default now()
 );
 create index if not exists money_moves_user_date on public.money_moves (user_id, date);
+alter table public.money_jars add column if not exists priority boolean not null default false;
 
 -- Let the API reach these tables (needed when "Grant API access to new tables" is off).
 grant select, insert, update, delete on

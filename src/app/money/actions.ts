@@ -44,7 +44,8 @@ async function run(fn: (c: NonNullable<Awaited<ReturnType<typeof userClient>>>) 
     if (!c) return DEMO;
     const r = await fn(c);
     if (r && r.error) return { ok: false, error: r.error.message };
-    revalidatePath("/", "layout");
+    revalidatePath("/money", "layout");
+    revalidatePath("/");
     return { ok: true };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : String(e) };
@@ -105,7 +106,36 @@ export async function reopenJar(jarId: string) {
 }
 
 export async function payBill(lineId: string, amount: number) {
-  return run(({ db, uid }) => db.from("money_moves").insert({ user_id: uid, kind: "bill", line_id: uuid(lineId), amount: amt(amount), date: todayISO() }));
+  return payBills([{ line_id: lineId, amount }]);
+}
+
+/** Tick a whole bucket (or one line) as paid this cycle. */
+export async function payBills(items: { line_id: string; amount: number }[]) {
+  if (!items.length || items.length > 50) return { ok: false, error: "Nothing to tick" } as Result;
+  return run(({ db, uid }) => {
+    const today = todayISO();
+    return db.from("money_moves").insert(items.map((x) => ({ user_id: uid, kind: "bill", line_id: uuid(x.line_id), amount: amt(x.amount), date: today })));
+  });
+}
+
+/** Untick: removes those bill moves. */
+export async function deleteMoves(ids: string[]) {
+  if (!ids.length || ids.length > 50) return { ok: false, error: "Nothing to remove" } as Result;
+  return run(({ db }) => db.from("money_moves").delete().in("id", ids.map(uuid)));
+}
+
+/** Take money out of a jar — into another jar, or out to spend (`to` = null). */
+export async function moveJar(from: string, to: string | null, amount: number) {
+  return run(async ({ db, uid }) => {
+    const a = uuid(from);
+    const b = to ? uuid(to) : null;
+    if (a === b) throw new Error("Pick a different jar");
+    const v = amt(amount);
+    const today = todayISO();
+    const rows: Record<string, unknown>[] = [{ user_id: uid, kind: "spend_jar", jar_id: a, amount: v, date: today, note: b ? `move:${b}` : "taken out" }];
+    if (b) rows.push({ user_id: uid, kind: "save", jar_id: b, amount: v, date: today, note: `move:${a}` });
+    return db.from("money_moves").insert(rows);
+  });
 }
 
 // ------------------------------------------------------------------ jars + lines
@@ -121,8 +151,16 @@ export async function saveJar(form: FormData) {
     due: due ? date(due) : null,
     reward: reward && REWARDS.includes(reward) ? reward : null,
     note: text(form.get("note"), 120),
+    priority: form.get("priority") === "on",
   };
-  return run(({ db, uid }) => (id ? db.from("money_jars").update(row).eq("id", uuid(id)) : db.from("money_jars").insert({ ...row, user_id: uid })));
+  return run(async ({ db, uid }) => {
+    // one priority jar at a time
+    if (row.priority) {
+      const r = await db.from("money_jars").update({ priority: false }).eq("priority", true);
+      if (r.error) return r;
+    }
+    return id ? db.from("money_jars").update(row).eq("id", uuid(id)) : db.from("money_jars").insert({ ...row, user_id: uid });
+  });
 }
 
 export async function deleteJar(id: string) {
