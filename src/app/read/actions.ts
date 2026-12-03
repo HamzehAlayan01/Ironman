@@ -265,3 +265,44 @@ export async function saveReadSettings(form: FormData) {
     return run(({ db, uid }) => db.from("read_settings").upsert({ user_id: uid, ...row }));
   });
 }
+
+// ------------------------------------------------------------------ Spotify
+
+export async function setSpotifyPlaylists(p: { podcast: string | null; podcastName: string | null; audiobook: string | null; audiobookName: string | null }) {
+  const id = (v: string | null) => (v && /^(library|[A-Za-z0-9]{10,40})$/.test(v) ? v : null);
+  return run(({ db, uid }) =>
+    db
+      .from("spotify_links")
+      .update({
+        podcast_playlist: id(p.podcast),
+        podcast_playlist_name: id(p.podcast) ? text(p.podcastName, 200) : null,
+        audiobook_playlist: id(p.audiobook),
+        audiobook_playlist_name: id(p.audiobook) ? text(p.audiobookName, 200) : null,
+        synced_at: null,
+      })
+      .eq("user_id", uid),
+  );
+}
+
+export async function syncSpotifyNow(): Promise<{ ok: true; text: string } | { ok: false; error: string }> {
+  try {
+    const c = await userClient();
+    if (!c) return { ok: false, error: "Demo mode — connect Supabase to save." };
+    const { syncSpotify } = await import("@/lib/spotify");
+    const note = await syncSpotify(c.db, c.uid);
+    revalidatePath("/read", "layout");
+    revalidatePath("/");
+    return { ok: true, text: note };
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    try {
+      const c = await userClient();
+      await c?.db.from("spotify_links").update({ sync_note: msg }).eq("user_id", c.uid);
+    } catch {}
+    return { ok: false, error: msg };
+  }
+}
+
+export async function disconnectSpotify() {
+  return run(({ db, uid }) => db.from("spotify_links").delete().eq("user_id", uid));
+}

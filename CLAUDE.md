@@ -175,6 +175,14 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
 - Tables `read_settings`, `read_books`, `read_sessions`, `read_highlights` (spaced resurfacing: keep ×2.5, again → 1 day;
   3 a day on Today), `read_episodes` (podcast queue, "for a run" ones come up on Fridays). Writes in
   `src/app/read/actions.ts`, UI in `components/ReadForms.tsx` + `ReadBits.tsx`.
+- **Spotify (3 Dec):** his own Spotify app (Development Mode, Premium; env `SPOTIFY_CLIENT_ID/SECRET`), sign-in at
+  `/api/spotify/login` → `/callback`, tokens in `spotify_links` (server-only reads). He picks two playlists: one is the
+  **podcast queue** (playlist order = queue order; removed in Spotify → leaves the queue, listened ones stay), the other
+  holds **audiobooks** (Spotify only allows audiobooks in audiobook-only playlists) or "library" = saved audiobooks.
+  Spotify's resume points move progress forward only (`spotifyPlan.ts`, pure + `tests/spotify.test.ts`); audiobook
+  minutes become reading sessions. Sync on "sync now", after saving playlists, and in the background when the room
+  opens and the last sync is >10 min old (`SpotifyAutoSync`). Feb 2026 API: `/playlists/{id}/items`, items readable only
+  for playlists he owns/collaborates on.
 - Lookups: `/api/read/books` (Open Library → Google Books; optional `GOOGLE_BOOKS_KEY`), barcode scan via the browser's
   BarcodeDetector; `/api/read/podcasts` (Apple's free podcast directory). Episodes open in Spotify via a search link —
   Spotify API sign-in is a later step (he has Premium; dev mode allows it for personal use).

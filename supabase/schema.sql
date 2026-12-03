@@ -227,16 +227,39 @@ alter table public.read_episodes add column if not exists target  date;
 alter table public.read_episodes add column if not exists today_on date;
 alter table public.read_episodes add column if not exists today_min integer not null default 0;
 
+-- Spotify link for the reading room: two playlists act as the podcast queue and the audiobook list.
+-- Tokens are only read server-side; RLS keeps them to their owner.
+create table if not exists public.spotify_links (
+  user_id                 uuid primary key references auth.users (id) on delete cascade,
+  access_token            text,
+  refresh_token           text,
+  expires_at              timestamptz,
+  display_name            text,
+  podcast_playlist        text,
+  podcast_playlist_name   text,
+  audiobook_playlist      text,   -- a playlist id, or 'library' for saved audiobooks
+  audiobook_playlist_name text,
+  synced_at               timestamptz,
+  sync_note               text
+);
+alter table public.read_episodes add column if not exists spotify_id text;
+alter table public.read_episodes add column if not exists position integer;
+create unique index if not exists read_episodes_spotify on public.read_episodes (user_id, spotify_id);
+alter table public.read_books add column if not exists spotify_id text;
+create unique index if not exists read_books_spotify on public.read_books (user_id, spotify_id);
+
 -- Let the API reach these tables (needed when "Grant API access to new tables" is off).
 grant select, insert, update, delete on
   public.daily_logs, public.strength_logs, public.checkins, public.settings, public.reward_claims, public.photos, public.schedule,
   public.money_settings, public.money_lines, public.money_jars, public.money_moves,
-  public.read_settings, public.read_books, public.read_sessions, public.read_highlights, public.read_episodes
+  public.read_settings, public.read_books, public.read_sessions, public.read_highlights, public.read_episodes,
+  public.spotify_links
   to authenticated;
 grant all on
   public.daily_logs, public.strength_logs, public.checkins, public.settings, public.reward_claims, public.photos, public.schedule,
   public.money_settings, public.money_lines, public.money_jars, public.money_moves,
-  public.read_settings, public.read_books, public.read_sessions, public.read_highlights, public.read_episodes
+  public.read_settings, public.read_books, public.read_sessions, public.read_highlights, public.read_episodes,
+  public.spotify_links
   to service_role;
 
 alter table public.daily_logs    enable row level security;
@@ -255,13 +278,15 @@ alter table public.read_books      enable row level security;
 alter table public.read_sessions   enable row level security;
 alter table public.read_highlights enable row level security;
 alter table public.read_episodes   enable row level security;
+alter table public.spotify_links   enable row level security;
 
 do $$
 declare t text;
 begin
   foreach t in array array['daily_logs', 'strength_logs', 'checkins', 'settings', 'reward_claims', 'photos', 'schedule',
                          'money_settings', 'money_lines', 'money_jars', 'money_moves',
-                         'read_settings', 'read_books', 'read_sessions', 'read_highlights', 'read_episodes'] loop
+                         'read_settings', 'read_books', 'read_sessions', 'read_highlights', 'read_episodes',
+                         'spotify_links'] loop
     execute format('drop policy if exists "own rows" on public.%I', t);
     execute format(
       'create policy "own rows" on public.%I for all to authenticated

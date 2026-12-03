@@ -789,11 +789,11 @@ export function PodcastFinder() {
   );
 }
 
-export function EpisodeActions({ e }: { e: { id: string; show: string | null; title: string; url: string | null; status: "queue" | "done"; for_run: boolean } }) {
+export function EpisodeActions({ e }: { e: { id: string; show: string | null; title: string; url: string | null; status: "queue" | "done"; for_run: boolean; spotify?: boolean } }) {
   const { pending, run } = useAction();
   return (
     <span className="flex flex-wrap items-center gap-2">
-      <a className={ghost} href={spotifySearch(e.show, e.title)} target="_blank" rel="noreferrer">
+      <a className={ghost} href={e.url && e.url.includes("spotify.com") ? e.url : spotifySearch(e.show, e.title)} target="_blank" rel="noreferrer">
         Spotify
       </a>
       <button className={`${ghost} ${e.status === "done" ? "!border-sage/50 !text-sage" : ""}`} disabled={pending} onClick={() => run(() => episodeDone(e.id, e.status !== "done"))}>
@@ -804,9 +804,15 @@ export function EpisodeActions({ e }: { e: { id: string; show: string | null; ti
           {e.for_run ? "for a run ✓" : "for a run"}
         </button>
       )}
-      <button className={ghost} disabled={pending} onClick={() => run(() => deleteEpisode(e.id))} aria-label="remove">
-        ×
-      </button>
+      {e.spotify ? (
+        <span className="font-mono text-[10px] text-parch/35" title="Remove it from the playlist in Spotify">
+          from your playlist
+        </span>
+      ) : (
+        <button className={ghost} disabled={pending} onClick={() => run(() => deleteEpisode(e.id))} aria-label="remove">
+          ×
+        </button>
+      )}
     </span>
   );
 }

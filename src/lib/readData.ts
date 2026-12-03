@@ -19,7 +19,16 @@ import {
 } from "./read";
 import { createClient, supabaseConfigured } from "./supabase/server";
 
-export type ReadData = { demo: boolean; today: ISODate; settings: ReadSettings; books: Book[]; sessions: Session[]; highlights: Highlight[]; episodes: Episode[] };
+export type SpotifyStatus = {
+  configured: boolean;
+  linked: boolean;
+  name: string | null;
+  podcast: { id: string; name: string | null } | null;
+  audiobook: { id: string; name: string | null } | null;
+  synced_at: string | null;
+  note: string | null;
+};
+export type ReadData = { demo: boolean; today: ISODate; settings: ReadSettings; books: Book[]; sessions: Session[]; highlights: Highlight[]; episodes: Episode[]; spotify: SpotifyStatus };
 
 const n = (v: unknown) => (v == null || v === "" ? 0 : Number(v));
 const s = (v: unknown) => (v == null || v === "" ? null : String(v));
@@ -48,12 +57,13 @@ export function normBook(r: Record<string, unknown>): Book {
 async function load(): Promise<ReadData> {
   if (!supabaseConfigured()) return demoRead();
   const db = await createClient();
-  const [st, books, sessions, highlights, episodes] = await Promise.all([
+  const [st, books, sessions, highlights, episodes, sp] = await Promise.all([
     db.from("read_settings").select("*").maybeSingle(),
     db.from("read_books").select("*").order("sort").order("created_at"),
     db.from("read_sessions").select("id,book_id,date,pages,minutes").order("date").order("created_at"),
     db.from("read_highlights").select("*").order("created_at", { ascending: false }),
-    db.from("read_episodes").select("*").order("created_at"),
+    db.from("read_episodes").select("*").order("position", { nullsFirst: false }).order("created_at"),
+    db.from("spotify_links").select("display_name,podcast_playlist,podcast_playlist_name,audiobook_playlist,audiobook_playlist_name,synced_at,sync_note").maybeSingle(),
   ]);
   const err = st.error ?? books.error ?? sessions.error ?? highlights.error ?? episodes.error;
   if (err) throw new Error(`Database error: ${err.message}. Did you run supabase/schema.sql?`);
@@ -77,6 +87,15 @@ async function load(): Promise<ReadData> {
       next_review: String(r.next_review).slice(0, 10),
       created: String(r.created_at).slice(0, 10),
     })),
+    spotify: {
+      configured: !!process.env.SPOTIFY_CLIENT_ID && !!process.env.SPOTIFY_CLIENT_SECRET,
+      linked: !!sp.data,
+      name: sp.data?.display_name ?? null,
+      podcast: sp.data?.podcast_playlist ? { id: sp.data.podcast_playlist, name: sp.data.podcast_playlist_name } : null,
+      audiobook: sp.data?.audiobook_playlist ? { id: sp.data.audiobook_playlist, name: sp.data.audiobook_playlist_name } : null,
+      synced_at: sp.data?.synced_at ?? null,
+      note: sp.data?.sync_note ?? null,
+    },
     episodes: (episodes.data ?? []).map((r) => ({
       id: String(r.id),
       show: s(r.show),
@@ -92,6 +111,7 @@ async function load(): Promise<ReadData> {
       target: d(r.target),
       today_on: d(r.today_on),
       today_min: n(r.today_min),
+      spotify: !!r.spotify_id,
     })),
   };
 }
@@ -175,5 +195,8 @@ export function demoRead(): ReadData {
     E("e2", "Long Form", "The craft of drafts", "queue", null, true, 16, addDays(today, -2)),
     E("e3", "Field Notes", "Walking cities", "queue", null),
   ];
-  return { demo: true, today, settings: DEFAULT_READ, books, sessions, highlights, episodes };
+  return {
+    demo: true, today, settings: DEFAULT_READ, books, sessions, highlights, episodes,
+    spotify: { configured: false, linked: false, name: null, podcast: null, audiobook: null, synced_at: null, note: null },
+  };
 }

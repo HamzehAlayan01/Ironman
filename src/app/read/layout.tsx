@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ReadTabs } from "@/components/ReadTabs";
+import { SpotifyAutoSync } from "@/components/SpotifyBits";
 import { getRead } from "@/lib/readData";
 
 export const dynamic = "force-dynamic";
@@ -43,6 +44,7 @@ export default async function ReadLayout({ children }: { children: ReactNode }) 
       <div className="wing fixed inset-0" aria-hidden />
       <Veins />
       <div className="grain" aria-hidden />
+      <SpotifyAutoSync s={data.spotify} />
       <div className="relative z-10">
         {data.demo && (
           <div className="border-b border-rose/10 bg-black/40 px-4 py-1.5 text-center font-mono text-[11px] tracking-wide text-parch/60">

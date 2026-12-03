@@ -2,11 +2,29 @@ import Link from "next/link";
 import { EpisodeActions, EpisodeLog, PodcastFinder, ReadSettingsForm } from "@/components/ReadForms";
 import { fmtShort } from "@/lib/dates";
 import { getRead } from "@/lib/readData";
+import { getLink, myPlaylists } from "@/lib/spotify";
+import { createClient } from "@/lib/supabase/server";
+import { SpotifyPanel } from "@/components/SpotifyBits";
 
 export const metadata = { title: "listen · read" };
 
-export default async function Listen() {
+export default async function Listen({ searchParams }: { searchParams: Promise<{ spotify?: string }> }) {
   const { data, listen } = await getRead();
+  const sp = (await searchParams).spotify;
+  // his playlists, only when Spotify is linked (one call, skipped in demo mode)
+  let playlists: { id: string; name: string }[] = [];
+  let spError: string | null =
+    sp === "failed" ? "Spotify didn't connect — try again." : sp === "declined" ? "You said no on Spotify's page — nothing was linked." : null;
+  if (data.spotify.linked && !data.demo) {
+    try {
+      const db = await createClient();
+      const { data: claims } = await db.auth.getClaims();
+      const link = await getLink(db);
+      if (link && claims?.claims?.sub) playlists = await myPlaylists(db, claims.claims.sub, link);
+    } catch (e) {
+      spError = e instanceof Error ? e.message : "Couldn't reach Spotify";
+    }
+  }
   const { episodes, settings, books } = data;
   const done = episodes.filter((e) => e.status === "done").sort((a, b) => ((a.done_on ?? "") < (b.done_on ?? "") ? 1 : -1));
   const audio = books.filter((b) => b.kind === "audio" && b.status === "reading");
@@ -14,6 +32,10 @@ export default async function Listen() {
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1.3fr]">
       <div className="space-y-4">
+        <section className="r-card p-5">
+          <div className="r-label mb-3">spotify</div>
+          <SpotifyPanel s={data.spotify} playlists={playlists} error={spError} />
+        </section>
         <section className="r-card p-5">
           <div className="r-label">this {settings.podcast_per}</div>
           <div className="mt-3 flex items-end gap-2">

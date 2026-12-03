@@ -55,6 +55,8 @@ export type Episode = {
   /** Minutes logged on `today_on` — so today's share isn't asked for twice. */
   today_on?: ISODate | null;
   today_min?: number;
+  /** Came from his Spotify playlist (remove it there, not here). */
+  spotify?: boolean;
 };
 export type ReadSettings = { podcast_goal: number; podcast_per: "week" | "month"; year_books: number };
 export const DEFAULT_READ: ReadSettings = { podcast_goal: 1, podcast_per: "week", year_books: 60 };
