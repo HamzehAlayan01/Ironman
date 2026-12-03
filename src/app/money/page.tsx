@@ -157,11 +157,19 @@ export default async function MoneyWeek() {
                 </li>
               ))}
             </ul>
+            {/* the "if": every jar's full share on this payday */}
+            <div className="mt-3 rounded-xl border border-cream/10 bg-black/20 px-3 py-2.5">
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="font-mono text-[11px] text-cream/55">if you paid every jar its full share on {fmtShort(transfer.date)}</span>
+                <span className="font-mono text-lg font-bold tabular-nums text-cream">{jd(transfer.wanted)}</span>
+              </div>
+              <div className="mt-1 flex items-baseline justify-between gap-3">
+                <span className="font-mono text-[11px] text-cream/40">to fill every jar completely</span>
+                <span className="font-mono text-xs tabular-nums text-cream/60">{jd(transfer.toFill)}</span>
+              </div>
+            </div>
             <p className="mt-3 font-mono text-[11px] leading-relaxed text-cream/50">
               Savings should hold <span className="text-cream">{jd(transfer.inSavings)} JD</span> right now — check it against the bank app.
-              {transfer.short > 0
-                ? ` The jars' full shares come to ${jd(transfer.total + transfer.short)} JD this month — the soonest get theirs first; the rest catch up on later paydays.`
-                : ""}
             </p>
             {transfer.pending && (
               <div className="mt-3">

@@ -310,5 +310,6 @@ export function transferPlan(jars: JarView[], moves: Move[], free: number, today
   const rows = open.filter((j) => give.has(j.id)).map((j) => ({ jar: j, amount: give.get(j.id)!, share: share(j) }));
   const total = r2(rows.reduce((a, x) => a + x.amount, 0));
   const inSavings = r2(jars.filter((j) => j.status !== "done").reduce((a, j) => a + Math.max(0, j.balance), 0));
-  return { date, pending, doneNow, rows, total, spare, priority, budget, short: r2(Math.max(0, wanted - budget)), inSavings };
+  const toFill = r2(open.reduce((a, j) => a + j.remaining, 0));
+  return { date, pending, doneNow, rows, total, spare, priority, budget, wanted: r2(wanted), short: r2(Math.max(0, wanted - budget)), toFill, inSavings };
 }
