@@ -1,19 +1,18 @@
 import Link from "next/link";
 import { CountUp } from "@/components/CountUp";
-import { BillBucket, CasualLog, DeleteMove, SplitForm } from "@/components/MoneyForms";
+import { BillBucket, CasualLog, DeleteMove, SplitForm, TransferDone } from "@/components/MoneyForms";
 import { DOW, fmtShort } from "@/lib/dates";
 import { extraSplit, GROUPS, jd } from "@/lib/money";
 import { GROUP_COLOR } from "@/lib/moneyLook";
 import { getMoney } from "@/lib/moneyData";
 
 export default async function MoneyWeek() {
-  const { data, month, week, goals, cycle, emergency, paydaySplit } = await getMoney();
-  const { settings, today, moves } = data;
+  const { data, month, week, goals, cycle, emergency, transfer } = await getMoney();
+  const { settings, today } = data;
   const over = week.left < 0;
   const ratio = Math.max(0, Math.min(1, week.spent / Math.max(1, settings.weekly)));
   const peak = Math.max(settings.weekly / 4, ...week.days.map((d) => d.spent));
   const open = goals.filter((j) => j.status !== "done");
-  const firstMove = moves.reduce<string | null>((a, m) => (!a || m.date < a ? m.date : a), null);
 
   // money that's waiting to go into jars
   const ranked = [...open.filter((j) => j.priority), ...open.filter((j) => !j.priority)];
@@ -26,7 +25,6 @@ export default async function MoneyWeek() {
     })),
     ...emergency.map((e) => ({ id: e.id, name: e.name, suggest: suggest.get(e.id) ?? 0, hint: `${jd(e.balance)} / ${jd(e.target)}` })),
   ];
-  const showPayday = cycle.isPaydayWeek && !cycle.paydaySplitDone && month.free > 0 && open.length > 0 && !!firstMove && firstMove <= cycle.start;
   const showLeftover = week.last.counts && !week.last.rolled && week.last.left > 0 && open.length + emergency.length > 0;
   const extra = (amount: number) => new Map(extraSplit(amount, goals).map((x) => [x.jar.id, x.amount] as [string, number]));
   const buckets = GROUPS.filter((g) => g !== "income")
@@ -34,7 +32,7 @@ export default async function MoneyWeek() {
     .filter((b) => b.rows.length > 0);
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[1.25fr_1fr]">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.25fr_1fr]">
       <div className="space-y-4">
         {/* the meter */}
         <section className="m-card p-5">
@@ -126,21 +124,54 @@ export default async function MoneyWeek() {
         {cycle.arrivals.map((m) => (
           <section key={m.id} className="m-card border-rust/40 p-5">
             <div className="m-label !text-leaf">{m.note ?? "extra income"} · {fmtShort(m.date)}</div>
-            <p className="mt-2 text-lg font-bold text-cream">{jd(m.amount)} JD came in. Give every dinar a job.</p>
+            <p className="mt-2 text-lg font-bold text-cream">{jd(m.amount)} JD came in. Move it to savings and give every dinar a job.</p>
             <div className="mt-3">
               <SplitForm tag={`split:${m.id}`} total={m.amount} options={jarOptions(extra(m.amount))} dismissId={m.id} />
             </div>
           </section>
         ))}
 
-        {showPayday && (
-          <section className="m-card border-rust/40 p-5">
-            <div className="m-label !text-leaf">payday · {fmtShort(cycle.start)}</div>
-            <p className="mt-2 text-lg font-bold text-cream">Pay the jars first: {jd(month.free)} JD.</p>
-            <p className="mt-1 font-mono text-[11px] text-cream/50">What&apos;s left after bills, food and the weekly 50 — moved before you can miss it.</p>
-            <div className="mt-3">
-              <SplitForm tag={`payday:${cycle.start}`} total={month.free} options={jarOptions(new Map(paydaySplit.map((x) => [x.jar.id, x.amount])))} />
+        {/* the payday transfer: one number to move into the savings account */}
+        {transfer.rows.length > 0 && (
+          <section className={`m-card p-5 ${transfer.pending ? "!border-rust/50" : ""}`}>
+            <div className="flex items-baseline justify-between gap-3">
+              <div className={`m-label ${transfer.pending ? "!text-leaf" : ""}`}>
+                {transfer.pending ? "payday · transfer now" : transfer.doneNow ? "transferred ✓ · next payday" : "next payday"}
+              </div>
+              <div className="font-mono text-[11px] text-cream/45">{fmtShort(transfer.date)}</div>
             </div>
+            <div className="mt-3 flex items-end gap-2">
+              <span className="display text-6xl tabular-nums text-cream">{jd(transfer.total)}</span>
+              <span className="pb-1.5 font-mono text-sm text-cream/55">JD → savings</span>
+            </div>
+            <ul className="mt-4 divide-y divide-cream/[0.06]">
+              {transfer.rows.map(({ jar, amount }) => (
+                <li key={jar.id} className="flex items-baseline gap-3 py-1.5">
+                  <span className="min-w-0 flex-1 truncate text-sm text-cream/85">
+                    {jar.name}
+                    {jar.priority && <span className="ml-2 font-mono text-[10px] uppercase tracking-widest text-leaf">priority</span>}
+                    {jar.priority && transfer.spare > 0 && <span className="ml-2 font-mono text-[10px] text-cream/40">incl. {jd(transfer.spare)} spare</span>}
+                  </span>
+                  <span className="font-mono text-[11px] text-cream/40">{jar.due ? `by ${fmtShort(jar.due)}` : ""}</span>
+                  <span className="w-14 text-right font-mono text-sm tabular-nums text-cream">{jd(amount)}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 font-mono text-[11px] leading-relaxed text-cream/50">
+              Savings should hold <span className="text-cream">{jd(transfer.inSavings)} JD</span> right now — check it against the bank app.
+              {transfer.short > 0
+                ? ` The jars' full shares come to ${jd(transfer.total + transfer.short)} JD this month — the soonest get theirs first; the rest catch up on later paydays.`
+                : ""}
+            </p>
+            {transfer.pending && (
+              <div className="mt-3">
+                <TransferDone
+                  tag={`payday:${transfer.date}`}
+                  items={transfer.rows.map((x) => ({ jar_id: x.jar.id, amount: x.amount }))}
+                  total={transfer.total}
+                />
+              </div>
+            )}
           </section>
         )}
 

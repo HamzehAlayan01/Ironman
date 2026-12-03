@@ -264,3 +264,51 @@ export function jd(n: number): string {
   const x = r2(n);
   return Number.isInteger(x) ? x.toLocaleString("en-US") : x.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 2 });
 }
+
+// ---------------------------------------------------------------- the payday transfer
+/**
+ * One transfer into the savings account each payday — what the month frees up, rounded down to whole JD, so it can be
+ * the same standing order every month. Split by jar: soonest due first, each up to its share (what's left ÷ paydays
+ * until due, counting this payday, rounded up); what's left over goes to the priority jar, then the soonest with room.
+ * `started` = he used the app before this cycle began (otherwise the first transfer is next payday).
+ */
+export function transferPlan(jars: JarView[], moves: Move[], free: number, today: ISODate, s: MoneySettings, started: boolean) {
+  const c = cycleFor(today, s.payday);
+  const doneNow = moves.some((m) => m.kind === "save" && m.note === `payday:${c.start}`);
+  const pending = started && !doneNow;
+  const date = pending ? c.start : c.next;
+  const budget = Math.max(0, Math.floor(free));
+  const open = jars.filter((j) => j.status !== "done" && j.remaining > 0); // already in due order
+  const share = (j: JarView) => {
+    if (!j.due) return 0;
+    if (j.due < date) return j.remaining; // overdue: catch up
+    const n = paydaysBetween(addDays(date, -1), j.due, s.payday);
+    return n > 0 ? Math.min(j.remaining, Math.ceil(j.remaining / n)) : j.remaining;
+  };
+  const give = new Map<string, number>();
+  let left = budget;
+  let wanted = 0;
+  for (const j of open) {
+    const want = share(j);
+    wanted += want;
+    const g = Math.min(want, left);
+    if (g > 0) give.set(j.id, g);
+    left = r2(left - g);
+  }
+  const priority = open.find((j) => j.priority) ?? null;
+  let spare = 0;
+  for (const j of [...(priority ? [priority] : []), ...open.filter((x) => x !== priority)]) {
+    if (left <= 0) break;
+    const room = r2(j.remaining - (give.get(j.id) ?? 0));
+    const g = Math.min(room, left);
+    if (g > 0) {
+      give.set(j.id, r2((give.get(j.id) ?? 0) + g));
+      spare = r2(spare + g);
+      left = r2(left - g);
+    }
+  }
+  const rows = open.filter((j) => give.has(j.id)).map((j) => ({ jar: j, amount: give.get(j.id)!, share: share(j) }));
+  const total = r2(rows.reduce((a, x) => a + x.amount, 0));
+  const inSavings = r2(jars.filter((j) => j.status !== "done").reduce((a, j) => a + Math.max(0, j.balance), 0));
+  return { date, pending, doneNow, rows, total, spare, priority, budget, short: r2(Math.max(0, wanted - budget)), inSavings };
+}

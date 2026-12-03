@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { casualWeek, cycleFor, extraSplit, monthly, paydaysBetween, planJars, split, weekFor, type Jar, type Line, type Move } from "../src/lib/money.ts";
+import { casualWeek, cycleFor, extraSplit, monthly, transferPlan, paydaysBetween, planJars, split, weekFor, type Jar, type Line, type Move } from "../src/lib/money.ts";
 
 const S = { payday: 27, weekly: 50, week_start: 0 };
 let n = 0;
@@ -81,4 +81,32 @@ test("extra income goes to the priority jar first, then the soonest", () => {
   const v = planJars(jars, [mv("2026-12-03", "save", 800, { jar_id: "car" })], 150, "2026-12-03", S);
   assert.deepEqual(extraSplit(285, v).map((x) => [x.jar.id, x.amount]), [["car", 285]]);
   assert.deepEqual(extraSplit(1300, v).map((x) => [x.jar.id, x.amount]), [["car", 1200], ["shoes", 100]]);
+});
+
+test("payday transfer: what the month frees up, soonest jars first, the rest to the priority jar", () => {
+  const jars = [jar("shoes", 130, "2027-01-31"), jar("car", 2000, "2028-01-31", { priority: true }), jar("cello", 800, null)];
+  const moves = [mv("2026-12-03", "save", 800, { jar_id: "car" })];
+  // 3 Dec: the cycle began before the app → first transfer is 27 Dec
+  const v = planJars(jars, moves, 160.5, "2026-12-03", S);
+  const t = transferPlan(v, moves, 160.5, "2026-12-03", S, false);
+  assert.equal(t.date, "2026-12-27");
+  assert.equal(t.pending, false);
+  assert.equal(t.total, 160); // the same whole number every month
+  assert.equal(t.rows.find((x) => x.jar.id === "shoes")!.amount, 65); // 130 over 27 Dec + 27 Jan
+  assert.equal(t.rows.find((x) => x.jar.id === "car")!.amount, 95); // its 86 share + 9 spare
+  assert.equal(t.spare, 9);
+  assert.equal(t.rows.some((x) => x.jar.id === "cello"), false);
+  assert.equal(t.inSavings, 800);
+  // more wanted than there is: soonest first, and it says how much short
+  const tight = transferPlan(planJars(jars, moves, 100, "2026-12-03", S), moves, 100, "2026-12-03", S, false);
+  assert.deepEqual(tight.rows.map((x) => [x.jar.id, x.amount]), [["shoes", 65], ["car", 35]]);
+  assert.equal(tight.short, 51);
+  // on payday it's due until marked, then it points at the next one
+  const pay = transferPlan(planJars(jars, moves, 160.5, "2026-12-27", S), moves, 160.5, "2026-12-27", S, true);
+  assert.equal(pay.pending, true);
+  assert.equal(pay.date, "2026-12-27");
+  const after = [...moves, mv("2026-12-27", "save", 65, { jar_id: "shoes", note: "payday:2026-12-27" })];
+  const done = transferPlan(planJars(jars, after, 160.5, "2026-12-28", S), after, 160.5, "2026-12-28", S, true);
+  assert.equal(done.doneNow, true);
+  assert.equal(done.date, "2027-01-27");
 });

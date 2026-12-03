@@ -8,7 +8,7 @@ import {
   GROUPS,
   monthly,
   planJars,
-  split,
+  transferPlan,
   type Group,
   type Jar,
   type Line,
@@ -88,8 +88,9 @@ export const getMoney = cache(async () => {
       const balance = moves.filter((m) => m.jar_id === j.id).reduce((a, m) => a + (m.kind === "save" ? m.amount : m.kind === "spend_jar" ? -m.amount : 0), 0);
       return { ...j, balance, progress: j.target > 0 ? Math.min(1, balance / j.target) : 0, months: month.fixed > 0 ? balance / month.fixed : 0 };
     });
-  const paydaySplit = split(Math.max(0, month.free), goals);
-  return { data, month, week, goals, cycle, emergency, paydaySplit };
+  const started = moves.some((m) => m.date <= cycle.start);
+  const transfer = transferPlan(goals, moves, month.free, today, settings, started);
+  return { data, month, week, goals, cycle, emergency, transfer };
 });
 
 export type MoneyView = Awaited<ReturnType<typeof getMoney>>;

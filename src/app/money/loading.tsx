@@ -1,7 +1,7 @@
 /** Shown the moment a tab is tapped, while the page loads. */
 export default function Loading() {
   return (
-    <div className="grid gap-4 lg:grid-cols-[1.25fr_1fr]" aria-busy>
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.25fr_1fr]" aria-busy>
       {[0, 1].map((c) => (
         <div key={c} className="space-y-4">
           {[0, 1].map((k) => (

@@ -144,6 +144,11 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
   optimistic). Jars can **move / take out** money (`moveJar`: spend_jar + save, note `move:<id>`). Speed: no backdrop
   blur, still grain, `loading.tsx`, tabs light up on tap, actions revalidate only `/money` + `/`, 42k rewards stream in
   via Suspense on jars. Layout max width 1480 px.
+- **One savings account** (his setup, 3 Dec): jars are virtual. The week page's **payday transfer card**
+  (`transferPlan`) gives one number to move each payday = what the month frees up, floored to whole JD (works as a
+  standing order), split soonest-due first up to each jar's share (left ÷ paydays incl. this one, rounded up), the rest
+  to the priority jar. Shows what savings should hold. "I transferred" records it (`payday:<date>`). Extra income
+  (Qafza) is a separate arrival card.
 - 42k rewards show on their jars (earned / % xp); "bought it" warns if not earned. Money never touches 42k's score,
   streak or green day. Writes: `src/app/money/actions.ts`; UI: `components/MoneyForms.tsx`, `MoneyTabs.tsx`.
 

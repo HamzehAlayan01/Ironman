@@ -214,6 +214,19 @@ export function BillBucket({ name, color, items }: { name: string; color: string
   );
 }
 
+/** "I moved it": records the payday transfer into each jar. */
+export function TransferDone({ tag, items, total }: { tag: string; items: { jar_id: string; amount: number }[]; total: number }) {
+  const { pending, run, note } = useAction();
+  return (
+    <div className="flex flex-wrap items-center justify-end gap-3">
+      {note}
+      <button className={mBtn} disabled={pending} onClick={() => run(() => applySplit(items, tag), `${jd(total)} JD in the jars`)}>
+        I transferred {jd(total)} JD
+      </button>
+    </div>
+  );
+}
+
 /** Put money into jars: payday, extra income, or last week's leftover. Amounts are suggestions — change any. */
 export function SplitForm({
   tag,

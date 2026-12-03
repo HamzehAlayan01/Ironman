@@ -16,7 +16,8 @@ const STATUS: Record<JarView["status"], { label: string; cls: string }> = {
 };
 
 export default async function Jars() {
-  const { month, goals, emergency } = await getMoney();
+  const { month, goals, emergency, transfer } = await getMoney();
+  const share = new Map(transfer.rows.map((x) => [x.jar.id, x.amount]));
   const open = [...goals.filter((j) => j.status !== "done" && j.priority), ...goals.filter((j) => j.status !== "done" && !j.priority)];
   const others = (id: string) => [...open, ...emergency].filter((j) => j.id !== id).map((j) => ({ id: j.id, name: j.name }));
   const done = goals.filter((j) => j.status === "done");
@@ -26,7 +27,7 @@ export default async function Jars() {
 
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_1.4fr]">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1.4fr]">
       <div className="space-y-4">
         {emergency.map((e) => (
           <section key={e.id} className="m-card p-5">
@@ -98,7 +99,7 @@ export default async function Jars() {
                   </h2>
                   <div className="mt-0.5 font-mono text-[11px] text-cream/50">
                     {j.due ? `by ${fmtShort(j.due)} ${j.due.slice(0, 4)}` : "no date"}
-                    {j.paydaysLeft > 0 && j.remaining > 0 ? ` · ${j.paydaysLeft} payday${j.paydaysLeft === 1 ? "" : "s"} · ~${jd(Math.ceil(j.perPayday))} each` : ""}
+                    {share.get(j.id) ? ` · ${jd(share.get(j.id)!)} on ${fmtShort(transfer.date)}` : j.priority ? " · gets the spare" : j.due ? "" : " · no date yet — after the priority"}
                   </div>
                 </div>
                 <span className={`shrink-0 rounded-full border px-2.5 py-0.5 font-mono text-[11px] ${st.cls}`}>

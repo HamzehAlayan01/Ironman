@@ -19,7 +19,7 @@ export default async function MoneyPlan() {
   const total = Math.max(month.income, segs.reduce((a, s) => a + s.v, 0));
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <div className="space-y-4">
         <section className="m-card p-5">
           <div className="m-label">a month</div>
