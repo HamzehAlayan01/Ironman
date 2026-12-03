@@ -17,7 +17,7 @@ const STATUS: Record<JarView["status"], { label: string; cls: string }> = {
 
 export default async function Jars() {
   const { month, goals, emergency, transfer } = await getMoney();
-  const share = new Map(transfer.rows.map((x) => [x.jar.id, x.amount]));
+  const plan = new Map(transfer.plans.map((x) => [x.id, x]));
   const open = [...goals.filter((j) => j.status !== "done" && j.priority), ...goals.filter((j) => j.status !== "done" && !j.priority)];
   const others = (id: string) => [...open, ...emergency].filter((j) => j.id !== id).map((j) => ({ id: j.id, name: j.name }));
   const done = goals.filter((j) => j.status === "done");
@@ -99,8 +99,27 @@ export default async function Jars() {
                   </h2>
                   <div className="mt-0.5 font-mono text-[11px] text-cream/50">
                     {j.due ? `by ${fmtShort(j.due)} ${j.due.slice(0, 4)}` : "no date"}
-                    {share.get(j.id) ? ` · ${jd(share.get(j.id)!)} on ${fmtShort(transfer.date)}` : j.priority ? " · gets the spare" : j.due ? "" : " · no date yet — after the priority"}
+                    {(() => {
+                      const p = plan.get(j.id);
+                      if (!p) return "";
+                      if (!j.due) return j.priority ? " · gets the spare" : " · no date yet — after the priority";
+                      const each = p.paydays > 0 ? ` · ${p.paydays} payday${p.paydays === 1 ? "" : "s"} · ${jd(p.share)} each` : ` · ${jd(p.share)} due now`;
+                      return each;
+                    })()}
                   </div>
+                  {(() => {
+                    const p = plan.get(j.id);
+                    if (!p || !j.due) return null;
+                    return (
+                      <div className="mt-0.5 font-mono text-[11px] text-cream/40">
+                        {p.gets >= p.share
+                          ? `${fmtShort(transfer.date)}: ${jd(p.gets)} in the transfer`
+                          : p.gets > 0
+                            ? `${fmtShort(transfer.date)}: ${jd(p.gets)} of ${jd(p.share)} — sooner jars first`
+                            : `${fmtShort(transfer.date)}: waits — sooner jars take this payday`}
+                      </div>
+                    );
+                  })()}
                 </div>
                 <span className={`shrink-0 rounded-full border px-2.5 py-0.5 font-mono text-[11px] ${st.cls}`}>
                   {st.label}

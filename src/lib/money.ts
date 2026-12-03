@@ -311,5 +311,12 @@ export function transferPlan(jars: JarView[], moves: Move[], free: number, today
   const total = r2(rows.reduce((a, x) => a + x.amount, 0));
   const inSavings = r2(jars.filter((j) => j.status !== "done").reduce((a, j) => a + Math.max(0, j.balance), 0));
   const toFill = r2(open.reduce((a, j) => a + j.remaining, 0));
-  return { date, pending, doneNow, rows, total, spare, priority, budget, wanted: r2(wanted), short: r2(Math.max(0, wanted - budget)), toFill, inSavings };
+  // every open jar's own plan, whether or not it gets money this payday
+  const plans = open.map((j) => ({
+    id: j.id,
+    paydays: j.due && j.due >= date ? paydaysBetween(addDays(date, -1), j.due, s.payday) : 0,
+    share: share(j),
+    gets: give.get(j.id) ?? 0,
+  }));
+  return { date, pending, doneNow, rows, total, spare, priority, budget, wanted: r2(wanted), short: r2(Math.max(0, wanted - budget)), toFill, inSavings, plans };
 }

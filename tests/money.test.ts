@@ -101,6 +101,10 @@ test("payday transfer: what the month frees up, soonest jars first, the rest to 
   const tight = transferPlan(planJars(jars, moves, 100, "2026-12-03", S), moves, 100, "2026-12-03", S, false);
   assert.deepEqual(tight.rows.map((x) => [x.jar.id, x.amount]), [["shoes", 65], ["car", 35]]);
   assert.equal(tight.short, 51);
+  // a jar that gets nothing this payday still has its own plan
+  const later = [jar("shoes", 130, "2027-01-31"), jar("gym", 90, "2027-03-27")];
+  const lt = transferPlan(planJars(later, [], 65, "2026-12-03", S), [], 65, "2026-12-03", S, false);
+  assert.deepEqual(lt.plans.find((x) => x.id === "gym"), { id: "gym", paydays: 4, share: 23, gets: 0 });
   // on payday it's due until marked, then it points at the next one
   const pay = transferPlan(planJars(jars, moves, 160.5, "2026-12-27", S), moves, 160.5, "2026-12-27", S, true);
   assert.equal(pay.pending, true);
