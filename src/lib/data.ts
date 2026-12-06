@@ -8,6 +8,7 @@ import {
   LIFTS,
   type CheckIn,
   type DayLog,
+  type Review,
   type RewardClaim,
   type Settings,
   type StrengthLog,
@@ -51,6 +52,20 @@ export function normLog(r: Record<string, unknown>): DayLog {
   };
 }
 
+export function cleanReviews(v: unknown): Review[] {
+  if (!Array.isArray(v)) return [];
+  return v
+    .filter((r) => r && typeof r === "object" && /^\d{4}-\d{2}-\d{2}$/.test(String(r.date)))
+    .map((r) => ({
+      date: String(r.date),
+      kind: String(r.kind ?? "").slice(0, 30),
+      answer: r.answer === "yes" ? ("yes" as const) : ("no" as const),
+      kcal: r.kcal == null || !Number.isFinite(Number(r.kcal)) ? null : Math.max(-300, Math.min(300, Math.round(Number(r.kcal)))),
+      focus: r.focus ? String(r.focus).slice(0, 200) : null,
+    }))
+    .slice(-60);
+}
+
 export function normSettings(s: Record<string, unknown> | null): Settings {
   if (!s) return DEFAULT_SETTINGS;
   return {
@@ -74,6 +89,7 @@ export function normSettings(s: Record<string, unknown> | null): Settings {
     calendar_warnings: (s.calendar_warnings as string) ?? null,
     calendar_script_version: s.calendar_script_version == null ? null : Number(s.calendar_script_version),
     calendar_keywords: cleanKeywords(s.calendar_keywords),
+    reviews: cleanReviews(s.reviews),
   };
 }
 

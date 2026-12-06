@@ -3,7 +3,7 @@
 // rule simply re-scores the whole history.
 
 import { addDays, dateRange, diffDays, fmtDay, fmtShort, type ISODate } from "./dates.ts";
-import { CHECKIN_DATES, KEY, planFor, weekEnd, weekOf, weekStart, type DayPlan } from "./plan.ts";
+import { CHECKIN_DATES, KEY, planFor, planWith, weekEnd, weekOf, weekStart, type DayPlan } from "./plan.ts";
 import { ALL_QUOTES } from "./quotes.ts";
 import { LIFTS, type CheckIn, type DayLog, type RewardClaim, type Settings, type StrengthLog } from "./types.ts";
 
@@ -91,7 +91,7 @@ export function todosFor(
   const out: Todo[] = [];
   const isSat = plan.dayName === "Sat";
   if (d <= KEY.race && plan.week > 0 && (isSat || !ctx.weekPrepped || !!log?.meal_prep)) {
-    out.push({ id: "meal_prep", label: isSat ? "Meal prep for the week" : "Meal prep — not done this week yet", done: !!log?.meal_prep, xp: 15 });
+    out.push({ id: "meal_prep", label: isSat ? "Meal prep for the week" : "Meal prep — not done this week yet", done: !!log?.meal_prep, xp: 15, href: "/42k/prep" });
   }
   if (plan.liftPlanned) {
     out.push({ id: "top_sets", label: "Log today's top sets", done: ctx.strengthDates.has(d), xp: 10, href: "/42k/train" });
@@ -308,7 +308,7 @@ export function computeGame(input: GameInput) {
   const freezesUsed: ISODate[] = [];
 
   for (const d of days) {
-    const p = planFor(d);
+    const p = planWith(d, s.reviews); // a calorie change he accepted at a check-in counts from the next day
     const r = scoreDay(logMap.get(d), p);
     const green = r.green;
     let bonus = 0;

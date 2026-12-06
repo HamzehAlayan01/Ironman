@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseKey, supabaseUrl } from "./lib/supabase/env";
 
-const PUBLIC = ["/login", "/api/calendar"];
+const PUBLIC = ["/login", "/api/calendar", "/api/push/tick"];
 
 export async function middleware(request: NextRequest) {
   const url = supabaseUrl();
@@ -12,6 +12,8 @@ export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
   // the Apps Script calls this with its own key, no browser session
   if (path.startsWith("/api/calendar")) return NextResponse.next();
+  // pg_cron calls this with PUSH_SECRET, no browser session
+  if (path === "/api/push/tick") return NextResponse.next();
 
   let response = NextResponse.next({ request });
   const supabase = createServerClient(url, key, {

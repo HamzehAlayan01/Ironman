@@ -278,6 +278,31 @@ function easing(d: ISODate, m: Macros): Macros {
   return { ...m, carbs: 50, fat: m.fat - 9, note: "Keto week 1 — under 50 g while you learn the carbs" };
 }
 
+/** A Saturday check-in answer. `kcal` = the total calorie change in force after a "yes" (e.g. −150), applied from the next day. */
+export type KcalStep = { date: ISODate; answer: "yes" | "no"; kcal: number | null };
+
+/** The calorie change in force on `d` (0 if none). Answers count from the day after, so history is never re-scored. */
+export function kcalDeltaFor(d: ISODate, steps: KcalStep[] | null | undefined): number {
+  let out = 0;
+  let at = "";
+  for (const s of steps ?? []) if (s.answer === "yes" && s.kcal != null && s.date < d && s.date >= at) (out = s.kcal), (at = s.date);
+  return out;
+}
+
+/** The day's plan with the check-in calorie change; rest days never drop under 2,000, nor any day under its own base − 300. */
+export function withKcal(p: DayPlan, delta: number): DayPlan {
+  if (!delta) return p;
+  const base = p.macros.kcal;
+  const d = Math.max(-300, Math.min(300, delta));
+  const kcal = d < 0 ? Math.max(Math.min(base, 2000), base + d) : base + d;
+  return kcal === base ? p : { ...p, macros: { ...p.macros, kcal } };
+}
+
+/** planFor + the check-in calorie change in force that day. */
+export function planWith(d: ISODate, steps: KcalStep[] | null | undefined): DayPlan {
+  return withKcal(planFor(d), kcalDeltaFor(d, steps));
+}
+
 export function planFor(d: ISODate): DayPlan {
   const dt = dayType(d);
   const { run, km } = runOf(d);

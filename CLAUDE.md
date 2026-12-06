@@ -127,6 +127,27 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
 - **Race-day mode** (`RaceMode.tsx`): takes over Today on 2 Apr (preview at `/race`): clock, splits at goal pace (first
   5 km +10 s/km), gel schedule, kit checklist, "open the letter."
 
+- **Meal prep** (`/42k/prep`, `src/lib/prep.ts` + `foods.ts`, tested in `tests/prep.test.ts`, 6 Dec): only his recipes —
+  butter chicken (chicken breast, cooking cream, tomato paste) and his mom's kofta, **tahini on even weeks, tomato on odd**
+  (`sauceFor`). Mid budget, no fish, simple. Each day = one box of each + salad, then whey/eggs for protein and
+  oil/cheese/labneh/walnuts for calories, never past the carb cap (cucumbers drop on tight days); carb days add rice;
+  Ramadan = iftar/suhoor. Shop list rounded to buyable units (ticks in localStorage), cook steps scaled to the week.
+  The Saturday meal-prep to-do links there ("menu →"); Fridays show next week.
+- **Carb lookup** (`CarbSheet` under the log's numbers): ~55 common/Jordanian foods with net carbs per usual portion
+  (`FOODS`, approximate — MacroFactor stays exact), traps in red; "+" adds that portion to today's net carbs.
+- **Saturday check-in** (`src/lib/review.ts`, `ReviewCard`, `answerReview`, tested): on Today from Sat (open until Tue):
+  last week's real loss vs the kg/week the goal needs, the habit that slipped most, ONE suggestion → yes/no. Order:
+  log more (< 4 days logged) → eat to plan (diet < 5/7, no calorie change) → −150 kcal (ate to plan but < 60% of the
+  needed pace; not in keto weeks 1–2, Ramadan or the taper; floor −300) → +150 (> 1.2 kg/week from week 3) → focus on
+  the slipped habit (≥ 3 misses, with an if-then fix) → change nothing. Answers live in `settings.reviews` (jsonb);
+  a yes's `kcal` is the total change, applied **from the next day** via `planWith`/`kcalDeltaFor` (scoring, Today,
+  QuickLog, prep) — history is never re-scored. Rest days never under 2,000.
+- **Nudges** (push, 6 Dec): `nudgesFor` (pure, `tests/nudges.test.ts`) — 9 PM not logged / not green · Thu 8 PM long
+  run tomorrow (salt, water, kit) · Wed 6:30 pack running clothes · Sat 10 AM meal prep (+ the check-in). Each kind once
+  a day (`push_sent`). `/api/push/tick` (secret `PUSH_SECRET`, middleware lets it through) is called every 15 min by
+  Supabase pg_cron (`supabase/push-cron.sql`); subscriptions in `push_subscriptions`; More → nudges turns it on per
+  phone + "send a test". VAPID keys only as env vars (`NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`).
+
 ## The money room (`/money`, live 3 Dec 2026)
 
 - Look: **"autumn ride"** (his pick from a photo, 3 Dec) — bottle green `moss`/`moss2`, rust/ember/leaf, wicker,

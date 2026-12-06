@@ -284,3 +284,60 @@ export async function replanWeek(): Promise<{ ok: true; text: string } | { ok: f
     return { ok: false, error: `Couldn't reach the script: ${(e as Error).message}` };
   }
 }
+
+/** Saturday check-in: yes/no to the one suggestion. The server re-derives the suggestion, so only the answer is trusted. */
+export async function answerReview(date: string, answer: "yes" | "no"): Promise<Result> {
+  if (!isISODate(date) || (answer !== "yes" && answer !== "no")) return { ok: false, error: "Bad answer" };
+  const { getApp } = await import("@/lib/load");
+  const { weeklyReview } = await import("@/lib/review");
+  const { data, game } = await getApp();
+  const r = weeklyReview(data.today, data.logs, (d) => game.results[d], data.settings.reviews, data.settings.goal_weight);
+  if (!r || r.date !== date) return { ok: false, error: "That check-in has passed" };
+  const s = r.suggestion;
+  const row = {
+    date,
+    kind: s.kind,
+    answer,
+    kcal: answer === "yes" && s.kcal != null ? s.kcal : null,
+    focus: answer === "yes" ? s.focus : null,
+  };
+  const c = await userClient();
+  if (!c) return DEMO;
+  const reviews = [...data.settings.reviews.filter((x) => x.date !== date), row].slice(-60);
+  const { error } = await c.supabase.from("settings").upsert({ user_id: c.user.id, reviews }, { onConflict: "user_id" });
+  if (error) return { ok: false, error: error.message };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+/** Nudges: store this phone's push subscription (one row per browser endpoint). */
+export async function savePushSub(sub: { endpoint: string; keys: { p256dh: string; auth: string } } | null, endpoint?: string): Promise<Result> {
+  const c = await userClient();
+  if (!c) return DEMO;
+  if (!sub) {
+    if (!endpoint) return { ok: false, error: "Nothing to remove" };
+    const { error } = await c.supabase.from("push_subscriptions").delete().eq("endpoint", endpoint);
+    return error ? { ok: false, error: error.message } : { ok: true };
+  }
+  if (!/^https:\/\//.test(sub.endpoint) || sub.endpoint.length > 1000 || !sub.keys?.p256dh || !sub.keys?.auth) return { ok: false, error: "Bad subscription" };
+  const { error } = await c.supabase
+    .from("push_subscriptions")
+    .upsert({ user_id: c.user.id, endpoint: sub.endpoint, p256dh: sub.keys.p256dh.slice(0, 200), auth: sub.keys.auth.slice(0, 100) }, { onConflict: "endpoint" });
+  return error ? { ok: false, error: error.message } : { ok: true };
+}
+
+/** Nudges: send a test to this account's phones. */
+export async function testPush(): Promise<Result> {
+  const c = await userClient();
+  if (!c) return DEMO;
+  const { pushConfigured, sendPush } = await import("@/lib/push");
+  if (!pushConfigured()) return { ok: false, error: "VAPID keys aren't set on Vercel yet" };
+  const { data, error } = await c.supabase.from("push_subscriptions").select("endpoint,p256dh,auth");
+  if (error) return { ok: false, error: error.message };
+  if (!data?.length) return { ok: false, error: "This account has no phone subscribed" };
+  const { headers } = await import("next/headers");
+  const h = await headers();
+  const origin = `https://${h.get("x-forwarded-host") ?? h.get("host")}`;
+  const res = await Promise.all(data.map((s) => sendPush(s, { title: "Nudges are on", body: "Quiet unless it matters: 9 PM, Thursday night, Wednesday morning, Saturday.", url: "/42k", tag: "test" }, origin)));
+  return res.includes("ok") ? { ok: true } : { ok: false, error: `Push failed (${res.join(", ")})` };
+}

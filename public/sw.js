@@ -1,6 +1,6 @@
 // Minimal service worker: makes the app installable and keeps the app shell
 // available offline. Data always comes fresh from the network.
-const CACHE = "r42k-v1";
+const CACHE = "r42k-v2";
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/icons/icon-192.png", "/icons/icon-512.png"])));
   self.skipWaiting();
@@ -27,4 +27,36 @@ self.addEventListener("fetch", (e) => {
       ),
     );
   }
+});
+
+// Nudges (push): { title, body, url, tag } from /api/push/tick
+self.addEventListener("push", (e) => {
+  let msg = { title: "42k", body: "", url: "/42k" };
+  try {
+    msg = { ...msg, ...e.data.json() };
+  } catch {}
+  e.waitUntil(
+    self.registration.showNotification(msg.title, {
+      body: msg.body,
+      tag: msg.tag || "r42k",
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
+      data: { url: msg.url },
+    }),
+  );
+});
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || "/42k";
+  e.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      for (const c of list) {
+        if ("focus" in c) {
+          c.navigate(url);
+          return c.focus();
+        }
+      }
+      return self.clients.openWindow(url);
+    }),
+  );
 });

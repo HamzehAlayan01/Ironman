@@ -19,7 +19,9 @@ import { getApp } from "@/lib/load";
 import { getPhotos } from "@/lib/photos";
 import { clock, getSchedule } from "@/lib/calendar";
 import { ReplanButton } from "@/components/Replan";
-import { KEY, planFor } from "@/lib/plan";
+import { KEY, planWith } from "@/lib/plan";
+import { weeklyReview } from "@/lib/review";
+import { ReviewCard } from "@/components/ReviewCard";
 import { quoteFor } from "@/lib/quotes";
 import { emptyLog } from "@/lib/types";
 
@@ -32,7 +34,9 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   if (date < KEY.start) date = KEY.start;
   if (date > KEY.planEnd) date = KEY.planEnd;
 
-  const plan = planFor(date);
+  const plan = planWith(date, data.settings.reviews);
+  const review = date === today ? weeklyReview(today, data.logs, (x) => game.results[x], data.settings.reviews, data.settings.goal_weight) : null;
+  const reviewOpen = !!review && !review.answered && today <= addDays(review.date, 3);
   const log = data.logs.find((l) => l.date === date) ?? emptyLog(date);
   const result = game.results[date];
   const isToday = date === today;
@@ -145,6 +149,8 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
               </p>
             </section>
           )}
+
+          {review && (reviewOpen || review.answered) && <ReviewCard r={review} open={reviewOpen} />}
 
           {/* plan */}
           <Card className={plan.isRace ? "!border-white/40" : ""}>

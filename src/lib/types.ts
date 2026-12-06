@@ -129,7 +129,11 @@ export type Settings = {
   calendar_warnings: string | null; // newline-separated
   calendar_script_version: number | null; // which AppScript.MD version last called in
   calendar_keywords: CalendarKeywords; // title words the Apps Script uses to tag events (matched inside Google)
+  reviews: Review[]; // Saturday check-in answers (calorie steps live here)
 };
+
+/** One Saturday check-in: what was suggested and what he said. `kcal` = total calorie change in force after a yes. */
+export type Review = { date: ISODate; kind: string; answer: "yes" | "no"; kcal: number | null; focus: string | null };
 
 export const DEFAULT_SETTINGS: Settings = {
   start_weight: 95.5,
@@ -152,6 +156,7 @@ export const DEFAULT_SETTINGS: Settings = {
   calendar_warnings: null,
   calendar_script_version: null,
   calendar_keywords: DEFAULT_KEYWORDS,
+  reviews: [],
 };
 
 export type RewardClaim = { reward_id: string; claimed_at: string };

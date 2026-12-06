@@ -40,7 +40,7 @@ export function TodoList({ date, todos, readOnly }: { date: string; todos: Todo[
           const cls = "flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-white/[0.03]";
           if (t.id === "meal_prep" || t.id === "letter") {
             return (
-              <li key={t.id}>
+              <li key={t.id} className="flex items-center gap-1">
                 <button
                   type="button"
                   disabled={readOnly}
@@ -59,6 +59,11 @@ export function TodoList({ date, todos, readOnly }: { date: string; todos: Todo[
                 >
                   {body}
                 </button>
+                {t.href && (
+                  <Link href={t.href} className="shrink-0 rounded-full border border-white/10 px-3 py-1.5 font-mono text-[11px] text-fog hover:bg-white/5 hover:text-white">
+                    menu →
+                  </Link>
+                )}
               </li>
             );
           }

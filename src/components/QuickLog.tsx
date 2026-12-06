@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { saveDay } from "@/app/actions";
+import { CarbSheet } from "@/components/CarbSheet";
 import { scoreColor, scoreLabel } from "@/lib/colors";
 import { fmtDuration, parseDuration } from "@/lib/dates";
 import { GREEN_SCORE, HABIT_COUNT, HABITS, habitStatus, runPoints, STEP_GOAL, SUPPLEMENTS } from "@/lib/game";
@@ -261,6 +262,12 @@ export function QuickLog({ initial, plan, readOnly }: { initial: DayLog; plan: D
           ok={plan.keto ? log.net_carbs != null && log.net_carbs <= (plan.carbCap ?? 30) : undefined}
         />
       </div>
+
+      <CarbSheet
+        cap={plan.keto ? plan.carbCap : null}
+        disabled={readOnly}
+        onAdd={(g) => setNum("net_carbs", String(Math.round(((log.net_carbs ?? 0) + g) * 10) / 10))}
+      />
 
       {/* run */}
       <div className="rounded-2xl border border-white/[0.06] bg-panel/80 p-3 md:p-4">

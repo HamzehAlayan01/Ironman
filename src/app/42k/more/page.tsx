@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { CalendarSetup } from "@/components/CalendarSetup";
+import { PushToggle } from "@/components/PushToggle";
 import { BackgroundPicker, SettingsForm, SignOutButton } from "@/components/forms";
 import { gcalScript, SCRIPT_VERSION } from "@/lib/gcalScript";
 import Link from "next/link";
@@ -18,7 +19,7 @@ export default async function MorePage() {
     : null;
   return (
     <>
-      <PageTitle title="more" sub="settings · calendar · background · install" />
+      <PageTitle title="more" sub="settings · nudges · calendar · background · install" />
       <Link href="/" className="-mt-2 inline-block font-mono text-xs text-mute hover:text-white">← all rooms</Link>
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
         <div className="space-y-4">
@@ -34,6 +35,10 @@ export default async function MorePage() {
 
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3 lg:hidden">
+            <Link href="/42k/prep" className="lit col-span-2 block rounded-2xl border border-white/[0.06] bg-panel/80 p-5">
+              <div className="label">menu · shop list · cooking</div>
+              <div className="display mt-2 text-4xl">meal prep<span className="text-mute">.</span></div>
+            </Link>
             <Link href="/42k/vision" className="lit block rounded-2xl border border-white/[0.06] bg-panel/80 p-5">
               <div className="label">board</div>
               <div className="display mt-2 text-4xl">vision<span className="text-mute">.</span></div>
@@ -43,6 +48,11 @@ export default async function MorePage() {
               <div className="display mt-2 text-4xl">posters<span className="text-mute">.</span></div>
             </Link>
           </div>
+
+          <Card>
+            <CardTitle>nudges</CardTitle>
+            <PushToggle />
+          </Card>
 
           <Card>
             <CardTitle>background</CardTitle>

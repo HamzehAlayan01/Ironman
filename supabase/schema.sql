@@ -249,17 +249,36 @@ alter table public.read_books add column if not exists spotify_id text;
 create unique index if not exists read_books_spotify on public.read_books (user_id, spotify_id);
 
 -- Let the API reach these tables (needed when "Grant API access to new tables" is off).
+-- Saturday check-in answers (calorie steps + the week's focus), 6 Dec
+alter table public.settings add column if not exists reviews jsonb not null default '[]'::jsonb;
+
+-- Nudges: one row per phone/browser that turned them on; push_sent keeps each nudge to once a day
+create table if not exists public.push_subscriptions (
+  endpoint   text primary key,
+  user_id    uuid not null references auth.users on delete cascade default auth.uid(),
+  p256dh     text not null,
+  auth       text not null,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.push_sent (
+  user_id uuid not null references auth.users on delete cascade,
+  date    date not null,
+  kind    text not null,
+  sent_at timestamptz not null default now(),
+  primary key (user_id, date, kind)
+);
+
 grant select, insert, update, delete on
   public.daily_logs, public.strength_logs, public.checkins, public.settings, public.reward_claims, public.photos, public.schedule,
   public.money_settings, public.money_lines, public.money_jars, public.money_moves,
   public.read_settings, public.read_books, public.read_sessions, public.read_highlights, public.read_episodes,
-  public.spotify_links
+  public.spotify_links, public.push_subscriptions
   to authenticated;
 grant all on
   public.daily_logs, public.strength_logs, public.checkins, public.settings, public.reward_claims, public.photos, public.schedule,
   public.money_settings, public.money_lines, public.money_jars, public.money_moves,
   public.read_settings, public.read_books, public.read_sessions, public.read_highlights, public.read_episodes,
-  public.spotify_links
+  public.spotify_links, public.push_subscriptions, public.push_sent
   to service_role;
 
 alter table public.daily_logs    enable row level security;
@@ -279,6 +298,8 @@ alter table public.read_sessions   enable row level security;
 alter table public.read_highlights enable row level security;
 alter table public.read_episodes   enable row level security;
 alter table public.spotify_links   enable row level security;
+alter table public.push_subscriptions enable row level security;
+alter table public.push_sent          enable row level security; -- service role only
 
 do $$
 declare t text;
@@ -286,7 +307,7 @@ begin
   foreach t in array array['daily_logs', 'strength_logs', 'checkins', 'settings', 'reward_claims', 'photos', 'schedule',
                          'money_settings', 'money_lines', 'money_jars', 'money_moves',
                          'read_settings', 'read_books', 'read_sessions', 'read_highlights', 'read_episodes',
-                         'spotify_links'] loop
+                         'spotify_links', 'push_subscriptions'] loop
     execute format('drop policy if exists "own rows" on public.%I', t);
     execute format(
       'create policy "own rows" on public.%I for all to authenticated
