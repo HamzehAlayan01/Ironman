@@ -1,6 +1,5 @@
 import { headers } from "next/headers";
 import { CalendarSetup } from "@/components/CalendarSetup";
-import { PushToggle } from "@/components/PushToggle";
 import { BackgroundPicker, SettingsForm, SignOutButton } from "@/components/forms";
 import { gcalScript, SCRIPT_VERSION } from "@/lib/gcalScript";
 import Link from "next/link";
@@ -19,7 +18,7 @@ export default async function MorePage() {
     : null;
   return (
     <>
-      <PageTitle title="more" sub="settings · nudges · calendar · background · install" />
+      <PageTitle title="more" sub="settings · calendar · background · install" />
       <Link href="/" className="-mt-2 inline-block font-mono text-xs text-mute hover:text-white">← all rooms</Link>
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
         <div className="space-y-4">
@@ -48,11 +47,6 @@ export default async function MorePage() {
               <div className="display mt-2 text-4xl">posters<span className="text-mute">.</span></div>
             </Link>
           </div>
-
-          <Card>
-            <CardTitle>nudges</CardTitle>
-            <PushToggle />
-          </Card>
 
           <Card>
             <CardTitle>background</CardTitle>

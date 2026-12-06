@@ -21,6 +21,7 @@ const F = (id: string, name: string, portion: string, grams: number, kcal: numbe
 export const FOODS: Food[] = [
   // protein
   F("chicken", "Chicken breast (raw)", "100 g", 100, 110, 23, 1.2, 0, "protein"),
+  F("thigh", "Chicken thigh, boneless (raw)", "100 g", 100, 121, 19.7, 4.1, 0, "protein", "Cheaper and juicier than breast"),
   F("beef", "Ground beef 80/20 (raw)", "100 g", 100, 254, 17, 20, 0, "protein"),
   F("egg", "Egg", "1 large", 50, 72, 6.3, 4.8, 0.4, "protein"),
   F("tuna", "Tuna, canned in water", "1 can drained (~120 g)", 120, 140, 31, 1.2, 0, "protein", "Cheap protein, not fish-market prices"),

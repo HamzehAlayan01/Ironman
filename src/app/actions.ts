@@ -310,34 +310,19 @@ export async function answerReview(date: string, answer: "yes" | "no"): Promise<
   return { ok: true };
 }
 
-/** Nudges: store this phone's push subscription (one row per browser endpoint). */
-export async function savePushSub(sub: { endpoint: string; keys: { p256dh: string; auth: string } } | null, endpoint?: string): Promise<Result> {
-  const c = await userClient();
-  if (!c) return DEMO;
-  if (!sub) {
-    if (!endpoint) return { ok: false, error: "Nothing to remove" };
-    const { error } = await c.supabase.from("push_subscriptions").delete().eq("endpoint", endpoint);
-    return error ? { ok: false, error: error.message } : { ok: true };
-  }
-  if (!/^https:\/\//.test(sub.endpoint) || sub.endpoint.length > 1000 || !sub.keys?.p256dh || !sub.keys?.auth) return { ok: false, error: "Bad subscription" };
-  const { error } = await c.supabase
-    .from("push_subscriptions")
-    .upsert({ user_id: c.user.id, endpoint: sub.endpoint, p256dh: sub.keys.p256dh.slice(0, 200), auth: sub.keys.auth.slice(0, 100) }, { onConflict: "endpoint" });
-  return error ? { ok: false, error: error.message } : { ok: true };
-}
 
-/** Nudges: send a test to this account's phones. */
-export async function testPush(): Promise<Result> {
+/** Meal prep: the two mains + side picked for a week. Unknown recipe ids fall back to the defaults. */
+export async function savePrepPicks(start: string, picks: { a: string; b: string; side: string }): Promise<Result> {
+  if (!isISODate(start)) return { ok: false, error: "Bad week" };
+  const { cleanPicks } = await import("@/lib/prep");
+  const { weekOf } = await import("@/lib/plan");
   const c = await userClient();
   if (!c) return DEMO;
-  const { pushConfigured, sendPush } = await import("@/lib/push");
-  if (!pushConfigured()) return { ok: false, error: "VAPID keys aren't set on Vercel yet" };
-  const { data, error } = await c.supabase.from("push_subscriptions").select("endpoint,p256dh,auth");
+  const { data } = await c.supabase.from("settings").select("prep_picks").maybeSingle();
+  const all = { ...((data?.prep_picks as Record<string, unknown>) ?? {}), [start]: cleanPicks(picks, weekOf(start)) };
+  const keep = Object.fromEntries(Object.entries(all).sort(([x], [y]) => (x < y ? 1 : -1)).slice(0, 20));
+  const { error } = await c.supabase.from("settings").upsert({ user_id: c.user.id, prep_picks: keep }, { onConflict: "user_id" });
   if (error) return { ok: false, error: error.message };
-  if (!data?.length) return { ok: false, error: "This account has no phone subscribed" };
-  const { headers } = await import("next/headers");
-  const h = await headers();
-  const origin = `https://${h.get("x-forwarded-host") ?? h.get("host")}`;
-  const res = await Promise.all(data.map((s) => sendPush(s, { title: "Nudges are on", body: "Quiet unless it matters: 9 PM, Thursday night, Wednesday morning, Saturday.", url: "/42k", tag: "test" }, origin)));
-  return res.includes("ok") ? { ok: true } : { ok: false, error: `Push failed (${res.join(", ")})` };
+  revalidatePath("/42k/prep");
+  return { ok: true };
 }
