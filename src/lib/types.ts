@@ -130,7 +130,6 @@ export type Settings = {
   calendar_script_version: number | null; // which AppScript.MD version last called in
   calendar_keywords: CalendarKeywords; // title words the Apps Script uses to tag events (matched inside Google)
   reviews: Review[]; // Saturday check-in answers (calorie steps live here)
-  prep_picks: Record<string, { a: string; b: string; side: string }>; // meal prep: week start → two mains + a side
 };
 
 /** One Saturday check-in: what was suggested and what he said. `kcal` = total calorie change in force after a yes. */
@@ -158,7 +157,6 @@ export const DEFAULT_SETTINGS: Settings = {
   calendar_script_version: null,
   calendar_keywords: DEFAULT_KEYWORDS,
   reviews: [],
-  prep_picks: {},
 };
 
 export type RewardClaim = { reward_id: string; claimed_at: string };

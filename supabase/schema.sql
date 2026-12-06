@@ -251,8 +251,6 @@ create unique index if not exists read_books_spotify on public.read_books (user_
 -- Let the API reach these tables (needed when "Grant API access to new tables" is off).
 -- Saturday check-in answers (calorie steps + the week's focus), 6 Dec
 alter table public.settings add column if not exists reviews jsonb not null default '[]'::jsonb;
--- meal prep: the two mains + side he picked per week (week start → { a, b, side })
-alter table public.settings add column if not exists prep_picks jsonb not null default '{}'::jsonb;
 
 grant select, insert, update, delete on
   public.daily_logs, public.strength_logs, public.checkins, public.settings, public.reward_claims, public.photos, public.schedule,

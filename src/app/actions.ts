@@ -311,18 +311,3 @@ export async function answerReview(date: string, answer: "yes" | "no"): Promise<
 }
 
 
-/** Meal prep: the two mains + side picked for a week. Unknown recipe ids fall back to the defaults. */
-export async function savePrepPicks(start: string, picks: { a: string; b: string; side: string }): Promise<Result> {
-  if (!isISODate(start)) return { ok: false, error: "Bad week" };
-  const { cleanPicks } = await import("@/lib/prep");
-  const { weekOf } = await import("@/lib/plan");
-  const c = await userClient();
-  if (!c) return DEMO;
-  const { data } = await c.supabase.from("settings").select("prep_picks").maybeSingle();
-  const all = { ...((data?.prep_picks as Record<string, unknown>) ?? {}), [start]: cleanPicks(picks, weekOf(start)) };
-  const keep = Object.fromEntries(Object.entries(all).sort(([x], [y]) => (x < y ? 1 : -1)).slice(0, 20));
-  const { error } = await c.supabase.from("settings").upsert({ user_id: c.user.id, prep_picks: keep }, { onConflict: "user_id" });
-  if (error) return { ok: false, error: error.message };
-  revalidatePath("/42k/prep");
-  return { ok: true };
-}

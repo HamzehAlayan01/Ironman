@@ -127,17 +127,8 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
 - **Race-day mode** (`RaceMode.tsx`): takes over Today on 2 Apr (preview at `/race`): clock, splits at goal pace (first
   5 km +10 s/km), gel schedule, kit checklist, "open the letter."
 
-- **Meal prep** (`/42k/prep`, `src/lib/prep.ts` + `recipes.ts` + `foods.ts`, tested in `tests/prep.test.ts`, 6 Dec): he
-  picks **two mains + a side** per week from the recipe book (`RECIPES`: his butter chicken, his mom's kofta bi tahini /
-  bil banadoura, plus new simple ones — shish tawook, shawarma bowl, musakhan without bread, garlic mushroom chicken,
-  fajita skillet, burger bowl, beef & kousa; sides salad / just greens / roasted cauliflower + tahini / garlic kousa).
-  Mid budget, no fish, one pan or one tray, keeps 4 days. Default = butter chicken + kofta, **tahini on even weeks,
-  tomato on odd** (`defaultPicks`). Picks saved per week in `settings.prep_picks` (`savePrepPicks`); the page computes
-  client-side so switching is instant. Each day = one box of each + the side, then whey/eggs for protein and
-  oil/cheese/labneh/walnuts for calories, never past the carb cap (droppable veg, then the side, go first; anything left
-  over shows as a warning). Carb days add rice; Ramadan = iftar/suhoor. Shop list rounded to buyable units (ticks in
-  localStorage), cook steps for the picks. The Saturday meal-prep to-do links there ("menu →"); Fridays show next week.
-  Push notifications were tried and rolled back (6 Dec, "too much") — don't re-add without asking.
+- **No meal-prep planner / recipe pages, no push notifications** (6 Dec): both were built and rolled back at his ask — don't
+  re-add without asking. The Saturday meal-prep to-do stays as it was.
 - **Carb lookup** (`CarbSheet` under the log's numbers): ~55 common/Jordanian foods with net carbs per usual portion
   (`FOODS`, approximate — MacroFactor stays exact), traps in red; "+" adds that portion to today's net carbs.
 - **Saturday check-in** (`src/lib/review.ts`, `ReviewCard`, `answerReview`, tested): on Today from Sat (open until Tue):

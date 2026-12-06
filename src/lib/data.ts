@@ -90,7 +90,6 @@ export function normSettings(s: Record<string, unknown> | null): Settings {
     calendar_script_version: s.calendar_script_version == null ? null : Number(s.calendar_script_version),
     calendar_keywords: cleanKeywords(s.calendar_keywords),
     reviews: cleanReviews(s.reviews),
-    prep_picks: s.prep_picks && typeof s.prep_picks === "object" ? (s.prep_picks as Settings["prep_picks"]) : {},
   };
 }
 

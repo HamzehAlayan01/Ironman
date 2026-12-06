@@ -91,7 +91,7 @@ export function todosFor(
   const out: Todo[] = [];
   const isSat = plan.dayName === "Sat";
   if (d <= KEY.race && plan.week > 0 && (isSat || !ctx.weekPrepped || !!log?.meal_prep)) {
-    out.push({ id: "meal_prep", label: isSat ? "Meal prep for the week" : "Meal prep — not done this week yet", done: !!log?.meal_prep, xp: 15, href: "/42k/prep" });
+    out.push({ id: "meal_prep", label: isSat ? "Meal prep for the week" : "Meal prep — not done this week yet", done: !!log?.meal_prep, xp: 15 });
   }
   if (plan.liftPlanned) {
     out.push({ id: "top_sets", label: "Log today's top sets", done: ctx.strengthDates.has(d), xp: 10, href: "/42k/train" });
