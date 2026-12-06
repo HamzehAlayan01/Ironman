@@ -161,7 +161,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
               <PlanRow
                 icon={<IconEat />}
                 title={plan.dayType}
-                sub={`${plan.macros.kcal.toLocaleString()} kcal · P ${plan.macros.protein} g · C ${plan.keto ? "≤30" : plan.macros.carbs} g · F ${plan.macros.fat} g`}
+                sub={`${plan.macros.kcal.toLocaleString()} kcal · P ${plan.macros.protein} g · C ${plan.keto ? `≤${plan.carbCap}` : plan.macros.carbs} g · F ${plan.macros.fat} g`}
               />
             </div>
             <div className="mt-4 border-t border-white/[0.06] pt-3 font-mono text-[12px] leading-relaxed text-fog">

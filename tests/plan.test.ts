@@ -76,3 +76,16 @@ test("green needs 5 of 7 with diet", () => {
   assert.equal(r2.score, 5);
   assert.equal(r2.green, true);
 });
+
+test("keto eases in: under 50 g the first week (6–12 Dec), 30 g from Sun 13 Dec", () => {
+  assert.equal(planFor("2026-12-06").carbCap, 50);
+  assert.equal(planFor("2026-12-12").carbCap, 50);
+  assert.equal(planFor("2026-12-12").macros.carbs, 50);
+  assert.equal(planFor("2026-12-13").carbCap, 30);
+  assert.equal(planFor("2026-12-13").macros.carbs, 30);
+  assert.equal(planFor("2026-12-05").carbCap, null);
+  const p = planFor("2026-12-08");
+  const day = { date: "2026-12-08", steps: 7000, protein: 185, kcal: 2300, net_carbs: 45, window_kept: true, sleep_h: 7, weight: null, lift_done: true, run_km: null };
+  assert.equal(scoreDay(day as never, p).habits.diet, true);
+  assert.equal(scoreDay({ ...day, date: "2026-12-15", net_carbs: 45 } as never, planFor("2026-12-15")).habits.diet, false);
+});

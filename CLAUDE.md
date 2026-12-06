@@ -16,7 +16,9 @@ driver) until more rooms exist. New rooms: their own route + layout + look, thei
 - 25, 187 cm. Start 1 Dec 2026: 95.5 kg, ~24% body fat. Goal: **85 kg by the marathon on Fri 2 Apr 2027**;
   ~10% body fat is the summer goal, after the race. Did keto before (140 → 95 kg).
 - Half marathon run solo in Amman (King Hussein Park) on Fri 4 Dec 2026.
-- **Diet:** strict keto Sun 6 Dec → Fri 26 Feb (≤ 30 g net carbs), kept through Ramadan. Carbs come back Sat 27 Feb,
+- **Diet:** keto Sun 6 Dec → Fri 26 Feb, kept through Ramadan: **< 50 g net carbs the first week (6–12 Dec, his ask on
+  6 Dec — still learning what carbs are in food), then ≤ 30 g** (`KEY.ketoEase`, `plan.carbCap`; the sheet's habit
+  formula matches). Carbs come back Sat 27 Feb,
   carb load Wed 31 Mar – Thu 1 Apr. 16:8 eating window outside Ramadan. Macros per day type in `MACROS`.
 - **Ramadan ≈ 8 Feb – 8 Mar 2027** (moon sighting may shift a day; Eid ≈ 9 Mar). He fasts; 2 meals + a shake.
   Lifting moves to after iftar on Sat/Mon/Wed/Thu (Sun/Tue clash with his second job). Long runs after iftar, cap 26 km.

@@ -8,6 +8,7 @@ export const KEY = {
   half: "2026-12-04",
   week1: "2026-12-05",
   ketoStart: "2026-12-06",
+  ketoEase: "2026-12-12", // his ask (6 Dec): the first keto week is < 50 g while he learns what carbs are in food, then 30
   ketoEnd: "2027-02-26",
   ramadanStart: "2027-02-08", // ≈ moon sighting
   ramadanEnd: "2027-03-08",
@@ -62,6 +63,8 @@ export type DayPlan = {
   dayType: string;
   macros: Macros;
   keto: boolean;
+  /** Net-carb ceiling on keto days: 50 g the first week (Sun 6 – Sat 12 Dec), 30 g after. null off keto. */
+  carbCap: number | null;
   ramadan: boolean;
   lift: string;
   liftPlanned: boolean;
@@ -269,6 +272,12 @@ function cueFor(d: ISODate, lift: string, liftPlanned: boolean, km: number | nul
   return parts.join(" · ") + ".";
 }
 
+/** The first keto week: 50 g carbs instead of 30, the same calories (a little less fat). */
+function easing(d: ISODate, m: Macros): Macros {
+  if (!m || d < KEY.ketoStart || d > KEY.ketoEase || m.carbs !== 30) return m;
+  return { ...m, carbs: 50, fat: m.fat - 9, note: "Keto week 1 — under 50 g while you learn the carbs" };
+}
+
 export function planFor(d: ISODate): DayPlan {
   const dt = dayType(d);
   const { run, km } = runOf(d);
@@ -279,8 +288,9 @@ export function planFor(d: ISODate): DayPlan {
     week: weekOf(d),
     phase: phaseOf(d),
     dayType: dt,
-    macros: MACROS[dt],
+    macros: easing(d, MACROS[dt]),
     keto: dt.startsWith("Keto"),
+    carbCap: dt.startsWith("Keto") ? (d <= KEY.ketoEase ? 50 : 30) : null,
     ramadan: isRamadan(d),
     lift,
     liftPlanned: /^(Legs|Push|Pull|Arms)/.test(lift),

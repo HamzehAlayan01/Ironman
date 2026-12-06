@@ -62,7 +62,7 @@ export function habitStatus(log: DayLog | undefined, plan: DayPlan): Record<Habi
   return {
     steps: (l?.steps ?? 0) >= STEP_GOAL,
     protein: (l?.protein ?? 0) >= m.protein - 10,
-    diet: kcal != null && kcal > 0 && kcal <= m.kcal + 100 && (!plan.keto || (carbs != null && carbs <= 30)),
+    diet: kcal != null && kcal > 0 && kcal <= m.kcal + 100 && (!plan.keto || (carbs != null && carbs <= (plan.carbCap ?? 30))),
     window: !!l?.window_kept,
     acv: !!l?.acv,
     supplements: !!l?.creatine && !!l?.magnesium && !!l?.omega3 && !!l?.zinc,
@@ -532,7 +532,8 @@ export function computeGame(input: GameInput) {
   const firstWhere = (pred: (d: ISODate) => boolean) => days.find(pred);
   const ketoDays = days.filter((d) => {
     const l = logMap.get(d);
-    return planFor(d).keto && l?.net_carbs != null && l.net_carbs <= 30;
+    const p = planFor(d);
+    return p.keto && l?.net_carbs != null && l.net_carbs <= (p.carbCap ?? 30);
   }).length;
   const ramadanGreen = days.filter((d) => planFor(d).ramadan && !!results.get(d)?.green).length;
   const ironWeek = weeks.find((w) => w.end < today && w.liftsPlanned >= 3 && w.liftsDone >= w.liftsPlanned);
@@ -551,7 +552,7 @@ export function computeGame(input: GameInput) {
     { id: "k42", code: "42K", name: "Marathoner", desc: "Run 42.2 km", date: runDate(42) },
     { id: "km300", code: "300", name: "300 km", desc: "300 km run in total", date: cumulativeDate(input.logs, "run_km", 300) },
     { id: "steps1m", code: "1M", name: "Millionaire", desc: "1,000,000 steps", date: cumulativeDate(input.logs, "steps", 1_000_000) },
-    { id: "keto30", code: "K30", name: "Keto 30", desc: "30 keto days ≤ 30 g carbs", date: ketoDays >= 30 ? today : undefined },
+    { id: "keto30", code: "K30", name: "Keto 30", desc: "30 keto days under the carb cap", date: ketoDays >= 30 ? today : undefined },
     { id: "ramadan", code: "RMD", name: "Ramadan warrior", desc: "20 green days in Ramadan", date: ramadanGreen >= 20 ? today : undefined },
     { id: "ironweek", code: "IRN", name: "Iron week", desc: "Every planned lift in a week", date: ironWeek?.end },
     { id: "perfectweek", code: "7/7", name: "Green week", desc: "7 green days, Sat → Fri", date: perfectWeek?.end },
@@ -660,7 +661,7 @@ export function computeGame(input: GameInput) {
   const STATIONS: { date: ISODate; name: string; note: string; km?: number }[] = [
     { date: KEY.start, name: "Start", note: `${s.start_weight} kg, day one` },
     { date: KEY.half, name: "Half marathon", note: "21.1 km, solo", km: 21 },
-    { date: KEY.ketoStart, name: "Keto starts", note: "≤ 30 g net carbs" },
+    { date: KEY.ketoStart, name: "Keto starts", note: "< 50 g the first week, then ≤ 30 g" },
     { date: "2026-12-20", name: "Fat-adapted", note: "keto flu behind you" },
     { date: "2027-01-15", name: "First 20K", note: "long run hits 20", km: 20 },
     { date: KEY.ramadanStart, name: "Ramadan", note: "lift after iftar" },

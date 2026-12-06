@@ -254,11 +254,11 @@ export function QuickLog({ initial, plan, readOnly }: { initial: DayLog; plan: D
         />
         <Num
           label="Net carbs"
-          unit={plan.keto ? "≤ 30 g" : `~${plan.macros.carbs} g`}
+          unit={plan.keto ? `≤ ${plan.carbCap} g` : `~${plan.macros.carbs} g`}
           value={text.net_carbs}
           onChange={(v) => setNum("net_carbs", v)}
           disabled={readOnly}
-          ok={plan.keto ? log.net_carbs != null && log.net_carbs <= 30 : undefined}
+          ok={plan.keto ? log.net_carbs != null && log.net_carbs <= (plan.carbCap ?? 30) : undefined}
         />
       </div>
 
