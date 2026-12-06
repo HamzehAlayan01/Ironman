@@ -605,7 +605,7 @@ export function computeGame(input: GameInput) {
   const scenes = [
     { id: "night", name: "Night road", how: "Yours from day one", unlocked: true },
     { id: "dawn", name: "Blue hour", how: "Reach level 6", unlocked: lvl.level >= 6 },
-    { id: "rain", name: "Rain", how: "Run 20 km in one go", unlocked: longestRun >= 20 },
+    { id: "rain", name: "Overcast", how: "Run 20 km in one go", unlocked: longestRun >= 20 },
     { id: "desert", name: "Wadi Rum", how: "7-day avg under 90 kg", unlocked: bestAvg != null && bestAvg < 90 },
   ];
 

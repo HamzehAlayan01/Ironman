@@ -77,7 +77,8 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
 - **Psychology built in (no money needed):** if-then cue per day (`plan.cue`, implementation intentions) · identity line,
   "why" card shown after a missed day or low energy, temptation bundle (settings `identity`, `why_text`, `bundle`) ·
   variable rewards: green days can drop bonus XP and collectible quote cards (`dropFor`, deterministic by date) ·
-  free unlocks = background scenes (night, blue hour, rain, Wadi Rum) · goal-gradient "closest" list · "you vs you"
+  free unlocks = background scenes (night, blue hour, overcast — id `rain`: grey December sky with shader clouds, wet
+  road sheen, lamp streaks, puddles, rain as thin streaks (his ask 6 Dec; the old point-rain looked like glitches) — Wadi Rum) · goal-gradient "closest" list · "you vs you"
   ghost of the same days last week · fresh-start quotes on Saturdays/phase starts · a single "perfect." moment at 9/9 ·
   jar can fine XP (`jar_mode` "xp", default) instead of money.
 

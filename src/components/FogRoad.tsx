@@ -21,6 +21,10 @@ type Preset = {
   propColor: string;
   particles: "mist" | "rain" | "dust";
   particleColor: string;
+  /** a daylight sky dome with slow clouds (top, horizon, cloud) instead of a flat colour */
+  sky?: [string, string, string];
+  /** wet tarmac: a sheen toward the horizon, lamp light smeared on the road, puddles */
+  wet?: boolean;
 };
 
 const PRESETS: Record<SceneId, Preset> = {
@@ -34,10 +38,12 @@ const PRESETS: Record<SceneId, Preset> = {
     road: "#2b323b", verge: "#0b0e12", lamps: 0.45, props: "trees", propColor: "#080b0f",
     particles: "mist", particleColor: "#d6e0ea",
   },
+  // "overcast" (id kept as rain): a grey December afternoon — low cloud, wet road, lamps just coming on (his ask, 6 Dec)
   rain: {
-    fog: "#0b1015", density: [0.05, 0.028], hemi: ["#3e4b5a", "#020304", 0.9],
-    road: "#1a2027", verge: "#030405", lamps: 1.1, props: "trees", propColor: "#020303",
-    particles: "rain", particleColor: "#9fb0c2",
+    fog: "#5f6870", density: [0.032, 0.018], hemi: ["#a3acb4", "#1d2024", 1.1],
+    road: "#24292e", verge: "#1d2124", lamps: 0.6, props: "trees", propColor: "#14181b",
+    particles: "rain", particleColor: "#c3ccd4",
+    sky: ["#353e46", "#68717a", "#8b939a"], wet: true,
   },
   desert: {
     fog: "#231a15", density: [0.03, 0.014], hemi: ["#8a6a55", "#0a0605", 1.1],
@@ -141,11 +147,54 @@ export default function FogRoad({
     const festive = ["#ffd166", "#ef476f", "#06d6a0", "#5fb4ff", "#a78bfa"];
     const twinkle: THREE.SpriteMaterial[] = [];
 
-    // road + verges
+    // a daylight sky: grey gradient with slow, soft clouds
+    const skyU = { uT: { value: 0 }, uTop: { value: new THREE.Color(P.sky?.[0] ?? P.fog) }, uHor: { value: new THREE.Color(P.sky?.[1] ?? P.fog) }, uCloud: { value: new THREE.Color(P.sky?.[2] ?? P.fog) } };
+    if (P.sky && season !== "peak") {
+      scene.background = new THREE.Color(P.sky[1]);
+      const dome = new THREE.Mesh(
+        new THREE.SphereGeometry(320, 32, 16),
+        new THREE.ShaderMaterial({
+          uniforms: skyU,
+          side: THREE.BackSide,
+          depthWrite: false,
+          fog: false,
+          vertexShader: "varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+          fragmentShader: `
+            varying vec3 vD; uniform float uT; uniform vec3 uTop, uHor, uCloud;
+            float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+            float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+              return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
+            float fbm(vec2 p){ float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++){ v += a*n(p); p *= 2.03; a *= 0.5; } return v; }
+            void main(){
+              float y = max(vD.y, 0.0);
+              vec3 base = mix(uHor, uTop, smoothstep(0.0, 0.55, y));
+              vec2 uv = vD.xz / (y + 0.18) * 1.4 + vec2(uT * 0.006, uT * 0.012);
+              float c = fbm(uv);
+              float puff = smoothstep(0.42, 0.78, c);
+              float under = smoothstep(0.55, 0.9, fbm(uv * 1.7 + 3.1));
+              vec3 col = mix(base, uCloud, puff * 0.55);
+              col = mix(col, uTop * 0.85, under * 0.35 * puff);
+              col = mix(uHor, col, smoothstep(0.0, 0.12, y)); // melt into the haze at the horizon
+              gl_FragColor = vec4(col, 1.0);
+            }`,
+        }),
+      );
+      scene.add(dome);
+    }
+
+    // road + verges (wet: a sheen toward the bright horizon)
     const road = new THREE.Mesh(
       new THREE.PlaneGeometry(9, 600),
-      new THREE.MeshLambertMaterial({ color: P.road }),
+      P.wet
+        ? new THREE.MeshPhongMaterial({ color: P.road, specular: "#9aa4ad", shininess: 38 })
+        : new THREE.MeshLambertMaterial({ color: P.road }),
     );
+    if (P.wet) {
+      const sheen = new THREE.DirectionalLight("#dfe5ea", 1.1);
+      sheen.position.set(0, 7, -140);
+      sheen.target.position.set(0, 0, 0);
+      scene.add(sheen, sheen.target);
+    }
     road.rotation.x = -Math.PI / 2;
     road.position.z = -280;
     scene.add(road);
@@ -212,6 +261,13 @@ export default function FogRoad({
       pool.rotation.x = -Math.PI / 2;
       pool.position.set(side * 2.6, 0.02, 0);
       lamp.add(pool);
+      if (P.wet) {
+        // the lamp smeared on wet tarmac, stretched toward you
+        const streak = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 11), pm);
+        streak.rotation.x = -Math.PI / 2;
+        streak.position.set(side * 3.9, 0.025, 5);
+        lamp.add(streak);
+      }
       if (season === "ramadan") {
         // a fanous hanging under each lamp head
         const lantern = new THREE.Mesh(
@@ -310,6 +366,19 @@ export default function FogRoad({
       movers.push(arch);
     }
 
+    // puddles holding the grey sky
+    if (P.wet) {
+      const pudMat = new THREE.MeshBasicMaterial({ map: glowTex, color: P.sky?.[2] ?? "#8a939b", transparent: true, opacity: 0.2, depthWrite: false, fog: true });
+      for (let i = 0; i < (small ? 18 : 30); i++) {
+        const pud = new THREE.Mesh(new THREE.CircleGeometry(1, 20), pudMat);
+        pud.rotation.x = -Math.PI / 2;
+        pud.scale.set(0.6 + Math.random() * 1.6, 0.4 + Math.random() * 1.2, 1);
+        pud.position.set((Math.random() - 0.5) * 7.5, 0.015, -Math.random() * LENGTH);
+        scene.add(pud);
+        movers.push(pud);
+      }
+    }
+
     // trees: dark cones either side
     const treeCount = small ? 70 : 140;
     const rocks = P.props === "rocks";
@@ -330,29 +399,41 @@ export default function FogRoad({
     }
     scene.add(trees);
 
-    // drifting mist / drizzle
+    // drifting mist / snow / dust as soft points; rain (and the after-a-miss drizzle) as thin falling streaks
     const snow = season === "snow" && P.particles !== "dust";
     const rain = !snow && (P.particles === "rain" || !!drizzle);
-    const pCount = (small ? 350 : 700) * (rain ? 2 : 1);
+    const pCount = rain ? (P.particles === "rain" ? (small ? 500 : 1000) : small ? 200 : 380) : small ? 350 : 700;
     const pos = new Float32Array(pCount * 3);
     for (let i = 0; i < pCount; i++) {
-      pos[i * 3] = (Math.random() - 0.5) * 30;
+      pos[i * 3] = (Math.random() - 0.5) * (rain ? 24 : 30);
       pos[i * 3 + 1] = Math.random() * 9;
-      pos[i * 3 + 2] = -Math.random() * 60;
+      pos[i * 3 + 2] = -Math.random() * (rain ? 40 : 60);
     }
     const pGeo = new THREE.BufferGeometry();
     pGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-    const pMat = new THREE.PointsMaterial({
-      color: snow ? "#f2f6fa" : P.particleColor,
-      size: rain ? 0.05 : snow ? 0.12 : 0.09,
-      map: glowTex,
-      transparent: true,
-      opacity: 0.35,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    });
-    const points = new THREE.Points(pGeo, pMat);
-    scene.add(points);
+    const DROP = 0.42; // streak length (m)
+    const lPos = new Float32Array(rain ? pCount * 6 : 3);
+    const lGeo = new THREE.BufferGeometry();
+    lGeo.setAttribute("position", new THREE.BufferAttribute(lPos, 3));
+    if (rain) {
+      const lines = new THREE.LineSegments(
+        lGeo,
+        new THREE.LineBasicMaterial({ color: P.particleColor, transparent: true, opacity: P.particles === "rain" ? 0.26 : 0.2, depthWrite: false }),
+      );
+      lines.frustumCulled = false;
+      scene.add(lines);
+    } else {
+      const pMat = new THREE.PointsMaterial({
+        color: snow ? "#f2f6fa" : P.particleColor,
+        size: snow ? 0.12 : 0.09,
+        map: glowTex,
+        transparent: true,
+        opacity: 0.35,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+      scene.add(new THREE.Points(pGeo, pMat));
+    }
 
     let c = target.current;
     let raf = 0;
@@ -412,16 +493,31 @@ export default function FogRoad({
       }
       placeTrees();
       const a = pGeo.attributes.position as THREE.BufferAttribute;
+      const fall = rain ? (P.particles === "rain" ? 9 : 7) : snow ? 0.9 : P.particles === "dust" ? 0.1 : 0.35;
+      const span = rain ? 40 : 60;
       for (let i = 0; i < pCount; i++) {
-        let z = a.getZ(i) + step + dt * 0.6;
-        let y = a.getY(i) - dt * (rain ? (drizzle && P.particles !== "rain" ? 8 : 14) : snow ? 0.9 : P.particles === "dust" ? 0.1 : 0.35);
+        let z = a.getZ(i) + step + dt * (rain ? 0 : 0.6);
+        let y = a.getY(i) - dt * fall;
         if (snow) a.setX(i, a.getX(i) + Math.sin(t * 0.8 + i) * dt * 0.25);
-        if (z > 2) z -= 60;
+        if (z > 2) z -= span;
         if (y < 0) y += 9;
         a.setZ(i, z);
         a.setY(i, y);
+        if (rain) {
+          // a streak from the drop up along its path (a little slant from running into it)
+          const x = a.getX(i);
+          const k = i * 6;
+          lPos[k] = x;
+          lPos[k + 1] = y;
+          lPos[k + 2] = z;
+          lPos[k + 3] = x + 0.03;
+          lPos[k + 4] = y + DROP;
+          lPos[k + 5] = z - DROP * (speed / Math.max(1, fall)) * 0.6;
+        }
       }
       a.needsUpdate = true;
+      if (rain) (lGeo.attributes.position as THREE.BufferAttribute).needsUpdate = true;
+      skyU.uT.value = t;
       for (let k = 0; k < twinkle.length; k++) twinkle[k].opacity = 0.55 + 0.45 * Math.sin(t * 2.2 + k * 1.7);
       if (!still) {
         camera.position.y = 1.55 + Math.sin(t * 5.2) * 0.025; // stride
