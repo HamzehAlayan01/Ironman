@@ -85,12 +85,24 @@ export default async function ProgressPage() {
         <p className="mt-1 text-center text-[11px] text-mute">Grey dots = weigh-ins · line = 7-day average · dashed = target path</p>
       </Card>
 
+      {/* two independent columns, so a short card never leaves a hole beside a tall one */}
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+        <div className="space-y-4">
       <Card>
         <CardTitle right={<span className="font-mono text-[11px] text-mute">tap a day</span>}>habit heatmap</CardTitle>
         <Heatmap cells={game.series.map((s) => ({ date: s.date, score: s.score, green: s.green, future: s.future }))} today={today} />
       </Card>
 
+      <Card>
+        <CardTitle>xp over time</CardTitle>
+        <XpChart
+          data={game.series.filter((s) => !s.future).map((s) => ({ label: s.label, points: s.points }))}
+          thresholds={game.rewards.map((r) => ({ label: `${(r.points / 1000).toLocaleString()}k`, points: r.points }))}
+        />
+      </Card>
+
+        </div>
+        <div className="space-y-4">
       <Card>
         <CardTitle>running</CardTitle>
         <div className="grid grid-cols-3 gap-2">
@@ -116,17 +128,6 @@ export default async function ProgressPage() {
           />
         </div>
         <p className="text-center text-[11px] text-mute">Grey = planned · green ≥ 90% · amber ≥ 60% · red &lt; 60% · blue = this week</p>
-      </Card>
-
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
-      <Card>
-        <CardTitle>xp over time</CardTitle>
-        <XpChart
-          data={game.series.filter((s) => !s.future).map((s) => ({ label: s.label, points: s.points }))}
-          thresholds={game.rewards.map((r) => ({ label: `${(r.points / 1000).toLocaleString()}k`, points: r.points }))}
-        />
       </Card>
 
       <Card>
@@ -155,6 +156,7 @@ export default async function ProgressPage() {
         )}
       </Card>
 
+        </div>
       </div>
 
       <Card>
