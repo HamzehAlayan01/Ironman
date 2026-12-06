@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import {
   addBook,
   addEpisode,
@@ -28,6 +28,30 @@ import type { Book, BookKind, CandleTheme, ReadSettings } from "@/lib/read";
 
 const CandleGL = dynamic(() => import("./CandleGL"), { ssr: false, loading: () => <span className="block h-full w-full" /> });
 const THEME_KEY = "read.candle.theme";
+
+/** The unlit candle, drawn without WebGL (the 3D one only starts when it's lit). Colours match CandleGL's LOOKS. */
+const UNLIT: Record<string, { wax: string; w: number; h: number; base: string }> = {
+  beeswax: { wax: "#e3d2b4", w: 26, h: 62, base: "#2a1c18" },
+  taper: { wax: "#7a1527", w: 12, h: 84, base: "#8a6a3a" },
+  ghost: { wax: "#d8dae3", w: 24, h: 58, base: "#2a1c18" },
+  ink: { wax: "#151013", w: 28, h: 54, base: "#2a1c18" },
+  fanous: { wax: "#efe2c8", w: 14, h: 32, base: "#8a6a3a" },
+  ember: { wax: "#e9dcc4", w: 36, h: 14, base: "#9a9a9e" },
+};
+
+function UnlitCandle({ theme }: { theme: string }) {
+  const u = UNLIT[theme] ?? UNLIT.beeswax;
+  return (
+    <span className="absolute inset-0 flex flex-col items-center justify-end pb-7" aria-hidden>
+      <span className="mb-[-1px] h-2.5 w-[2px] rounded-full bg-[#1b120e]" />
+      <span
+        className="rounded-t-[3px]"
+        style={{ width: u.w, height: u.h, background: `linear-gradient(90deg, rgba(0,0,0,.55), ${u.wax} 40%, rgba(0,0,0,.35)), ${u.wax}`, opacity: 0.55 }}
+      />
+      <span className="h-1.5 rounded-sm" style={{ width: u.w * 2 + 10, background: u.base, opacity: 0.6 }} />
+    </span>
+  );
+}
 
 export const rInput =
   "w-full rounded-xl border border-rose/10 bg-black/25 px-3 py-2.5 text-base font-semibold text-parch outline-none placeholder:text-parch/30 focus:border-crimson/70";
@@ -63,17 +87,33 @@ const unit = (b: Pick<Book, "kind">) => (b.kind === "audio" ? "min" : "p");
 
 /** "I'm on page …" or "+20". Reaching the last page opens the finish card. */
 export function LogReading({ book }: { book: Book }) {
-  const { pending, run, note } = useAction();
+  // The page moves the moment you tap; the save runs behind it (like 42k's log). On a failed save it snaps back.
+  const [, start] = useTransition();
+  const [shown, addShown] = useOptimistic(book.current, (cur: number, next: number) => Math.min(book.pages, Math.max(cur, next)));
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [page, setPage] = useState("");
   const [yesterday, setYesterday] = useState(false);
   const [finished, setFinished] = useState(false);
   const audio = book.kind === "audio";
+  const unitWord = audio ? "minute" : "page";
   const submit = (p: { page?: number; pages?: number }) => {
-    const reached = p.page != null ? p.page >= book.pages : book.current + (p.pages ?? 0) >= book.pages;
-    run(() => logReading(book.id, { ...p, yesterday }), reached ? "finished." : "Logged", () => {
-      setPage("");
-      setYesterday(false);
-      if (reached) setFinished(true);
+    const target = p.page != null ? p.page : shown + (p.pages ?? 0);
+    const reached = target >= book.pages;
+    const y = yesterday;
+    setPage("");
+    setYesterday(false);
+    if (reached) setFinished(true);
+    try {
+      navigator.vibrate?.(12);
+    } catch {}
+    start(async () => {
+      addShown(target);
+      const r = await logReading(book.id, { ...p, yesterday: y });
+      if (r.ok) setMsg({ ok: true, text: `${unitWord} ${Math.min(target, book.pages)} saved` });
+      else {
+        setMsg({ ok: false, text: r.error });
+        if (reached) setFinished(false);
+      }
     });
   };
   if (finished) return <FinishCard book={book} />;
@@ -84,24 +124,24 @@ export function LogReading({ book }: { book: Book }) {
         onSubmit={(e) => {
           e.preventDefault();
           const v = Number(page);
-          if (Number.isFinite(v) && v > 0) submit({ page: Math.min(v, book.pages) });
+          if (Number.isFinite(v) && v > shown) submit({ page: Math.min(v, book.pages) });
         }}
       >
         <input
           className={`${rInput} !py-2 tabular-nums`}
           inputMode="numeric"
-          placeholder={audio ? `minute now (of ${book.pages})` : `page now (of ${book.pages})`}
+          placeholder={`${unitWord} now (on ${shown} of ${book.pages})`}
           value={page}
           onChange={(e) => setPage(e.target.value.replace(/\D/g, ""))}
           aria-label={audio ? "minute you're at" : "page you're on"}
         />
-        <button className={`${rBtn} !py-2`} disabled={pending || !(Number(page) > book.current)}>
+        <button className={`${rBtn} !py-2`} disabled={!(Number(page) > shown)}>
           log
         </button>
       </form>
       <div className="flex flex-wrap gap-1.5">
         {(audio ? [15, 30, 60] : [10, 20, 50]).map((x) => (
-          <button key={x} type="button" className={chip(false)} disabled={pending} onClick={() => submit({ pages: x })}>
+          <button key={x} type="button" className={chip(false)} onClick={() => submit({ pages: x })}>
             +{x}
             {audio ? " min" : ""}
           </button>
@@ -110,7 +150,10 @@ export function LogReading({ book }: { book: Book }) {
           yesterday
         </button>
       </div>
-      {note}
+      <p className="font-mono text-[11px] tabular-nums text-parch/50">
+        {unitWord} {shown} of {book.pages}
+        {msg && <span className={msg.ok ? "text-sage" : "text-rose"}> · {msg.text}</span>}
+      </p>
     </div>
   );
 }
@@ -213,7 +256,7 @@ export function Candle({ book, themes = [] }: { book: Book; themes?: CandleTheme
   return (
     <div className="flex items-end gap-4">
       <div className="relative h-44 w-28 shrink-0 overflow-hidden rounded-xl bg-[radial-gradient(70%_60%_at_50%_45%,#24100f_0%,#0c0607_80%)]">
-        <CandleGL theme={theme} lit={!!mine && !stopAt} burn={mine ? burn : 0} />
+        {mine || picking ? <CandleGL theme={theme} lit={!!mine && !stopAt} burn={mine ? burn : 0} /> : <UnlitCandle theme={theme} />}
         {themes.length > 1 && (
           <button
             className="absolute bottom-1.5 right-1.5 rounded-full bg-black/50 px-2 py-0.5 font-mono text-[9px] text-parch/60 hover:text-parch"

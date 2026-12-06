@@ -192,6 +192,11 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
 - **Highlights → 42k:** only ones he ticks "use as a 42k quote card" (optional per highlight); `ownQuotes()` feeds
   `quoteFor(…, { own })` on every other ordinary day, credited "— Author, Title". Never his words put on real people.
 - App shortcuts in the manifest: log pages, new highlight, 42k today, log a spend. Demo data uses invented books/authors.
+- **Speed (6 Dec, his complaint "SO SLOW"):** Spotify sync and the playlist list are plain routes (`/api/spotify/sync`,
+  `/api/spotify/playlists`), never server actions — actions run one at a time, so a sync used to hold up every log.
+  Sync writes only changed rows, in parallel, and refreshes the page only if something changed. The Listen page no
+  longer calls Spotify while rendering. Logging is optimistic (`LogReading` + `useOptimistic`) and writes the session and
+  the book together. The 3D candle only starts when lit or while picking a theme; unlit it's a CSS drawing.
 
 ## Code map
 

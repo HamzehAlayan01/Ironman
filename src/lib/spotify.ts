@@ -98,16 +98,34 @@ export async function myPlaylists(db: SupabaseClient, uid: string, link: Link) {
   return lists.filter((p) => p.owner?.id === me.id || p.collaborative).map((p) => ({ id: p.id, name: p.name }));
 }
 
+/** Keep only the fields that differ from what's stored, so an unchanged row costs no write. */
+function diff(row: Record<string, unknown> | undefined, patch: Record<string, unknown>) {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(patch)) {
+    const cur = row?.[k] ?? null;
+    const next = v ?? null;
+    if (cur === next || (cur != null && next != null && String(cur) === String(next))) continue;
+    out[k] = v;
+  }
+  return out;
+}
+
+/** Writes in parallel, a few at a time. */
+async function inBatches<T>(items: T[], n: number, fn: (x: T) => PromiseLike<unknown>) {
+  for (let i = 0; i < items.length; i += n) await Promise.all(items.slice(i, i + n).map(fn));
+}
+
 type Img = { url: string }[] | undefined;
 const pic = (images: Img) => images?.[1]?.url ?? images?.[0]?.url ?? null;
 
 /** Read both playlists and bring the app in line with them. Returns a short note for the Listen page. */
-export async function syncSpotify(db: SupabaseClient, uid: string): Promise<string> {
+export async function syncSpotify(db: SupabaseClient, uid: string): Promise<{ note: string; changed: number }> {
   const link = await getLink(db);
   if (!link?.refresh_token) throw new Error("Spotify isn't connected");
   const tok = await token(db, uid, link);
   const today = todayISO();
   const notes: string[] = [];
+  let changed = 0;
 
   // ---- podcasts: the playlist is the queue
   if (link.podcast_playlist) {
@@ -131,15 +149,23 @@ export async function syncSpotify(db: SupabaseClient, uid: string): Promise<stri
         fully_played: !!o.resume_point?.fully_played,
       });
     });
-    const { data: ex } = await db.from("read_episodes").select("id,spotify_id,status,current,started,today_on,today_min").not("spotify_id", "is", null);
+    const { data: ex } = await db
+      .from("read_episodes")
+      .select("id,spotify_id,status,current,started,today_on,today_min,title,show,cover,url,minutes,position")
+      .not("spotify_id", "is", null);
+    const rows = new Map((ex ?? []).map((e) => [String(e.id), e as Record<string, unknown>]));
     const plan = planEpisodes(
       (ex ?? []).map((e) => ({ ...e, current: Number(e.current), today_min: Number(e.today_min ?? 0), today_on: e.today_on ? String(e.today_on).slice(0, 10) : null })) as never,
       eps,
       today,
     );
-    if (plan.insert.length) await db.from("read_episodes").insert(plan.insert.map((r) => ({ ...r, user_id: uid })));
-    for (const u of plan.update) await db.from("read_episodes").update(u.patch).eq("id", u.id);
-    if (plan.remove.length) await db.from("read_episodes").delete().in("id", plan.remove);
+    const changes = plan.update.map((u) => ({ id: u.id, patch: diff(rows.get(u.id), u.patch) })).filter((u) => Object.keys(u.patch).length);
+    await Promise.all([
+      plan.insert.length ? db.from("read_episodes").insert(plan.insert.map((r) => ({ ...r, user_id: uid }))) : null,
+      plan.remove.length ? db.from("read_episodes").delete().in("id", plan.remove) : null,
+      inBatches(changes, 8, (u) => db.from("read_episodes").update(u.patch).eq("id", u.id)),
+    ]);
+    changed += plan.insert.length + plan.remove.length + changes.length;
     notes.push(`${eps.length} episode${eps.length === 1 ? "" : "s"}`);
   }
 
@@ -159,7 +185,8 @@ export async function syncSpotify(db: SupabaseClient, uid: string): Promise<stri
     }
     ids = [...new Set(ids)].slice(0, 30);
     const books: SpBook[] = [];
-    for (const id of ids) {
+    // a few audiobooks at a time instead of one after another
+    await inBatches(ids, 5, async (id) => {
       const a = await get<Record<string, any>>(tok, `/audiobooks/${id}?market=from_token`);
       let chapters: Record<string, any>[] = a.chapters?.items ?? [];
       if (a.chapters?.next) chapters = chapters.concat(await all(tok, a.chapters.next, 300));
@@ -172,18 +199,23 @@ export async function syncSpotify(db: SupabaseClient, uid: string): Promise<stri
         minutes: prog.minutes,
         listened: prog.listened,
       });
-    }
-    const { data: ex } = await db.from("read_books").select("id,spotify_id,status,current,started").not("spotify_id", "is", null);
+    });
+    const { data: ex } = await db.from("read_books").select("id,spotify_id,status,current,started,title,author,cover,pages,kind").not("spotify_id", "is", null);
+    const rows = new Map((ex ?? []).map((b) => [String(b.id), b as Record<string, unknown>]));
     const plan = planBooks((ex ?? []).map((b) => ({ ...b, current: Number(b.current) })) as never, books, today);
-    if (plan.insert.length) await db.from("read_books").insert(plan.insert.map((r) => ({ ...r, user_id: uid })));
-    for (const u of plan.update) await db.from("read_books").update(u.patch).eq("id", u.id);
-    if (plan.remove.length) await db.from("read_books").delete().in("id", plan.remove);
-    if (plan.sessions.length) await db.from("read_sessions").insert(plan.sessions.map((x) => ({ ...x, user_id: uid, date: today })));
+    const changes = plan.update.map((u) => ({ id: u.id, patch: diff(rows.get(u.id), u.patch) })).filter((u) => Object.keys(u.patch).length);
+    await Promise.all([
+      plan.insert.length ? db.from("read_books").insert(plan.insert.map((r) => ({ ...r, user_id: uid }))) : null,
+      plan.remove.length ? db.from("read_books").delete().in("id", plan.remove) : null,
+      plan.sessions.length ? db.from("read_sessions").insert(plan.sessions.map((x) => ({ ...x, user_id: uid, date: today }))) : null,
+      inBatches(changes, 8, (u) => db.from("read_books").update(u.patch).eq("id", u.id)),
+    ]);
+    changed += plan.insert.length + plan.remove.length + changes.length + plan.sessions.length;
     notes.push(`${books.length} audiobook${books.length === 1 ? "" : "s"}`);
     if (!books.length && link.audiobook_playlist !== "library") notes.push("no audiobooks came through that playlist — try “saved audiobooks”");
   }
 
   const note = notes.length ? `synced ${notes.join(" · ")}` : "pick a playlist to sync";
   await db.from("spotify_links").update({ synced_at: new Date().toISOString(), sync_note: note }).eq("user_id", uid);
-  return note;
+  return { note, changed };
 }

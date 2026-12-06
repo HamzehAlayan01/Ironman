@@ -137,15 +137,16 @@ export async function logReading(bookId: string, p: { page?: number; pages?: num
     const read = Math.max(0, now - cur);
     if (read === 0 && minutes === 0 && now === cur) throw new Error("Nothing to log");
     const date = p.yesterday ? new Date(Date.now() + 3 * 3600_000 - 86_400_000).toISOString().slice(0, 10) : todayISO();
-    if (read > 0 || minutes > 0) {
-      const r = await db.from("read_sessions").insert({ user_id: uid, book_id: id, date, pages: read, minutes });
-      if (r.error) return r;
-    }
     const done = now >= total;
-    return db
-      .from("read_books")
-      .update({ current: now, ...(done ? { status: "done", finished: date } : b.status !== "reading" ? { status: "reading", started: date } : {}) })
-      .eq("id", id);
+    // the session and the book's new page go in together (one round trip instead of two)
+    const [r1, r2] = await Promise.all([
+      read > 0 || minutes > 0 ? db.from("read_sessions").insert({ user_id: uid, book_id: id, date, pages: read, minutes }) : Promise.resolve({ error: null }),
+      db
+        .from("read_books")
+        .update({ current: now, ...(done ? { status: "done", finished: date } : b.status !== "reading" ? { status: "reading", started: date } : {}) })
+        .eq("id", id),
+    ]);
+    return r1.error ? r1 : r2;
   });
 }
 
@@ -282,25 +283,6 @@ export async function setSpotifyPlaylists(p: { podcast: string | null; podcastNa
       })
       .eq("user_id", uid),
   );
-}
-
-export async function syncSpotifyNow(): Promise<{ ok: true; text: string } | { ok: false; error: string }> {
-  try {
-    const c = await userClient();
-    if (!c) return { ok: false, error: "Demo mode — connect Supabase to save." };
-    const { syncSpotify } = await import("@/lib/spotify");
-    const note = await syncSpotify(c.db, c.uid);
-    revalidatePath("/read", "layout");
-    revalidatePath("/");
-    return { ok: true, text: note };
-  } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
-    try {
-      const c = await userClient();
-      await c?.db.from("spotify_links").update({ sync_note: msg }).eq("user_id", c.uid);
-    } catch {}
-    return { ok: false, error: msg };
-  }
 }
 
 export async function disconnectSpotify() {
