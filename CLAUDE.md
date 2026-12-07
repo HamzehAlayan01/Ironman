@@ -67,8 +67,12 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
 - **3D background:** `FogRoad.tsx` (plain three.js, loaded client-only through `Backdrop.tsx`): a night road with street
   lamps drifting past. Fog density follows today's score (`clarity` = score/9) — the fog lifts as he shows up.
   Respects prefers-reduced-motion, pauses on hidden tabs, and More → Background toggles moving/still/off (localStorage).
-- **Quotes** (`src/lib/quotes.ts`): short, dry, no exclamation marks, no clichés or misattributions. One per day by date;
-  race week, a missed yesterday, Friday long runs and Ramadan get their own pools.
+- **Quotes** (`src/lib/quotes.ts`): short, dry, no exclamation marks, no clichés or misattributions. One per day by date
+  (shuffle-bag: a whole pool shows before any repeats); race week, a missed yesterday, Friday long runs and Ramadan get
+  their own pools. Ordinary days draw from GENERAL + **DEEP** (7 Dec, his ask: short, punchy, deep — Nietzsche, the
+  Stoics, Camus, Kafka, Rilke, Musashi, al-Mutanabbi, al-Shabbi…, real sources and standard translations only). He asked
+  not to be shown the list, so don't recite it to him. New quotes go at the end of `ALL_QUOTES` so collected cards keep
+  their text.
 - **Responsive:** phones get the top bar + bottom nav; `lg` gets a fixed sidebar (status, nav, quote) and 2-column pages.
   The sidebar minimizes to an icon rail (`SideToggle`, `[` key, `html[data-side=min]`, set before paint from localStorage).
 - **No emoji, but colour stays (his ask, 1 Dec):** monoline SVG icons (`components/icons.tsx`) and short mono codes
