@@ -889,23 +889,39 @@ export function ReadSettingsForm({ s }: { s: ReadSettings }) {
   );
 }
 
-/** Start an episode (its length is split over 7 days) or log minutes listened. */
-export function EpisodeLog({ id, started, minutes }: { id: string; started: boolean; minutes: number | null }) {
+/**
+ * Start an episode (its length is split over 7 days) or log minutes listened. Episodes from his Spotify queue track
+ * themselves from Spotify's play position, so the buttons fold away under "log by hand".
+ */
+export function EpisodeLog({ id, started, minutes, spotify }: { id: string; started: boolean; minutes: number | null; spotify?: boolean }) {
   const { pending, run, note } = useAction();
+  const buttons = (
+    <span className="flex flex-wrap gap-1.5">
+      {!started && minutes && !spotify ? (
+        <button className={chip(false)} disabled={pending} onClick={() => run(() => startEpisode(id), "Started — 7 days")}>
+          start · {Math.ceil(minutes / 7)} min a day
+        </button>
+      ) : null}
+      {[10, 20, 30].map((m) => (
+        <button key={m} className={chip(false)} disabled={pending} onClick={() => run(() => logEpisode(id, m), `+${m} min`)}>
+          +{m} min
+        </button>
+      ))}
+    </span>
+  );
+  if (spotify)
+    return (
+      <details className="group space-y-1.5">
+        <summary className="cursor-pointer list-none font-mono text-[11px] text-parch/50 hover:text-parch/80">
+          tracks itself from Spotify · <span className="underline decoration-dotted underline-offset-2">log by hand</span>
+        </summary>
+        <div className="pt-1.5">{buttons}</div>
+        {note}
+      </details>
+    );
   return (
     <div className="space-y-1.5">
-      <span className="flex flex-wrap gap-1.5">
-        {!started && minutes ? (
-          <button className={chip(false)} disabled={pending} onClick={() => run(() => startEpisode(id), "Started — 7 days")}>
-            start · {Math.ceil(minutes / 7)} min a day
-          </button>
-        ) : null}
-        {[10, 20, 30].map((m) => (
-          <button key={m} className={chip(false)} disabled={pending} onClick={() => run(() => logEpisode(id, m), `+${m} min`)}>
-            +{m} min
-          </button>
-        ))}
-      </span>
+      {buttons}
       {note}
     </div>
   );

@@ -311,3 +311,15 @@ export async function answerReview(date: string, answer: "yes" | "no"): Promise<
 }
 
 
+
+/** Today's quote → another one (a cookie, so it's per phone and resets tomorrow). */
+export async function nextQuote(date: string): Promise<Result> {
+  if (!isISODate(date)) return { ok: false, error: "Bad date" };
+  const { cookies } = await import("next/headers");
+  const jar = await cookies();
+  const [d, n] = (jar.get("r42k-qskip")?.value ?? "").split(":");
+  const next = d === date ? (Number(n) || 0) + 1 : 1;
+  jar.set("r42k-qskip", `${date}:${next}`, { path: "/", maxAge: 60 * 60 * 36, sameSite: "lax", httpOnly: true });
+  revalidatePath("/42k", "layout");
+  return { ok: true };
+}

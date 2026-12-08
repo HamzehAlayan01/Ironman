@@ -150,7 +150,13 @@ const ORDINARY: Quote[] = [...GENERAL, ...DEEP];
  * `own` = highlights he marked "use as a 42k quote card" in the reading room. They take every other ordinary day
  * (race week, a missed yesterday, Fridays and Saturdays keep their own pools).
  */
-export function quoteFor(date: ISODate, opts: { missedYesterday?: boolean; own?: Quote[] } = {}): Quote {
+export function quoteFor(date: ISODate, opts: { missedYesterday?: boolean; own?: Quote[]; skip?: number } = {}): Quote {
+  // "another" (his ask, 8 Dec): swap today's quote for one from the ordinary + deep pool, never the same one twice
+  if (opts.skip && opts.skip > 0) {
+    const base = quoteFor(date, { ...opts, skip: 0 });
+    const alt = shuffled(ORDINARY, 5000 + diffDays(date, "2026-01-01")).filter((q) => q.text !== base.text);
+    return alt[(opts.skip - 1) % alt.length];
+  }
   if (date >= addDays(KEY.race, -6) && date <= KEY.race) return pick(RACE_WEEK, date);
   if (opts.missedYesterday) return pick(MISSED, date);
   if (dow(date) === 5) return pick(LONG_RUN, date); // Friday

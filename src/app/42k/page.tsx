@@ -23,6 +23,7 @@ import { KEY, planWith } from "@/lib/plan";
 import { weeklyReview } from "@/lib/review";
 import { ReviewCard } from "@/components/ReviewCard";
 import { quoteFor } from "@/lib/quotes";
+import { quoteSkip } from "@/lib/quoteSkip";
 import { emptyLog } from "@/lib/types";
 
 export default async function TodayPage({ searchParams }: { searchParams: Promise<{ d?: string }> }) {
@@ -65,6 +66,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const quote = quoteFor(date, {
     missedYesterday: date > KEY.start && !game.results[addDays(date, -1)]?.green,
     own,
+    skip: isToday ? await quoteSkip(date) : 0,
   });
 
   const yesterdayMissed = date > KEY.start && !game.results[addDays(date, -1)]?.green;
@@ -134,7 +136,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
       <PhaseTimeline today={today} runner={result?.green ? "high" : yesterdayMissed || late ? "low" : "ok"} />
 
       <div className="lg:hidden">
-        <QuoteCard quote={quote} compact live="mobile" />
+        <QuoteCard quote={quote} compact live="mobile" shuffle={isToday ? date : undefined} />
       </div>
 
       {/* phone: plan → log → the rest. desktop: plan + rest on the left, log on the right */}
@@ -170,16 +172,12 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
                 sub={`${plan.macros.kcal.toLocaleString()} kcal · P ${plan.macros.protein} g · C ${plan.keto ? `≤${plan.carbCap}` : plan.macros.carbs} g · F ${plan.macros.fat} g`}
               />
             </div>
-            <div className="mt-4 border-t border-white/[0.06] pt-3 font-mono text-[12px] leading-relaxed text-fog">
-              <span className="text-mute">if → then </span>
-              {plan.cue}
-            </div>
             {(() => {
               const slots = planned.filter((x) => x.date === date);
               const connected = !!data.settings.calendar_script_url;
               if (!slots.length && !connected) return null;
               return (
-                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[12px] text-fog">
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] pt-3 font-mono text-[12px] text-fog">
                   <span>
                     <span className="text-mute">calendar </span>
                     {slots.length

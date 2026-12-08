@@ -72,7 +72,7 @@ export default async function Listen({ searchParams }: { searchParams: Promise<{
                 </span>
                 <EpisodeActions e={e} />
                 <div className="w-full pl-14">
-                  <EpisodeLog id={e.id} started={!!e.started} minutes={e.minutes} />
+                  <EpisodeLog id={e.id} started={!!e.started} minutes={e.minutes} spotify={e.spotify} />
                 </div>
               </li>
             ))}

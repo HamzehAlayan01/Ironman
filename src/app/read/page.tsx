@@ -165,7 +165,7 @@ export default async function ReadToday() {
               <p className="font-mono text-[11px] text-parch/50">
                 {t.pages > 0 ? `${t.pages} min today` : "today's minutes are in"} · {e.current}/{e.minutes} min · {t.slid ? `no rush — ${fmtDay(t.finish)}` : `done by ${fmtDay(t.finish)}`}
               </p>
-              <EpisodeLog id={e.id} started minutes={e.minutes} />
+              <EpisodeLog id={e.id} started minutes={e.minutes} spotify={e.spotify} />
             </div>
           ))}
           {listen.plans.length === 0 && listen.next && (
@@ -175,7 +175,7 @@ export default async function ReadToday() {
                 {listen.next.title}
                 {listen.next.show ? <span className="text-parch/45"> · {listen.next.show}</span> : null}
               </p>
-              <EpisodeLog id={listen.next.id} started={!!listen.next.started} minutes={listen.next.minutes} />
+              <EpisodeLog id={listen.next.id} started={!!listen.next.started} minutes={listen.next.minutes} spotify={listen.next.spotify} />
             </div>
           )}
           {!listen.next && <p className="mt-2 text-sm text-parch/60">The queue is empty — find an episode.</p>}

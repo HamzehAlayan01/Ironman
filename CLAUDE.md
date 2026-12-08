@@ -72,13 +72,15 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
   their own pools. Ordinary days draw from GENERAL + **DEEP** (7 Dec, his ask: short, punchy, deep — Nietzsche, the
   Stoics, Camus, Kafka, Rilke, Musashi, al-Mutanabbi, al-Shabbi…, real sources and standard translations only). He asked
   not to be shown the list, so don't recite it to him. New quotes go at the end of `ALL_QUOTES` so collected cards keep
-  their text.
+  their text. **"another ↻"** on today's quote card (Today + sidebar) swaps it for one from GENERAL + DEEP (`nextQuote`
+  sets the `r42k-qskip` cookie = date:count, read by `quoteSkip`; per phone, resets tomorrow).
 - **Responsive:** phones get the top bar + bottom nav; `lg` gets a fixed sidebar (status, nav, quote) and 2-column pages.
   The sidebar minimizes to an icon rail (`SideToggle`, `[` key, `html[data-side=min]`, set before paint from localStorage).
 - **No emoji, but colour stays (his ask, 1 Dec):** monoline SVG icons (`components/icons.tsx`) and short mono codes
   (habit bars STEP/PROT/…, badge monograms like 21K, <90) instead of emoji. Dark background; colour is welcome on
   phases, rings, XP (violet), charts and status — he tried monochrome and wanted the colours back.
-- **Psychology built in (no money needed):** if-then cue per day (`plan.cue`, implementation intentions) · identity line,
+- **Psychology built in (no money needed):** if-then cue per day (`plan.cue` — **no longer shown on Today**, he found it
+  unhelpful on 8 Dec; it only goes into calendar event descriptions) · identity line,
   "why" card shown after a missed day or low energy, temptation bundle (settings `identity`, `why_text`, `bundle`) ·
   variable rewards: green days can drop bonus XP and collectible quote cards (`dropFor`, deterministic by date) ·
   free unlocks = background scenes (night, blue hour, overcast — id `rain`: grey December sky with shader clouds, wet
@@ -104,6 +106,7 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
   board: physique, runner, ironman, diet, mind). Compressed to ≤1600 px in the browser, shown via signed URLs.
   Check-in photos + then-vs-now slider on Progress; the vision board is its own page (`/vision`) and one vision pin shows on
   Today (`VisionCard`): a fresh one each app open and every 6 h, shuffle-bag so all pins show before repeats. Only his own uploads — never fetch other people's images.
+  Each grid tile has a ✕ (tap twice) to delete; the full-screen viewer has delete too.
 
 - **Chapters** (`CHAPTERS` in plan.ts): each phase opens once with a full-screen cover + three rules (`Moments.tsx`).
 - **Seasons** (`seasonFor`): the 3D road gets snow mid-Dec → Ramadan, fanous lanterns + a crescent in Ramadan, Eid
@@ -199,7 +202,9 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
   **podcast queue** (playlist order = queue order; removed in Spotify → leaves the queue, listened ones stay), the other
   holds **audiobooks** (Spotify only allows audiobooks in audiobook-only playlists) or "library" = saved audiobooks.
   Spotify's resume points move progress forward only (`spotifyPlan.ts`, pure + `tests/spotify.test.ts`); audiobook
-  minutes become reading sessions. Sync on "sync now", after saving playlists, and in the background when the room
+  minutes become reading sessions. Playlist items don't carry an episode's `resume_point`, so the sync fetches each
+  unfinished episode (`/episodes/{id}`, 5 at a time) — fixed 8 Dec, podcasts hadn't been tracking. Spotify episodes fold
+  their "+10 min" buttons under "log by hand" (`EpisodeLog spotify`). Sync on "sync now", after saving playlists, and in the background when the room
   opens and the last sync is >10 min old (`SpotifyAutoSync`). Feb 2026 API: `/playlists/{id}/items`, items readable only
   for playlists he owns/collaborates on.
 - Lookups: `/api/read/books` (Open Library → Google Books; optional `GOOGLE_BOOKS_KEY`), barcode scan via the browser's

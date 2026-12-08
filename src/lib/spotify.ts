@@ -134,9 +134,11 @@ export async function syncSpotify(db: SupabaseClient, uid: string): Promise<{ no
       `/playlists/${link.podcast_playlist}/items?limit=50&additional_types=episode&market=from_token`,
     );
     const eps: SpEpisode[] = [];
+    const noResume = new Set<string>();
     items.forEach((it, i) => {
       const o = (it.item ?? it.track) as Record<string, any> | undefined;
       if (!o || o.type !== "episode" || !o.id) return;
+      if (!o.resume_point) noResume.add(String(o.id));
       eps.push({
         spotify_id: String(o.id),
         title: String(o.name ?? "Episode"),
@@ -153,6 +155,20 @@ export async function syncSpotify(db: SupabaseClient, uid: string): Promise<{ no
       .from("read_episodes")
       .select("id,spotify_id,status,current,started,today_on,today_min,title,show,cover,url,minutes,position")
       .not("spotify_id", "is", null);
+    // Playlist items come back without the play position (resume_point) — that only comes with the episode itself.
+    // So ask for each episode that isn't finished yet, a few at a time (7 Dec: podcasts weren't tracking at all).
+    const finished = new Set((ex ?? []).filter((e) => e.status === "done").map((e) => String(e.spotify_id)));
+    const ask = eps.filter((e) => noResume.has(e.spotify_id) && !finished.has(e.spotify_id)).slice(0, 40);
+    await inBatches(ask, 5, async (e) => {
+      try {
+        const o = await get<Record<string, any>>(tok, `/episodes/${e.spotify_id}?market=from_token`);
+        e.listened = Math.round(Number(o.resume_point?.resume_position_ms ?? 0) / 60000);
+        e.fully_played = !!o.resume_point?.fully_played;
+        if (!e.minutes && o.duration_ms) e.minutes = Math.round(Number(o.duration_ms) / 60000);
+      } catch {
+        // one episode failing shouldn't stop the sync
+      }
+    });
     const rows = new Map((ex ?? []).map((e) => [String(e.id), e as Record<string, unknown>]));
     const plan = planEpisodes(
       (ex ?? []).map((e) => ({ ...e, current: Number(e.current), today_min: Number(e.today_min ?? 0), today_on: e.today_on ? String(e.today_on).slice(0, 10) : null })) as never,

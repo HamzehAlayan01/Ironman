@@ -6,11 +6,19 @@ import { fmtShort } from "@/lib/dates";
 
 type P = { id: string; url: string; date: string; caption: string | null; pose: string | null; board: string | null };
 
-/** Masonry grid (Pinterest-style) with a full-screen viewer and delete. */
+/** Masonry grid (Pinterest-style) with a full-screen viewer; ✕ on each tile deletes (tap twice). */
 export function PhotoGrid({ photos, columns = "columns-2 sm:columns-3 lg:columns-4", label }: { photos: P[]; columns?: string; label?: (p: P) => string }) {
   const [open, setOpen] = useState<P | null>(null);
   const [pending, start] = useTransition();
   const [armed, setArmed] = useState(false);
+  const [tileArmed, setTileArmed] = useState<string | null>(null);
+  const [gone, setGone] = useState<Set<string>>(new Set());
+  // an armed ✕ disarms itself after a few seconds
+  useEffect(() => {
+    if (!tileArmed) return;
+    const t = setTimeout(() => setTileArmed(null), 3000);
+    return () => clearTimeout(t);
+  }, [tileArmed]);
   useEffect(() => {
     setArmed(false);
     if (!open) return;
@@ -22,21 +30,36 @@ export function PhotoGrid({ photos, columns = "columns-2 sm:columns-3 lg:columns
   return (
     <>
       <div className={`${columns} gap-3 [&>*]:mb-3`}>
-        {photos.map((p, i) => (
-          <button
-            key={p.id}
-            type="button"
-            onClick={() => setOpen(p)}
-            className="cell-in group relative block w-full break-inside-avoid overflow-hidden rounded-md"
-            style={{ animationDelay: `${i * 40}ms` }}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={p.url} alt={p.caption ?? ""} loading="lazy" className="w-full transition duration-500 group-hover:scale-[1.03]" style={{ filter: "contrast(1.05) saturate(0.85)" }} />
-            <span aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-80" />
-            {(p.caption || label) && (
-              <span className="absolute inset-x-2 bottom-2 text-left font-mono text-[11px] leading-tight text-white/90">{p.caption ?? label?.(p)}</span>
-            )}
-          </button>
+        {photos.filter((p) => !gone.has(p.id)).map((p, i) => (
+          <div key={p.id} className="cell-in group relative break-inside-avoid" style={{ animationDelay: `${i * 40}ms` }}>
+            <button type="button" onClick={() => setOpen(p)} className="relative block w-full overflow-hidden rounded-md">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={p.url} alt={p.caption ?? ""} loading="lazy" className="w-full transition duration-500 group-hover:scale-[1.03]" style={{ filter: "contrast(1.05) saturate(0.85)" }} />
+              <span aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-80" />
+              {(p.caption || label) && (
+                <span className="absolute inset-x-2 bottom-2 pr-8 text-left font-mono text-[11px] leading-tight text-white/90">{p.caption ?? label?.(p)}</span>
+              )}
+            </button>
+            {/* delete right on the tile: tap once to arm, again to delete */}
+            <button
+              type="button"
+              aria-label="Delete photo"
+              disabled={pending || gone.has(p.id)}
+              onClick={() => {
+                if (tileArmed !== p.id) return setTileArmed(p.id);
+                setGone((g) => new Set(g).add(p.id));
+                start(async () => {
+                  const r = await deletePhoto(p.id);
+                  if (!r.ok) setGone((g) => (g.delete(p.id), new Set(g)));
+                });
+              }}
+              className={`absolute right-1.5 top-1.5 grid h-8 min-w-8 place-items-center rounded-full px-2 font-mono text-[11px] backdrop-blur transition ${
+                tileArmed === p.id ? "bg-bad text-white" : "bg-black/55 text-white/80 hover:bg-black/75"
+              }`}
+            >
+              {tileArmed === p.id ? "delete?" : "✕"}
+            </button>
+          </div>
         ))}
       </div>
 

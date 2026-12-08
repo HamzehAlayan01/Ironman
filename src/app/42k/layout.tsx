@@ -13,6 +13,7 @@ import { HABIT_COUNT } from "@/lib/game";
 import { getApp } from "@/lib/load";
 import { chapterFor, KEY, seasonFor } from "@/lib/plan";
 import { quoteFor } from "@/lib/quotes";
+import { quoteSkip } from "@/lib/quoteSkip";
 import { ownQuotes } from "@/lib/readData";
 
 export const dynamic = "force-dynamic";
@@ -22,9 +23,10 @@ export const maxDuration = 60; // "re-plan" waits for the Apps Script
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const [{ data, game }, own] = await Promise.all([getApp(), ownQuotes()]);
   const today = data.today;
+  const skip = await quoteSkip(today);
   const yesterday = addDays(today, -1);
   const y = game.results[yesterday];
-  const quote = quoteFor(today, { missedYesterday: yesterday >= KEY.start && !y?.green, own });
+  const quote = quoteFor(today, { missedYesterday: yesterday >= KEY.start && !y?.green, own, skip });
   const clarity = (game.results[today]?.score ?? 0) / HABIT_COUNT;
   const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "numeric", hour12: false }).format(new Date()));
   const line = hoodLine(game, today, data.demo ? 12 : hour);
@@ -62,7 +64,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           </div>
           <SideNav />
           <div className="side-full mt-auto">
-            <QuoteCard quote={quote} compact live="desktop" />
+            <QuoteCard quote={quote} compact live="desktop" shuffle={today} />
           </div>
         </aside>
 
