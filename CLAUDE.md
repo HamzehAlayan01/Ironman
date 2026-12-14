@@ -224,6 +224,7 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
   Robert Greenberg (Great Courses) audiobooks he listens to on Spotify: Fundamentals of Music (16), How to Listen to
   and Understand Great Music (48), 30 Greatest Orchestral Works (32), 23 Greatest Solo Piano Works (24) = 120 lectures.
   Goal: know the music, the stories and the pieces well enough to talk to musicians endlessly.
+- **Cards:** 748 built in (573 lecture cards + 88 terms + 50 composers + 37 stories, unlocked as lectures are heard) **plus his own** (takeaways → cards).
 - **Content is mine, in my own words** (`src/lib/cello/*.ts`): `fund.ts` and `listen.ts` built from his two guidebook
   PDFs (never copied text); `orch.ts` / `piano.ts` from general knowledge — no guidebooks; their lecture lists are
   labelled "my own (not Greenberg's)" where his course's order may differ. Each lecture: gist, pieces (`pieces.ts`,
@@ -250,6 +251,14 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
 - **Look: "burnt wood"** (his ask: classy burnt wooden; he doesn't like the read room's look): char / soot / walnut /
   varnish / amber / brass / bone (`@theme`), `.wood` grain + burnt vignette, `.c-card`, `.c-btn`, `.c-ghost`,
   `.c-input`, flip cards; Cormorant Garamond (italic "cello." titles); faint brass staff lines in the layout.
+- **The strings** (`CelloStrings.tsx`, three.js, client-only via `CelloBackdrop.tsx`; his ask 14 Dec: cello/music,
+  very aesthetic): four strings (C G D A) cross the empty band above the title — close at the nut (left), spread at the
+  bridge (right). A phantom player bows them in a slow phrase; a bowed string blurs into the lens shape of a real
+  vibrating string, glows, and sheds rosin dust near the bow; a faint lamp pool follows the bow. Right answers
+  (quiz, cards good/easy, ear, name that piece) pluck a string, a passport stamp strums all four (`lib/cello/pluck.ts`,
+  window event). ~30 fps, paused when hidden, still frame under reduced motion; footer switch moving · still · off
+  (localStorage `cello-bg`). The CSS `.wood` stays underneath as the fallback. Triangles are DoubleSide (wound
+  backwards otherwise culled).
 - **Forgiving, like read:** week dots, no streak, no red; never touches 42k's score, streak or green day.
 - Tables `cello_lectures`, `cello_cards`, `cello_mycards`, `cello_stamps`, `cello_compares`, `cello_tellings`,
   `cello_maps`, `cello_ear`. Data `src/lib/celloData.ts` (demo: first 12 lectures heard). Writes

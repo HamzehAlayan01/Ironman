@@ -3,6 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { deleteMap, saveEar, saveMap } from "@/app/cello/actions";
 import { earQuestion, midiToHz, type Drill, type EarQ } from "@/lib/cello/ear";
+import { pluck } from "@/lib/cello/pluck";
 import { useAct } from "./CelloForms";
 
 /** Seeded shuffle, local so this bundle doesn't pull in all 120 lectures. */
@@ -60,7 +61,7 @@ export function NameThatPiece({ pool }: { pool: PieceOpt[] }) {
   const choose = (id: string) => {
     if (picked || !round) return;
     setPicked(id);
-    if (id === round[i].answer.id) setRight((r) => r + 1);
+    if (id === round[i].answer.id) (setRight((r) => r + 1), pluck());
   };
   const next = () => {
     if (!round) return;
@@ -357,7 +358,7 @@ export function EarTrainer({ recent }: { recent: { drill: string; level: number;
   const choose = (o: string) => {
     if (!qs || picked) return;
     setPicked(o);
-    if (o === qs[i].answer) setRight((r) => r + 1);
+    if (o === qs[i].answer) (setRight((r) => r + 1), pluck());
   };
   const next = () => {
     if (!qs) return;

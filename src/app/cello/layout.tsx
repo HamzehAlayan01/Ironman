@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { CelloBackdrop, CelloBgToggle } from "@/components/CelloBackdrop";
 import { CelloTabs } from "@/components/CelloTabs";
 import { getCello } from "@/lib/celloData";
 
@@ -25,6 +26,7 @@ export default async function CelloLayout({ children }: { children: ReactNode })
   return (
     <div className="relative min-h-dvh text-bone">
       <div className="wood fixed inset-0" aria-hidden />
+      <CelloBackdrop />
       <div className="grain" aria-hidden />
       <div className="relative z-10">
         {data.demo && (
@@ -44,7 +46,10 @@ export default async function CelloLayout({ children }: { children: ReactNode })
             <CelloTabs />
           </div>
         </header>
-        <main className="stagger mx-auto w-full max-w-[1480px] space-y-4 px-4 pb-24 pt-6 md:px-8">{children}</main>
+        <main className="stagger mx-auto w-full max-w-[1480px] space-y-4 px-4 pb-10 pt-6 md:px-8">{children}</main>
+        <footer className="pb-10">
+          <CelloBgToggle />
+        </footer>
       </div>
     </div>
   );

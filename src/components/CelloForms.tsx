@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { pluck } from "@/lib/cello/pluck";
 import { addCompare, addMyCard, addStamp, deleteCompare, deleteMyCard, deleteStamp, markHeard, saveNote } from "@/app/cello/actions";
 
 type Res = { ok: true } | { ok: false; error: string };
@@ -112,7 +113,8 @@ export function StampForm({ pieces, preset }: { pieces: PieceOpt[]; preset?: str
         run(
           () => addStamp({ piece_id: other ? null : pid, title, by, recording: rec, note: line, stars: stars || undefined }),
           "stamped",
-          () => (setPid(""), setTitle(""), setBy(""), setRec(""), setLine(""), setStars(0)),
+          // a whole piece heard: strum all four
+          () => (pluck("all"), setPid(""), setTitle(""), setBy(""), setRec(""), setLine(""), setStars(0)),
         );
       }}
     >

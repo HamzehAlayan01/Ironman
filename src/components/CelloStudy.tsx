@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { gradeCard, refreshCello, savePre, saveQuiz } from "@/app/cello/actions";
+import { pluck } from "@/lib/cello/pluck";
 import type { CardRef, Q } from "@/lib/cello/types";
 
 const KIND: Record<CardRef["kind"], string> = { lecture: "lecture", term: "glossary", composer: "composer", story: "story", mine: "yours" };
@@ -44,6 +45,7 @@ export function Quiz({
     setPicked(k);
     const hit = k === q.a;
     if (hit) setRight((r) => r + 1);
+    if (hit && !pre) pluck();
     if (pre) {
       const all = { ...picks, [q.q]: q.o[k] };
       setPicks(all);
@@ -195,6 +197,7 @@ export function Review({ queue, sources }: { queue: CardRef[]; sources: Record<s
     );
 
   const grade = (g: 0 | 1 | 2 | 3) => {
+    if (g >= 2) pluck(g === 3 ? 3 : undefined);
     start(async () => void (await gradeCard(card.id, g)));
     setCounts((c) => (g === 0 ? { ...c, again: c.again + 1 } : { ...c, ok: c.ok + 1 }));
     setFlipped(false);
