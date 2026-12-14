@@ -17,7 +17,10 @@ export async function POST() {
   if (!uid) return NextResponse.json({ ok: false, error: "Not signed in" }, { status: 401 });
   try {
     const r = await syncSpotify(db, uid);
-    if (r.changed) revalidatePath("/read", "layout");
+    if (r.changed) {
+      revalidatePath("/read", "layout");
+      revalidatePath("/cello", "layout");
+    }
     return NextResponse.json({ ok: true, text: r.note, changed: r.changed });
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);

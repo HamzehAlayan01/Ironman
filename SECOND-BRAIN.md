@@ -14,7 +14,7 @@ the other rooms are ideas.
 | **42k** (live) | training, diet, habits, PRs, calendar planner | dark fog, the night road |
 | **read** (live) | books, audiobooks, podcasts, the highlights vault | "dried wing": crimson, wine, taupe, parchment (his pick, 3 Dec) |
 | **life** | one sentence a day + the stories worth telling | paper and typewriter |
-| **cello** | practice log, tuner, metronome, a recording a week | warm wood and amber, staff lines |
+| **cello** (live) | the Greenberg listening path, cards, quizzes, ear; practice later | "burnt wood": char, walnut, amber, brass (his ask, 14 Dec) |
 | **money** (live) | payday jars, the weekly casual limit, goals, the car check | "autumn ride": bottle green, rust leaves, wicker tan, cream, a little chrome (his pick, 3 Dec) |
 
 ## The home page (`/`)
@@ -54,6 +54,8 @@ From *Storyworthy* (Matthew Dicks): every day gets a date and one sentence, so n
 - Until the room exists: a **side quest in 42k** — bonus XP, never part of the green day, sessions count from 10 min,
   natural slots Thursday (rest day) and Saturday after meal prep. Tie it to the cello reward: the new cello needs
   practice hours too (e.g. 20 h by summer).
+- **Live 14 Dec 2026, knowledge first:** the 120-lecture Greenberg path, flashcards, quizzes, passport, name that
+  piece, form maps, stories, ear trainer (see CLAUDE.md). The practice side below comes later.
 - The room: tuner (pitch detection with the Web Audio API), metronome, timer, pieces marked learning / polished /
   ready, a 30-second recording each week to hear the progress. Real frontend problems — good workshop material.
 
@@ -92,5 +94,5 @@ Saturday money check-in.
 ## Order
 1. ✅ Home page + 42k moved into its room (2 Dec 2026).
 2. ✅ **read** — MVP live 3 Dec 2026 (life still to come; it can borrow highlights).
-3. **cello** — after the marathon, when the evenings open up (side quest in 42k until then).
+3. ✅ **cello** — knowledge side live 14 Dec 2026 (Greenberg path, cards, quizzes, 10 ideas); the practice side after the marathon.
 4. ✅ **money** — moved up on his ask; live 3 Dec 2026.

@@ -5,6 +5,8 @@ import { getApp } from "@/lib/load";
 import { jd } from "@/lib/money";
 import { getMoney } from "@/lib/moneyData";
 import { getRead } from "@/lib/readData";
+import { getCello } from "@/lib/celloData";
+import { cardPool, nextUp, session } from "@/lib/cello/path";
 import { KEY, planFor } from "@/lib/plan";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +16,10 @@ export const dynamic = "force-dynamic";
  * (SECOND-BRAIN.md). Each room keeps its own look — the house is the dark fog.
  */
 export default async function Home() {
-  const [{ data, game }, money, read] = await Promise.all([getApp(), getMoney(), getRead()]);
+  const [{ data, game }, money, read, cello] = await Promise.all([getApp(), getMoney(), getRead(), getCello()]);
+  const heardSet = new Set([...cello.heard.values()].filter((h) => h.heard_on).map((h) => h.lecture_id));
+  const celloNext = nextUp(heardSet);
+  const celloCards = session(cardPool(heardSet, cello.mine), cello.cards, cello.today, cello.newToday).queue.length;
   const book = read.reading[0] ?? null;
   const wk = money.week;
   const weekly = money.data.settings.weekly;
@@ -69,7 +74,12 @@ export default async function Home() {
                   : "nothing on the desk — pick a book"}
               </span>
             </li>
-            <li className="text-mute/70">life · cello — rooms not built yet</li>
+            <li>
+              <span className="text-mute">cello </span>
+              <span className="text-white">{celloNext ? `next: ${celloNext.title}` : "all 120 lectures heard"}</span>
+              {celloCards ? <span className="text-mute"> · {celloCards} cards</span> : null}
+            </li>
+            <li className="text-mute/70">life — room not built yet</li>
           </ul>
         </section>
 
@@ -134,14 +144,34 @@ export default async function Home() {
               </span>
             </Room>
 
-            {/* Cello — wood and amber, staff lines */}
-            <Room
-              name="cello"
-              line="practice log · tuner · a recording a week"
-              className="bg-[repeating-linear-gradient(180deg,transparent_0_13px,rgba(255,214,160,.10)_13px_14px),linear-gradient(160deg,#2a160b,#120905)] border-[#c98a4a]/25"
+            {/* Cello — "burnt wood" (his ask, 14 Dec): char, walnut, amber, brass staff lines — live */}
+            <Link
+              href="/cello"
+              className="group relative flex min-h-52 flex-col justify-between overflow-hidden rounded-2xl border border-[#c4a46c]/25 bg-[radial-gradient(70%_60%_at_15%_0%,rgba(200,135,58,.22),transparent_70%),repeating-linear-gradient(92deg,rgba(0,0,0,.18)_0_2px,transparent_2px_7px),linear-gradient(165deg,#2a170d,#0e0806)] p-5 transition hover:-translate-y-0.5 hover:border-[#c8873a]/60"
             >
-              <span className="font-mono text-sm text-[#e8c79a]">♩ = 60</span>
-            </Room>
+              <svg aria-hidden className="pointer-events-none absolute inset-x-0 top-6 h-16 w-full" viewBox="0 0 400 64" preserveAspectRatio="none">
+                <g stroke="#c4a46c" strokeOpacity="0.14">
+                  {[8, 20, 32, 44, 56].map((y) => (
+                    <line key={y} x1="0" x2="400" y1={y} y2={y} />
+                  ))}
+                </g>
+              </svg>
+              <span className="relative flex items-start justify-between">
+                <span className="c-title text-5xl italic text-[#ece0cc]">
+                  cello<span className="not-italic text-[#c8873a]">.</span>
+                </span>
+                <span className="rounded-full border border-[#c8873a]/50 px-2.5 py-1 font-mono text-[11px] text-[#e0b070]">open</span>
+              </span>
+              <span className="relative mt-6 space-y-2">
+                <span className="block truncate font-garamond text-lg italic text-[#ece0cc]/90">{celloNext ? celloNext.title : "all 120 heard"}</span>
+                <span className="flex items-center justify-between font-mono text-[11px] text-[#ece0cc]/50">
+                  <span>
+                    {heardSet.size}/120 lectures · {celloCards} cards today
+                  </span>
+                  <span className="transition group-hover:text-[#ece0cc]">enter →</span>
+                </span>
+              </span>
+            </Link>
 
             {/* Money — "autumn ride" (his pick, 3 Dec): bottle green, rust leaves, wicker, cream — live */}
             <Link

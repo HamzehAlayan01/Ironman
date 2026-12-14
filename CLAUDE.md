@@ -1,9 +1,8 @@
 # Hamzeh's second brain — and 42k, its first room — context for AI assistants
 
 The site is an umbrella: a **home** at `/` (`src/app/page.tsx`) with a **room** (portal) per part of his life, each with
-its own look. **42k** — the cut + lifting + marathon tracker — is the first room, at `/42k` (`src/app/42k/*`). The other
-rooms (life, cello) are planned in `SECOND-BRAIN.md`; the home page shows them as "soon" cards in their own
-looks. **money** and **read** are live rooms too (see their sections below). Call it **42k**, never "Road to 42K" (his ask, 2 Dec). Built with Claude from 1 Dec 2026; this file carries the
+its own look. **42k** — the cut + lifting + marathon tracker — is the first room, at `/42k` (`src/app/42k/*`). **life** is
+still planned in `SECOND-BRAIN.md` (a "soon" card on the home page). **money**, **read** and **cello** are live rooms too (see their sections below). Call it **42k**, never "Road to 42K" (his ask, 2 Dec). Built with Claude from 1 Dec 2026; this file carries the
 context. Read it (and SECOND-BRAIN.md before adding a room) before changing anything.
 
 Shared across rooms: login (`/login`, middleware), Supabase project, `/api/*`, root layout (fonts, PWA). Old 42k URLs
@@ -218,6 +217,39 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
   Sync writes only changed rows, in parallel, and refreshes the page only if something changed. The Listen page no
   longer calls Spotify while rendering. Logging is optimistic (`LogReading` + `useOptimistic`) and writes the session and
   the book together. The 3D candle only starts when lit or while picking a theme; unlit it's a CSS drawing.
+
+## The cello room (`/cello`, live 14 Dec 2026)
+
+- **Knowledge first, practice later (his ask, 14 Dec):** before any practice log, the room is a study path through four
+  Robert Greenberg (Great Courses) audiobooks he listens to on Spotify: Fundamentals of Music (16), How to Listen to
+  and Understand Great Music (48), 30 Greatest Orchestral Works (32), 23 Greatest Solo Piano Works (24) = 120 lectures.
+  Goal: know the music, the stories and the pieces well enough to talk to musicians endlessly.
+- **Content is mine, in my own words** (`src/lib/cello/*.ts`): `fund.ts` and `listen.ts` built from his two guidebook
+  PDFs (never copied text); `orch.ts` / `piano.ts` from general knowledge — no guidebooks; their lecture lists are
+  labelled "my own (not Greenberg's)" where his course's order may differ. Each lecture: gist, pieces (`pieces.ts`,
+  Spotify search text), 4–6 cards, 2–3 quiz questions, terms / composers / stories it unlocks (`world.ts`: eras,
+  ~50 composers with influences, ~95 glossary terms, ~37 stories — legends called legends, 8 form templates).
+- **The path** (`PATH` in `path.ts`): Fundamentals first, How to Listen as the spine, orchestral and piano lectures
+  slotted in where the spine reaches their era. Tested in `tests/cello.test.ts` (120 unique, all refs resolve).
+- **The 10 ideas he said yes to:** path map (era dots) · flashcards (SM-2 `review`, ≤ 15 new a day, again → tomorrow)
+  · quiz per lecture (best kept; taking it marks the lecture heard) · passport stamps (a piece heard in full + one
+  line + stars) · name that piece (`/api/cello/play`: Spotify Connect plays a clip from 20–65 % into the track on his
+  phone; Premium + playback scopes) · live form maps (tap section starts, timeline saved) · stories + 60-second
+  recorded tellings (MediaRecorder → `r42k/<uid>/cello/<story>/…`) · ear trainer (Web Audio: intervals, chords,
+  cadences, major/minor, 3 levels) · cello thread (`CELLO_THREAD`) · composer cards + growing glossary (unlock as
+  lectures are heard). His own takeaways per lecture → his own cards (`cello_mycards`).
+- **Spotify:** the existing sync also reads audiobook chapters; a Greenberg course (matched by title, `courseFor`)
+  marks lectures heard when a chapter is fully / ≥ 90 % played (`heardFromChapters`). Needs the courses in his
+  audiobook playlist or saved audiobooks. Scopes now include `user-read-playback-state` + `user-modify-playback-state`.
+- **Look: "burnt wood"** (his ask: classy burnt wooden; he doesn't like the read room's look): char / soot / walnut /
+  varnish / amber / brass / bone (`@theme`), `.wood` grain + burnt vignette, `.c-card`, `.c-btn`, `.c-ghost`,
+  `.c-input`, flip cards; Cormorant Garamond (italic "cello." titles); faint brass staff lines in the layout.
+- **Forgiving, like read:** week dots, no streak, no red; never touches 42k's score, streak or green day.
+- Tables `cello_lectures`, `cello_cards`, `cello_mycards`, `cello_stamps`, `cello_compares`, `cello_tellings`,
+  `cello_maps`, `cello_ear`. Data `src/lib/celloData.ts` (demo: first 12 lectures heard). Writes
+  `src/app/cello/actions.ts`; UI `components/CelloForms.tsx`, `CelloStudy.tsx`, `CelloPlay.tsx`, `CelloRecord.tsx`.
+  Client components must not import `path.ts` (it pulls in all 120 lectures).
+- Later (SECOND-BRAIN.md): the practice side — tuner, metronome, pieces, a recording a week.
 
 ## Code map
 

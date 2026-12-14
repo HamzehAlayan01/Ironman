@@ -2,12 +2,21 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { todayISO } from "./dates";
 import { audiobookProgress, planBooks, planEpisodes, type SpBook, type SpEpisode } from "./spotifyPlan";
+import { courseFor, heardFromChapters } from "./cello/path";
 
 /**
  * Spotify for the reading room. He makes his own app at developer.spotify.com (Development Mode is fine for one
  * person with Premium), and sets SPOTIFY_CLIENT_ID + SPOTIFY_CLIENT_SECRET on Vercel. Tokens live in spotify_links.
  */
-export const SCOPES = ["playlist-read-private", "playlist-read-collaborative", "user-library-read", "user-read-playback-position"].join(" ");
+// playback scopes (14 Dec) let the cello room's "name that piece" play a clip on his phone; older sign-ins lack them
+export const SCOPES = [
+  "playlist-read-private",
+  "playlist-read-collaborative",
+  "user-library-read",
+  "user-read-playback-position",
+  "user-read-playback-state",
+  "user-modify-playback-state",
+].join(" ");
 const API = "https://api.spotify.com/v1";
 
 export function spotifyConfigured() {
@@ -201,12 +210,16 @@ export async function syncSpotify(db: SupabaseClient, uid: string): Promise<{ no
     }
     ids = [...new Set(ids)].slice(0, 30);
     const books: SpBook[] = [];
+    const lectureHits: string[] = [];
     // a few audiobooks at a time instead of one after another
     await inBatches(ids, 5, async (id) => {
       const a = await get<Record<string, any>>(tok, `/audiobooks/${id}?market=from_token`);
       let chapters: Record<string, any>[] = a.chapters?.items ?? [];
       if (a.chapters?.next) chapters = chapters.concat(await all(tok, a.chapters.next, 300));
       const prog = audiobookProgress(chapters as never);
+      // a Greenberg course: finished chapters mark lectures heard in the cello room
+      const course = courseFor(String(a.name ?? ""));
+      if (course) lectureHits.push(...heardFromChapters(course, chapters as never));
       books.push({
         spotify_id: id,
         title: String(a.name ?? "Audiobook"),
@@ -228,10 +241,62 @@ export async function syncSpotify(db: SupabaseClient, uid: string): Promise<{ no
     ]);
     changed += plan.insert.length + plan.remove.length + changes.length + plan.sessions.length;
     notes.push(`${books.length} audiobook${books.length === 1 ? "" : "s"}`);
+    if (lectureHits.length) {
+      // only new ones: a lecture he already marked keeps its date
+      const { error } = await db
+        .from("cello_lectures")
+        .upsert([...new Set(lectureHits)].map((lecture_id) => ({ user_id: uid, lecture_id, heard_on: today, source: "spotify" })), {
+          onConflict: "user_id,lecture_id",
+          ignoreDuplicates: true,
+        });
+      if (!error) {
+        notes.push(`${new Set(lectureHits).size} Greenberg lectures heard`);
+        changed += 1;
+      }
+    }
     if (!books.length && link.audiobook_playlist !== "library") notes.push("no audiobooks came through that playlist — try “saved audiobooks”");
   }
 
   const note = notes.length ? `synced ${notes.join(" · ")}` : "pick a playlist to sync";
   await db.from("spotify_links").update({ synced_at: new Date().toISOString(), sync_note: note }).eq("user_id", uid);
   return { note, changed };
+}
+
+/** A fresh token for routes outside the sync (the cello room's playback). */
+export async function spotifyToken(db: SupabaseClient, uid: string): Promise<string> {
+  const link = await getLink(db);
+  if (!link?.refresh_token) throw new Error("Spotify isn't connected — connect it in Read → listen");
+  return token(db, uid, link);
+}
+
+/** Play a clip of a piece on his active Spotify device, from a point in the middle. Returns the track for the reveal. */
+export async function playClip(tok: string, q: string, seed: number) {
+  const s = await get<{ tracks?: { items?: { uri: string; name: string; duration_ms: number; artists: { name: string }[] }[] } }>(
+    tok,
+    `/search?type=track&limit=5&market=from_token&q=${encodeURIComponent(q)}`,
+  );
+  const items = s.tracks?.items ?? [];
+  if (!items.length) throw new Error("Spotify found nothing for that piece");
+  const t = items[0];
+  const frac = 0.2 + ((seed % 1000) / 1000) * 0.45;
+  const body = JSON.stringify({ uris: [t.uri], position_ms: Math.floor(t.duration_ms * frac) });
+  const put = (device?: string) =>
+    fetch(`${API}/me/player/play${device ? `?device_id=${device}` : ""}`, { method: "PUT", headers: { Authorization: `Bearer ${tok}`, "Content-Type": "application/json" }, body });
+  let r = await put();
+  if (r.status === 404) {
+    const d = await get<{ devices: { id: string; is_restricted: boolean }[] }>(tok, "/me/player/devices");
+    const dev = d.devices.find((x) => !x.is_restricted);
+    if (!dev) throw new Error("No Spotify device awake — open Spotify on your phone, play anything for a second, then try again");
+    r = await put(dev.id);
+  }
+  if (r.status === 401 || r.status === 403) {
+    const j = await r.json().catch(() => ({}));
+    throw new Error(/scope/i.test(j?.error?.message ?? "") ? "Reconnect Spotify once (Read → listen) to allow playback" : `Spotify ${r.status}: ${j?.error?.message ?? "not allowed"} (Premium needed)`);
+  }
+  if (!r.ok && r.status !== 204) throw new Error(`Spotify ${r.status}`);
+  return { name: t.name, artists: t.artists.map((a) => a.name).join(", ") };
+}
+
+export async function pausePlayback(tok: string) {
+  await fetch(`${API}/me/player/pause`, { method: "PUT", headers: { Authorization: `Bearer ${tok}` } });
 }

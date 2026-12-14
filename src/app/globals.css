@@ -34,7 +34,17 @@
   --color-taupe: #a38c72;
   --color-parch: #e8ddd0;
   --color-sage: #b9bdb5;
+  /* the cello room: "burnt wood" — charred walnut, cello varnish, amber and brass (his pick, 14 Dec) */
+  --color-char: #0c0806;
+  --color-soot: #16100b;
+  --color-walnut: #2a1a10;
+  --color-varnish: #8a4520;
+  --color-amber: #d6913f;
+  --color-brass: #c4a46c;
+  --color-bone: #efe4cf;
+  --color-ash: #9e8d79;
   --font-serif: "Fraunces Variable", Georgia, "Times New Roman", serif;
+  --font-garamond: "Cormorant Garamond", Georgia, "Times New Roman", serif;
   --font-sans: "Inter Tight Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --font-mono: "Courier Prime", ui-monospace, "Courier New", monospace;
   --font-arabic: "Noto Kufi Arabic", "Courier Prime", sans-serif;
@@ -488,3 +498,70 @@ input[type="date"] {
 }
 @keyframes flame { 0%, 100% { transform: translateX(-50%) scale(1, 1) rotate(-1deg); } 50% { transform: translateX(-50%) scale(0.92, 1.06) rotate(2deg); } }
 @media (prefers-reduced-motion: reduce) { .flame, .r-fill { animation: none !important; } }
+
+
+/* ---------------------------------------------------------------- the cello room: "burnt wood" (his pick, 14 Dec)
+   Charred walnut with a faint grain, burnt edges, a varnish glow from below, brass staff lines. Only under /cello. */
+.wood {
+  background-color: var(--color-char);
+  background-image:
+    radial-gradient(120% 70% at 50% 115%, rgb(138 69 32 / 0.28), transparent 60%),
+    radial-gradient(90% 60% at 15% -10%, rgb(214 145 63 / 0.10), transparent 60%),
+    radial-gradient(140% 120% at 50% 50%, transparent 55%, rgb(0 0 0 / 0.75) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2400' height='900'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.0035 0.11' numOctaves='3' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.55 0 0 0 0 0.32 0 0 0 0 0.16 0 0 0 0.55 -0.12'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  background-size: auto, auto, auto, 2400px 900px;
+}
+.c-card {
+  border-radius: 1rem;
+  border: 1px solid rgb(196 164 108 / 0.14);
+  background: linear-gradient(180deg, rgb(42 26 16 / 0.86), rgb(18 12 8 / 0.92));
+  box-shadow: inset 0 1px 0 rgb(239 228 207 / 0.05), 0 24px 50px -30px rgb(0 0 0 / 0.9);
+}
+.c-label {
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgb(196 164 108 / 0.75);
+}
+.c-title { font-family: var(--font-garamond); font-weight: 600; letter-spacing: -0.01em; line-height: 1.05; font-variant-numeric: lining-nums; }
+.c-track { background: rgb(239 228 207 / 0.07); }
+.c-fill { background: linear-gradient(90deg, var(--color-varnish), var(--color-amber) 70%, var(--color-brass)); }
+.c-btn {
+  border-radius: 9999px;
+  background: var(--color-amber);
+  color: var(--color-char);
+  font-weight: 700;
+  padding: 0.55rem 1.1rem;
+  font-size: 0.875rem;
+  transition: filter 0.15s;
+}
+.c-btn:hover { filter: brightness(1.08); }
+.c-btn:disabled { opacity: 0.5; }
+.c-ghost {
+  border-radius: 9999px;
+  border: 1px solid rgb(196 164 108 / 0.25);
+  color: rgb(239 228 207 / 0.85);
+  padding: 0.45rem 0.95rem;
+  font-size: 0.8125rem;
+  transition: background 0.15s;
+}
+.c-ghost:hover { background: rgb(196 164 108 / 0.1); }
+.c-input {
+  width: 100%;
+  border-radius: 0.75rem;
+  border: 1px solid rgb(196 164 108 / 0.18);
+  background: rgb(0 0 0 / 0.3);
+  padding: 0.55rem 0.8rem;
+  font-size: 0.9rem;
+  color: var(--color-bone);
+}
+.c-input::placeholder { color: rgb(158 141 121 / 0.7); }
+.c-input:focus { outline: none; border-color: rgb(214 145 63 / 0.6); }
+.c-flip { perspective: 1200px; }
+.c-flip-inner { transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); transform-style: preserve-3d; }
+.c-flip-inner.is-flipped { transform: rotateY(180deg); }
+.c-face { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.c-back { transform: rotateY(180deg); }
+@media (prefers-reduced-motion: reduce) { .c-flip-inner { transition: none; } }

@@ -8,6 +8,9 @@ import "@fontsource/courier-prime/400.css";
 import "@fontsource/courier-prime/700.css";
 import "@fontsource/noto-kufi-arabic/arabic-700.css";
 import "@fontsource-variable/fraunces";
+import "@fontsource/cormorant-garamond/500.css";
+import "@fontsource/cormorant-garamond/600.css";
+import "@fontsource/cormorant-garamond/600-italic.css";
 import "./globals.css";
 
 export const metadata: Metadata = {

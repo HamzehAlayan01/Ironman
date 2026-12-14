@@ -252,17 +252,100 @@ create unique index if not exists read_books_spotify on public.read_books (user_
 -- Saturday check-in answers (calorie steps + the week's focus), 6 Dec
 alter table public.settings add column if not exists reviews jsonb not null default '[]'::jsonb;
 
+-- ---------------------------------------------------------------- the cello room (14 Dec): the Greenberg path
+create table if not exists public.cello_lectures (
+  user_id    uuid not null references auth.users (id) on delete cascade default auth.uid(),
+  lecture_id text not null,
+  heard_on   date,
+  source     text not null default 'hand' check (source in ('hand', 'spotify')),
+  note       text,
+  quiz_best  smallint,
+  quiz_total smallint,
+  quiz_on    date,
+  primary key (user_id, lecture_id)
+);
+create table if not exists public.cello_cards (
+  user_id uuid not null references auth.users (id) on delete cascade default auth.uid(),
+  card_id text not null,
+  due     date not null,
+  ivl     integer not null default 0,
+  ease    real not null default 2.5,
+  reps    integer not null default 0,
+  lapses  integer not null default 0,
+  first_on date not null default current_date,
+  last_on date not null default current_date,
+  primary key (user_id, card_id)
+);
+create table if not exists public.cello_mycards (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null references auth.users (id) on delete cascade default auth.uid(),
+  lecture_id text,
+  front      text not null,
+  back       text not null,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.cello_stamps (
+  id        uuid primary key default gen_random_uuid(),
+  user_id   uuid not null references auth.users (id) on delete cascade default auth.uid(),
+  piece_id  text,
+  title     text not null,
+  by        text,
+  recording text,
+  note      text,
+  stars     smallint check (stars between 1 and 5),
+  heard_on  date not null default current_date
+);
+create table if not exists public.cello_compares (
+  id      uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade default auth.uid(),
+  piece   text not null,
+  a       text not null,
+  b       text not null,
+  c       text,
+  pick    text,
+  why     text,
+  on_date date not null default current_date
+);
+create table if not exists public.cello_tellings (
+  id       uuid primary key default gen_random_uuid(),
+  user_id  uuid not null references auth.users (id) on delete cascade default auth.uid(),
+  story_id text not null,
+  path     text not null,
+  seconds  smallint,
+  on_date  date not null default current_date
+);
+create table if not exists public.cello_maps (
+  id      uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade default auth.uid(),
+  form_id text not null,
+  piece   text not null,
+  marks   jsonb not null default '[]'::jsonb,
+  total   integer not null default 0,
+  on_date date not null default current_date
+);
+create table if not exists public.cello_ear (
+  id      uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade default auth.uid(),
+  drill   text not null,
+  level   smallint not null default 1,
+  "right" smallint not null default 0,
+  total   smallint not null default 0,
+  on_date date not null default current_date
+);
+
 grant select, insert, update, delete on
   public.daily_logs, public.strength_logs, public.checkins, public.settings, public.reward_claims, public.photos, public.schedule,
   public.money_settings, public.money_lines, public.money_jars, public.money_moves,
   public.read_settings, public.read_books, public.read_sessions, public.read_highlights, public.read_episodes,
-  public.spotify_links
+  public.spotify_links,
+  public.cello_lectures, public.cello_cards, public.cello_mycards, public.cello_stamps, public.cello_compares, public.cello_tellings, public.cello_maps, public.cello_ear
   to authenticated;
 grant all on
   public.daily_logs, public.strength_logs, public.checkins, public.settings, public.reward_claims, public.photos, public.schedule,
   public.money_settings, public.money_lines, public.money_jars, public.money_moves,
   public.read_settings, public.read_books, public.read_sessions, public.read_highlights, public.read_episodes,
-  public.spotify_links
+  public.spotify_links,
+  public.cello_lectures, public.cello_cards, public.cello_mycards, public.cello_stamps, public.cello_compares, public.cello_tellings, public.cello_maps, public.cello_ear
   to service_role;
 
 alter table public.daily_logs    enable row level security;
@@ -281,6 +364,14 @@ alter table public.read_books      enable row level security;
 alter table public.read_sessions   enable row level security;
 alter table public.read_highlights enable row level security;
 alter table public.read_episodes   enable row level security;
+alter table public.cello_lectures enable row level security;
+alter table public.cello_cards enable row level security;
+alter table public.cello_mycards enable row level security;
+alter table public.cello_stamps enable row level security;
+alter table public.cello_compares enable row level security;
+alter table public.cello_tellings enable row level security;
+alter table public.cello_maps enable row level security;
+alter table public.cello_ear enable row level security;
 alter table public.spotify_links   enable row level security;
 
 do $$
@@ -289,7 +380,9 @@ begin
   foreach t in array array['daily_logs', 'strength_logs', 'checkins', 'settings', 'reward_claims', 'photos', 'schedule',
                          'money_settings', 'money_lines', 'money_jars', 'money_moves',
                          'read_settings', 'read_books', 'read_sessions', 'read_highlights', 'read_episodes',
-                         'spotify_links'] loop
+                         'spotify_links',
+                         'cello_lectures', 'cello_cards', 'cello_mycards', 'cello_stamps', 'cello_compares', 'cello_tellings',
+                         'cello_maps', 'cello_ear'] loop
     execute format('drop policy if exists "own rows" on public.%I', t);
     execute format(
       'create policy "own rows" on public.%I for all to authenticated
@@ -301,6 +394,9 @@ end $$;
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('r42k', 'r42k', false, 10485760, array['image/jpeg', 'image/png', 'image/webp'])
 on conflict (id) do nothing;
+-- the cello room's 60-second story recordings live here too (14 Dec)
+update storage.buckets set allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp', 'audio/webm', 'audio/mp4', 'audio/ogg', 'audio/mpeg']
+where id = 'r42k';
 
 drop policy if exists "r42k own read" on storage.objects;
 drop policy if exists "r42k own write" on storage.objects;
