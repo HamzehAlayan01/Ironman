@@ -242,15 +242,20 @@ export async function syncSpotify(db: SupabaseClient, uid: string): Promise<{ no
     changed += plan.insert.length + plan.remove.length + changes.length + plan.sessions.length;
     notes.push(`${books.length} audiobook${books.length === 1 ? "" : "s"}`);
     if (lectureHits.length) {
-      // only new ones: a lecture he already marked keeps its date
-      const { error } = await db
-        .from("cello_lectures")
-        .upsert([...new Set(lectureHits)].map((lecture_id) => ({ user_id: uid, lecture_id, heard_on: today, source: "spotify" })), {
-          onConflict: "user_id,lecture_id",
-          ignoreDuplicates: true,
-        });
-      if (!error) {
-        notes.push(`${new Set(lectureHits).size} Greenberg lectures heard`);
+      // only lectures not yet heard: one he already marked keeps its date; a row from a pre-quiz or a note
+      // (heard_on still empty) gets its date now
+      const hits = [...new Set(lectureHits)];
+      const { data: have } = await db.from("cello_lectures").select("lecture_id,heard_on").in("lecture_id", hits);
+      const known = new Map((have ?? []).map((r) => [String(r.lecture_id), r.heard_on as string | null]));
+      const fresh = hits.filter((x) => !known.has(x));
+      const open = hits.filter((x) => known.has(x) && !known.get(x));
+      const writes = [
+        fresh.length ? db.from("cello_lectures").insert(fresh.map((lecture_id) => ({ user_id: uid, lecture_id, heard_on: today, source: "spotify" }))) : null,
+        open.length ? db.from("cello_lectures").update({ heard_on: today, source: "spotify" }).in("lecture_id", open).is("heard_on", null) : null,
+      ].filter(Boolean);
+      const res = await Promise.all(writes);
+      if (fresh.length + open.length && res.every((r) => !r!.error)) {
+        notes.push(`${fresh.length + open.length} Greenberg lecture${fresh.length + open.length === 1 ? "" : "s"} heard`);
         changed += 1;
       }
     }

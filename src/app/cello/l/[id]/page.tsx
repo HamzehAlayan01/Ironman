@@ -8,8 +8,8 @@ import { piece } from "@/lib/cello/pieces";
 import { courseSearch, courseShort, lectureNo, spotifySearch } from "@/lib/cello/ui";
 import { composer, story, term } from "@/lib/cello/world";
 
-export default async function LecturePage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+export default async function LecturePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ skip?: string }> }) {
+  const [{ id }, sp] = await Promise.all([params, searchParams]);
   const l = lecture(id);
   if (!l) notFound();
   const d = await getCello();
@@ -20,6 +20,43 @@ export default async function LecturePage({ params }: { params: Promise<{ id: st
   const next = at < PATH.length - 1 ? lecture(PATH[at + 1]) : null;
   const mine = d.mine.filter((m) => m.lecture_id === id);
   const stamped = new Set(d.stamps.map((s) => s.piece_id));
+  const questions = quizFor(l);
+  // guess first: before the lecture is heard and before the pre-quiz, the page hides what would give the answers away
+  const gate = !heard && !h?.pre_on && sp.skip !== "1";
+  const preScore = h?.pre_on && h.pre_total ? { right: h.pre_score ?? 0, total: h.pre_total } : null;
+
+  if (gate)
+    return (
+      <>
+        <section className="c-card p-5 md:p-8">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-bone/50">
+            <Link href="/cello" className="hover:text-bone">
+              ← the path
+            </Link>
+            <span>
+              {lectureNo(id)} of {PATH.length} on the path
+            </span>
+          </div>
+          <p className="c-label mt-4">
+            {courseShort(l.course)} · lecture {l.n}
+          </p>
+          <h2 className="c-title mt-1 text-4xl md:text-6xl">{l.title}</h2>
+          <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-bone/75">
+            Before you listen: {questions.length} quick guesses. You&apos;re not meant to know them yet — guessing first makes the answers stick when the
+            lecture gets to them. No answers are shown; they&apos;re what you listen for.
+          </p>
+        </section>
+        <section className="c-card mx-auto w-full max-w-2xl p-5 md:p-7">
+          <p className="c-label mb-4">before you listen</p>
+          <Quiz lectureId={id} questions={questions} best={null} total={null} mode="pre" />
+        </section>
+        <p className="text-center text-[12px] text-bone/40">
+          <Link href={`/cello/l/${id}?skip=1`} className="underline decoration-brass/30 hover:text-bone/70">
+            skip the guesses this time
+          </Link>
+        </p>
+      </>
+    );
 
   return (
     <>
@@ -47,6 +84,18 @@ export default async function LecturePage({ params }: { params: Promise<{ id: st
           How to take it in: play the lecture once without notes. Right after, write three takeaways below in your own words, then take the quiz. The cards come back over the next weeks on their own.
         </p>
       </section>
+
+      {!heard && h?.pre_on && (
+        <section className="c-card border-amber/25 p-5 md:p-7">
+          <p className="c-label">listen for</p>
+          <p className="mt-1 text-[12px] text-bone/50">Your guesses are in. The lecture answers these — catch them as they go by, then take the quiz after.</p>
+          <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-[15px] text-bone/85 marker:text-amber/70">
+            {questions.map((q) => (
+              <li key={q.q}>{q.q}</li>
+            ))}
+          </ol>
+        </section>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="c-card p-5 md:p-7">
@@ -135,8 +184,8 @@ export default async function LecturePage({ params }: { params: Promise<{ id: st
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section id="quiz" className="c-card scroll-mt-6 p-5 md:p-7">
-          <p className="c-label mb-4">quiz</p>
-          <Quiz lectureId={id} questions={quizFor(l)} best={h?.quiz_best ?? null} total={h?.quiz_total ?? null} />
+          <p className="c-label mb-4">{heard ? "after you listen" : "after you listen — taking it marks the lecture heard"}</p>
+          <Quiz lectureId={id} questions={questions} best={h?.quiz_best ?? null} total={h?.quiz_total ?? null} before={h?.pre_picks ?? null} preScore={preScore} />
         </section>
         <section className="c-card p-5 md:p-7">
           <p className="c-label">this lecture&apos;s cards</p>

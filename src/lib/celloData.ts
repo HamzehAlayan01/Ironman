@@ -1,10 +1,10 @@
 import "server-only";
 import { cache } from "react";
 import { addDays, todayISO, type ISODate } from "./dates";
-import { PATH, type CardState, type Mine } from "./cello/path";
+import { lecture, PATH, quizFor, type CardState, type Mine } from "./cello/path";
 import { createClient, supabaseConfigured } from "./supabase/server";
 
-export type Heard = { lecture_id: string; heard_on: ISODate | null; source: "hand" | "spotify"; note: string | null; quiz_best: number | null; quiz_total: number | null; quiz_on: ISODate | null };
+export type Heard = { lecture_id: string; heard_on: ISODate | null; source: "hand" | "spotify"; note: string | null; quiz_best: number | null; quiz_total: number | null; quiz_on: ISODate | null; pre_score: number | null; pre_total: number | null; pre_on: ISODate | null; pre_picks: Record<string, string> | null };
 export type Stamp = { id: string; piece_id: string | null; title: string; by: string | null; recording: string | null; note: string | null; stars: number | null; heard_on: ISODate };
 export type Compare = { id: string; piece: string; a: string; b: string; c: string | null; pick: string | null; why: string | null; on_date: ISODate };
 export type Telling = { id: string; story_id: string; path: string; seconds: number | null; on_date: ISODate; url: string | null };
@@ -32,7 +32,7 @@ const n = (v: unknown) => (v == null ? null : Number(v));
 
 function finish(base: Omit<CelloData, "newToday" | "active">): CelloData {
   const active = new Set<ISODate>();
-  base.heard.forEach((h) => (h.heard_on && active.add(h.heard_on), h.quiz_on && active.add(h.quiz_on)));
+  base.heard.forEach((h) => (h.heard_on && active.add(h.heard_on), h.quiz_on && active.add(h.quiz_on), h.pre_on && active.add(h.pre_on)));
   base.cards.forEach((c) => active.add(c.last_on));
   [...base.stamps.map((x) => x.heard_on), ...base.compares.map((x) => x.on_date), ...base.tellings.map((x) => x.on_date), ...base.maps.map((x) => x.on_date), ...base.ear.map((x) => x.on_date)].forEach((x) => active.add(x));
   const newToday = [...base.cards.values()].filter((c) => c.first_on === base.today).length;
@@ -66,7 +66,7 @@ async function load(): Promise<CelloData> {
     heard: new Map(
       (lec.data ?? []).map((r) => [
         String(r.lecture_id),
-        { lecture_id: String(r.lecture_id), heard_on: d(r.heard_on), source: r.source === "spotify" ? "spotify" : "hand", note: r.note ?? null, quiz_best: n(r.quiz_best), quiz_total: n(r.quiz_total), quiz_on: d(r.quiz_on) } as Heard,
+        { lecture_id: String(r.lecture_id), heard_on: d(r.heard_on), source: r.source === "spotify" ? "spotify" : "hand", note: r.note ?? null, quiz_best: n(r.quiz_best), quiz_total: n(r.quiz_total), quiz_on: d(r.quiz_on), pre_score: n(r.pre_score), pre_total: n(r.pre_total), pre_on: d(r.pre_on), pre_picks: r.pre_picks && typeof r.pre_picks === "object" ? (r.pre_picks as Record<string, string>) : null } as Heard,
       ]),
     ),
     cards: new Map(
@@ -90,7 +90,7 @@ function demo(): CelloData {
   const today = process.env.DEMO_TODAY && /^\d{4}-\d{2}-\d{2}$/.test(process.env.DEMO_TODAY) ? process.env.DEMO_TODAY : todayISO();
   const heard = new Map<string, Heard>();
   PATH.slice(0, 12).forEach((id, i) =>
-    heard.set(id, { lecture_id: id, heard_on: addDays(today, i - 13), source: i % 3 ? "spotify" : "hand", note: null, quiz_best: i < 8 ? 3 + (i % 2) : null, quiz_total: i < 8 ? 4 : null, quiz_on: i < 8 ? addDays(today, i - 12) : null }),
+    heard.set(id, { lecture_id: id, heard_on: addDays(today, i - 13), source: i % 3 ? "spotify" : "hand", note: null, quiz_best: i < 8 ? quizFor(lecture(id)!).length - (i % 2) : null, quiz_total: i < 8 ? quizFor(lecture(id)!).length : null, quiz_on: i < 8 ? addDays(today, i - 12) : null, pre_score: i < 8 ? 1 : null, pre_total: i < 8 ? quizFor(lecture(id)!).length : null, pre_on: i < 8 ? addDays(today, i - 14) : null, pre_picks: null }),
   );
   const cards = new Map<string, CardState & { first_on: ISODate; last_on: ISODate }>();
   PATH.slice(0, 6).forEach((id, i) =>

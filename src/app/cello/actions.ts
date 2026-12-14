@@ -77,6 +77,28 @@ export async function saveQuiz(lectureId: string, right: number, total: number):
   });
 }
 
+/** The pre-quiz: guesses before listening. Only the first attempt counts — a retake would just be memory. */
+export async function savePre(lectureId: string, right: number, total: number, picks: Record<string, string>): Promise<Result> {
+  return run(async ({ db, uid }) => {
+    const id = lec(lectureId);
+    const { data } = await db.from("cello_lectures").select("pre_on").eq("lecture_id", id).maybeSingle();
+    if (data?.pre_on) return;
+    const clean: Record<string, string> = {};
+    for (const [k, v] of Object.entries(picks && typeof picks === "object" ? picks : {}).slice(0, 12)) clean[String(k).slice(0, 300)] = String(v).slice(0, 300);
+    return db.from("cello_lectures").upsert(
+      {
+        user_id: uid,
+        lecture_id: id,
+        pre_score: Math.max(0, Math.min(20, Math.round(right))),
+        pre_total: Math.max(1, Math.min(20, Math.round(total))),
+        pre_on: todayISO(),
+        pre_picks: clean,
+      },
+      { onConflict: "user_id,lecture_id" },
+    );
+  });
+}
+
 export async function addMyCard(lectureId: string | null, front: string, back: string): Promise<Result> {
   return run(async ({ db, uid }) =>
     db.from("cello_mycards").insert({ user_id: uid, lecture_id: lectureId ? lec(lectureId) : null, front: text(front, 300, true), back: text(back, 800, true) }),

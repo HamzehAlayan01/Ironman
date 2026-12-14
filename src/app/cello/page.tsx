@@ -32,10 +32,16 @@ export default async function CelloPath() {
                 {courseShort(next.course)} · lecture {next.n}
               </p>
               <h2 className="c-title mt-2 text-4xl text-bone md:text-5xl">{next.title}</h2>
-              <p className="mt-3 max-w-prose text-[15px] leading-relaxed text-bone/75">{next.gist}</p>
+              {d.heard.get(next.id)?.pre_on ? (
+                <p className="mt-3 max-w-prose text-[15px] leading-relaxed text-bone/75">{next.gist}</p>
+              ) : (
+                <p className="mt-3 max-w-prose text-[15px] leading-relaxed text-bone/65">
+                  Guess first: a few questions before you listen. Wrong guesses help — the answers stick when the lecture reaches them.
+                </p>
+              )}
               <div className="mt-5 flex flex-wrap items-center gap-2">
                 <Link href={`/cello/l/${next.id}`} className="c-btn">
-                  open the lecture
+                  {d.heard.get(next.id)?.pre_on ? "open the lecture" : "guess first"}
                 </Link>
                 <a href={courseSearch(next.course)} target="_blank" rel="noreferrer" className="c-ghost">
                   find it on Spotify ↗

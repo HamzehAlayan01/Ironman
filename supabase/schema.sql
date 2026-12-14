@@ -262,8 +262,17 @@ create table if not exists public.cello_lectures (
   quiz_best  smallint,
   quiz_total smallint,
   quiz_on    date,
+  pre_score  smallint,
+  pre_total  smallint,
+  pre_on     date,
+  pre_picks  jsonb,
   primary key (user_id, lecture_id)
 );
+-- pre-quiz (guess before listening; first attempt only), added 14 Dec
+alter table public.cello_lectures add column if not exists pre_score smallint;
+alter table public.cello_lectures add column if not exists pre_total smallint;
+alter table public.cello_lectures add column if not exists pre_on    date;
+alter table public.cello_lectures add column if not exists pre_picks jsonb;
 create table if not exists public.cello_cards (
   user_id uuid not null references auth.users (id) on delete cascade default auth.uid(),
   card_id text not null,

@@ -238,6 +238,12 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
   recorded tellings (MediaRecorder → `r42k/<uid>/cello/<story>/…`) · ear trainer (Web Audio: intervals, chords,
   cadences, major/minor, 3 levels) · cello thread (`CELLO_THREAD`) · composer cards + growing glossary (unlock as
   lectures are heard). His own takeaways per lecture → his own cards (`cello_mycards`).
+- **Pre/post quizzes (his ask, 14 Dec — the pretesting effect):** before a lecture is heard, its page shows only the
+  title and a **pre-quiz** of the same questions (`Quiz mode="pre"`): guesses only, no answers shown, first attempt
+  saved once (`savePre` → `pre_score/pre_total/pre_on/pre_picks`). Gist, music and cards stay hidden until then
+  (`?skip=1` skips). After the guesses, a "listen for" card lists the questions. The **post-quiz** (after listening)
+  shows right/wrong + why, "← your guess before" per question, and before → now on the score. The cards are the
+  delayed retest.
 - **Spotify:** the existing sync also reads audiobook chapters; a Greenberg course (matched by title, `courseFor`)
   marks lectures heard when a chapter is fully / ≥ 90 % played (`heardFromChapters`). Needs the courses in his
   audiobook playlist or saved audiobooks. Scopes now include `user-read-playback-state` + `user-modify-playback-state`.
