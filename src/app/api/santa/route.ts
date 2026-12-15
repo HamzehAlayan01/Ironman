@@ -45,7 +45,7 @@ export async function POST(req: Request) {
         if (!(await claim(me.slug, body.pin as string))) return fail("taken", 409);
       } else {
         const r = await checkPin(me, body.pin as string);
-        if (r === "locked") return fail("Too many wrong PINs — try again in an hour.", 429);
+        if (r === "locked") return fail("Too many wrong PINs. Try again in an hour.", 429);
         if (r === "wrong") return fail("Wrong PIN.", 403);
       }
       return ok({ token: await newSession(me.slug), ...view(me, rows) });
@@ -73,6 +73,6 @@ export async function POST(req: Request) {
     if (/SUPABASE_SERVICE_ROLE_KEY/.test(msg)) return fail("Not set up yet: the server key is missing on Vercel.", 500);
     if (/does not exist|could not find the table|schema cache|column .* of relation/i.test(msg))
       return fail("Not set up yet: run the Secret Santa SQL in Supabase.", 500);
-    return fail("Something went wrong — try again.", 500);
+    return fail("Something went wrong, try again.", 500);
   }
 }

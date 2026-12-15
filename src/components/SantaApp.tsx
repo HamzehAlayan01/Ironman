@@ -28,7 +28,7 @@ async function api(body: object) {
     const r = await fetch("/api/santa", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     return (await r.json()) as { ok: boolean; error?: string; token?: string; people?: Person[] } & Partial<View>;
   } catch {
-    return { ok: false, error: "No connection — try again." };
+    return { ok: false, error: "No connection, try again." };
   }
 }
 
@@ -118,6 +118,12 @@ function PinSheet({ person, onClose, onOpen, onTaken }: { person: Person; onClos
   const [busy, setBusy] = useState(false);
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => ref.current?.focus(), []);
+  // no "not me" button (his edit): tap outside or press Escape to close
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [onClose]);
 
   const go = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -155,23 +161,16 @@ function PinSheet({ person, onClose, onOpen, onTaken }: { person: Person; onClos
   return (
     <div className="fixed inset-0 z-50 grid place-items-end bg-black/60 p-3 sm:place-items-center" onClick={onClose}>
       <form onSubmit={go} onClick={(e) => e.stopPropagation()} className="santa-card w-full max-w-sm p-6">
-        <h2 className="santa-h2">{first ? `Is this you, ${person.name}?` : `${person.name}, your PIN`}</h2>
-        <p className="mt-2 text-[14px] leading-relaxed text-[var(--s-ink)]/75">
-          {first ? "Pick a 4-digit PIN. You'll need it on any other phone — this one remembers you." : "The PIN you picked the first time."}
-        </p>
+        <h2 className="santa-h2">{person.name}?</h2>
+        <p className="mt-2 text-[14px] leading-relaxed text-[var(--s-ink)]/75">{first ? "Pick a 4-digit PIN." : "Enter your 4-digit PIN."}</p>
         <div className="mt-4 space-y-3">
-          {pinInput(a, setA, "pin-a", first ? "PIN" : "Your PIN", ref)}
-          {first && pinInput(b, setB, "pin-b", "Same PIN again")}
+          {pinInput(a, setA, "pin-a", "PIN", ref)}
+          {first && pinInput(b, setB, "pin-b", "Confirm PIN")}
         </div>
         {err && <p className="mt-3 text-[13px] text-[var(--s-red)]">{err}</p>}
-        <div className="mt-5 flex gap-2">
-          <button type="button" onClick={onClose} className="santa-btn santa-btn--ghost flex-1">
-            not me
-          </button>
-          <button disabled={busy} className="santa-btn flex-1">
-            {busy ? "…" : first ? "that's me" : "open"}
-          </button>
-        </div>
+        <button disabled={busy} className="santa-btn mt-5 w-full">
+          {busy ? "…" : "confirm"}
+        </button>
       </form>
     </div>
   );
@@ -229,7 +228,7 @@ function Mine({ view, token, onLeave, onSaved }: { view: View; token: string; on
           <section className="santa-card p-6 md:p-7">
             <p className="santa-kicker !text-[var(--s-red)]">you&apos;re the secret santa for</p>
             <h1 className="santa-giftee mt-2">{view.giftee.name}</h1>
-            <p className="mt-4 text-[13px] font-semibold text-[var(--s-ink)]/60">{view.giftee.name.split(" ")[0]}&apos;s wishlist</p>
+            <p className="mt-4 text-[13px] font-semibold text-[var(--s-ink)]/60">{view.giftee.name}&apos;s wishlist</p>
             {view.giftee.wishlist.length ? (
               <ol className="santa-list mt-2">
                 {view.giftee.wishlist.map((w, i) => (
@@ -238,7 +237,7 @@ function Mine({ view, token, onLeave, onSaved }: { view: View; token: string; on
               </ol>
             ) : (
               <p className="mt-2 text-[14px] leading-relaxed text-[var(--s-ink)]/60">
-                Nothing yet. They haven&apos;t written one — check back, it updates here on its own.
+                Nothing yet, check later.
               </p>
             )}
             <p className="mt-6 border-t border-[var(--s-ink)]/10 pt-4 text-[12px] text-[var(--s-ink)]/50">Keep it to yourself. That&apos;s the whole game.</p>
@@ -277,7 +276,7 @@ function Wishlist({ view, token, onSaved }: { view: View; token: string; onSaved
   return (
     <section className="santa-card santa-card--paper p-6 md:p-7">
       <p className="santa-kicker !text-[var(--s-red)]">your wishlist</p>
-      <p className="mt-1 text-[14px] leading-relaxed text-[var(--s-ink)]/70">Whoever got you sees this — and only this. A few ideas makes their life easier.</p>
+      <p className="mt-1 text-[14px] leading-relaxed text-[var(--s-ink)]/70">Whoever got you sees this, and only this. A few ideas make their life easier.</p>
       <ol className="mt-4 space-y-2">
         {items.map((w, i) => (
           <li key={i} className="flex items-center gap-2">
