@@ -18,7 +18,9 @@ const WINDOW_MS = 60 * 60 * 1000;
 type Mem = { rows: Map<string, Row>; tries: { id: number; slug: string; at: number; ok: boolean | null }[]; sessions: Map<string, string>; n: number };
 const g = globalThis as unknown as { __santa2?: Mem };
 const mem: Mem = (g.__santa2 ??= { rows: new Map(), tries: [], sessions: new Map(), n: 0 } as Mem);
-const isDemo = () => !supabaseUrl() || !process.env.SUPABASE_SERVICE_ROLE_KEY;
+// demo (in memory) only when Supabase isn't configured at all — with Supabase on and the service key missing,
+// adminClient() throws instead, so the draw can never silently live in one server's memory
+const isDemo = () => !supabaseUrl();
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 
 const shape = (r: Record<string, unknown>) => ({ ...r, wishlist: Array.isArray(r.wishlist) ? r.wishlist : [] }) as Row;

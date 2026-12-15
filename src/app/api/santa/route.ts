@@ -68,7 +68,11 @@ export async function POST(req: Request) {
     }
     return fail("Unknown action.");
   } catch (e) {
-    console.error("santa", e instanceof Error ? e.message : e);
+    const msg = e instanceof Error ? e.message : String(e);
+    console.error("santa", msg);
+    if (/SUPABASE_SERVICE_ROLE_KEY/.test(msg)) return fail("Not set up yet: the server key is missing on Vercel.", 500);
+    if (/does not exist|could not find the table|schema cache|column .* of relation/i.test(msg))
+      return fail("Not set up yet: run the Secret Santa SQL in Supabase.", 500);
     return fail("Something went wrong — try again.", 500);
   }
 }

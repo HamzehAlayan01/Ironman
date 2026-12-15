@@ -80,7 +80,12 @@ export function SantaApp() {
       <section className="mt-10 grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 md:grid-cols-4" aria-label="Names">
         {!people && Array.from({ length: 13 }, (_, i) => <div key={i} className="santa-tag santa-tag--ghost" />)}
         {people?.map((p, i) => (
-          <button key={p.slug} onClick={() => setPicked(p)} className="santa-tag" style={{ ["--tilt" as string]: `${((i * 37) % 7) - 3}deg` }}>
+          <button
+            key={p.slug}
+            onClick={() => setPicked(p)}
+            className={`santa-tag ${p.slug === "ibi" ? "santa-tag--ibi" : ""}`}
+            style={{ ["--tilt" as string]: `${((i * 37) % 7) - 3}deg` }}
+          >
             <span className="santa-hole" aria-hidden />
             <span className="santa-tag-name">{p.name}</span>
             <span className="santa-tag-state">{p.claimed ? "opened" : "not yet"}</span>

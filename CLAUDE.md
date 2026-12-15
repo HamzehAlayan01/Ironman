@@ -5,10 +5,10 @@ its own look. **42k** — the cut + lifting + marathon tracker — is the first 
 still planned in `SECOND-BRAIN.md` (a "soon" card on the home page). **money**, **read** and **cello** are live rooms too (see their sections below). Call it **42k**, never "Road to 42K" (his ask, 2 Dec). Built with Claude from 1 Dec 2026; this file carries the
 context. Read it (and SECOND-BRAIN.md before adding a room) before changing anything.
 
-**Private (15 Dec):** everything is behind login except exactly `/login`, `/santa`, `/api/santa`, `/robots.txt`
+**Private (15 Dec):** everything is behind login except exactly `/login`, `/santa`, `/api/santa`, `/santa/ibi.jpg`, `/robots.txt`
 (+ `/api/calendar/*`, own 192-bit key). Exact-path matching in middleware (a prefix would open `/santa/links`).
-`/login` shows only "gtfo." (his ask) — tap the full stop 5× within 2.5 s for the form; sign-in only, no sign-up
-in the app, and sign-ups are off in Supabase. Security headers in `next.config.ts` (no framing, nosniff, no-referrer,
+**Signed-out visitors to anything private are redirected to `/santa`** (his ask, 15 Dec — the domain is
+htc-h.vercel.app); he signs in by typing `/login` (plain email + password, sign-in only; sign-ups off in Supabase). Security headers in `next.config.ts` (no framing, nosniff, no-referrer,
 HSTS, noindex) + robots disallow all. Every server action checks the session; data is RLS "own rows".
 
 Shared across rooms: login (`/login`, middleware), Supabase project, `/api/*`, root layout (fonts, PWA). Old 42k URLs
@@ -283,7 +283,9 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
   Wrong PINs: ≤ 5 un-successful tries per name per hour (`santa_tries`, insert-then-count so parallel guesses can't
   race it). Known limit of one link: someone could claim a friend's name first — the friend sees "opened" and tells
   him; reset = null `pin_hash` (SQL in schema.sql). Copy is minimal (his edit): title + "Find your name. Pick a 4-digit
-  PIN the first time." Look: pine night + snow, paper gift tags, red box (`.santa*` in globals.css).
+  PIN the first time." Look: pine night + snow, paper gift tags, red box (`.santa*` in globals.css). Ibi's tag
+  alone carries a photo his brother sent (`public/santa/ibi.jpg`, `.santa-tag--ibi`). Setup errors say what's missing
+  (SQL not run / service key missing); demo (in-memory) only when Supabase isn't configured at all.
 
 ## Code map
 

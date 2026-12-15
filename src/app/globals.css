@@ -613,6 +613,11 @@ input[type="date"] {
 .santa-tag:hover, .santa-tag:focus-visible { transform: rotate(0deg) translateY(-3px); background: #fff9ec; outline: none; }
 .santa-tag:focus-visible { box-shadow: 0 0 0 3px var(--s-gold); }
 .santa-tag--ghost { opacity: 0.12; }
+/* Ibi's card, just his (his brother's ask): the photo fills the tag, name in white over a dark fade */
+.santa-tag--ibi { justify-content: flex-end; min-height: 150px; color: #fff;
+  background: linear-gradient(180deg, rgb(0 0 0 / 0) 35%, rgb(0 0 0 / 0.75)), url("/santa/ibi.jpg") 72% 30% / cover no-repeat; }
+.santa-tag--ibi:hover, .santa-tag--ibi:focus-visible { background: linear-gradient(180deg, rgb(0 0 0 / 0) 35%, rgb(0 0 0 / 0.75)), url("/santa/ibi.jpg") 72% 30% / cover no-repeat; }
+.santa-tag--ibi .santa-tag-state { color: rgb(255 255 255 / 0.75); }
 .santa-hole { position: absolute; top: 10px; width: 9px; height: 9px; border-radius: 99px; background: var(--s-night); box-shadow: inset 0 0 0 2px var(--s-gold); }
 .santa-tag-name { font-family: var(--font-serif, Georgia, serif); font-size: 22px; font-weight: 600; line-height: 1.1; text-align: center; }
 .santa-tag-state { font-size: 11px; color: rgb(31 26 22 / 0.5); }
