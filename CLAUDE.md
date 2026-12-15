@@ -290,8 +290,11 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
   in any Santa text (his ask). Site icon = a red Santa hat (`public/icons/*`, `src/app/icon.png`).
   Background (his ask, replaced the falling snow; he turned down a DVD-bounce version): **Zaid's face chases Seif's**
   (`SantaChase.tsx`, faces `public/santa/f-zaid.jpg` / `f-seif.jpg`) — Zaid's photo is split into a jaw (hinge at the
-  mouth, chin drops) that chomps, Seif flees and gets cornered, a catch shows "nom" + a tally, Seif respawns in the far
-  corner. Floats over the page (z-30, under the PIN sheet), pointer-events none; pauses hidden, still under reduced motion. Setup errors say what's missing
+  mouth, chin drops) that chomps. Seif (16 Dec fix, he was just floating in corners): jogs to random spots while Zaid is
+  far; within 300 px sprints toward the direction with the most room (straight away or veering along a wall, never into a
+  corner); sprinting burns stamina, a tired Seif slows (that's when he gets caught); bobs and leans as he runs; eaten,
+  he runs back in from the edge farthest from Zaid. Speeds scale down on small screens (≈ a catch per 8–10 s). A catch
+  shows "nom" + a tally. Floats over the page (z-30, under the PIN sheet), pointer-events none; pauses hidden, still under reduced motion. Setup errors say what's missing
   (SQL not run / service key missing); demo (in-memory) only when Supabase isn't configured at all.
 
 ## Code map

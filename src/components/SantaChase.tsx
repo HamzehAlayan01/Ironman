@@ -25,7 +25,18 @@ export function SantaChase() {
     };
     let S = sizes();
     const z = { p: { x: W * 0.15, y: H * 0.7 } as V, v: { x: 0, y: 0 } as V, flip: 1 };
-    const s = { p: { x: W * 0.75, y: H * 0.3 } as V, v: { x: -40, y: 30 } as V, gone: 0, scale: 1 };
+    const s = {
+      p: { x: W * 0.75, y: H * 0.3 } as V,
+      v: { x: -60, y: 40 } as V,
+      gone: 0,
+      scale: 1,
+      flip: 1,
+      goal: { x: W * 0.3, y: H * 0.3 } as V, // where he jogs to while Zaid is far
+      goalAt: 0,
+      stamina: 1, // sprinting burns it; low stamina = slower, so Zaid can still catch him
+      tired: 0,
+      stride: 0, // running bob phase
+    };
     let chew = 0; // seconds of chewing left after a catch
 
     const paint = (t: number) => {
@@ -35,7 +46,10 @@ export function SantaChase() {
       zc.style.width = zc.style.height = `${S.z}px`;
       sc.style.width = sc.style.height = `${S.s}px`;
       zc.style.transform = `translate3d(${z.p.x - S.z / 2}px, ${z.p.y - S.z / 2}px, 0) scaleX(${z.flip})`;
-      sc.style.transform = `translate3d(${s.p.x - S.s / 2}px, ${s.p.y - S.s / 2}px, 0) scale(${s.scale})`;
+      // running: bob up and down and lean into the stride, faster legs when sprinting
+      const bob = Math.abs(Math.sin(s.stride)) * -S.s * 0.12;
+      const lean = Math.sin(s.stride) * 9;
+      sc.style.transform = `translate3d(${s.p.x - S.s / 2}px, ${s.p.y - S.s / 2 + bob}px, 0) rotate(${lean}deg) scale(${s.scale * s.flip}, ${s.scale})`;
       sc.style.opacity = String(s.gone > 0 ? 0 : 1);
       // the jaw: fast when chasing, faster while chewing
       const rate = chew > 0 ? 16 : 9;
@@ -60,36 +74,71 @@ export function SantaChase() {
       last = now;
       const t = (now - t0) / 1000;
 
-      // Seif: flee from Zaid, steer off the walls, a little wobble; panics (faster) when Zaid is close
+      // Seif: jogs to random spots while Zaid is far; when Zaid is close he sprints toward whichever direction has the
+      // most room (straight away, or veering left/right along a wall) so he never parks in a corner; sprinting burns
+      // stamina, and a tired Seif is slower — that's when Zaid gets him
       if (s.gone > 0) {
         s.gone -= dt;
         if (s.gone <= 0) {
-          // respawn in the corner farthest from Zaid
-          const cx = z.p.x < W / 2 ? W - S.s : S.s;
-          const cy = z.p.y < H / 2 ? H - S.s : S.s;
-          s.p = { x: cx, y: cy };
-          s.v = { x: 0, y: 0 };
+          // run back in from the edge farthest from Zaid
+          const left = z.p.x > W / 2;
+          s.p = { x: left ? -S.s : W + S.s, y: S.s + Math.random() * (H - 2 * S.s) };
+          s.v = { x: left ? 160 : -160, y: 0 };
           s.scale = 1;
+          s.stamina = 1;
+          s.goalAt = 0;
         }
       } else {
         const away = { x: s.p.x - z.p.x, y: s.p.y - z.p.y };
         const d = len(away);
-        const panic = Math.max(0, 1 - d / 320);
-        const want = { x: (away.x / d) * (1 + panic), y: (away.y / d) * (1 + panic) };
-        const m = S.s * 1.6; // wall push
-        if (s.p.x < m) want.x += (m - s.p.x) / m * 1.6;
-        if (s.p.x > W - m) want.x -= (s.p.x - (W - m)) / m * 1.6;
-        if (s.p.y < m) want.y += (m - s.p.y) / m * 1.6;
-        if (s.p.y > H - m) want.y -= (s.p.y - (H - m)) / m * 1.6;
-        want.x += Math.sin(t * 1.3) * 0.35;
-        want.y += Math.cos(t * 1.1) * 0.35;
-        const speed = 70 + 70 * panic;
-        const wl = len(want);
-        s.v.x += ((want.x / wl) * speed - s.v.x) * Math.min(1, dt * 3);
-        s.v.y += ((want.y / wl) * speed - s.v.y) * Math.min(1, dt * 3);
+        const danger = d < 300;
+        // room ahead: distance to the screen edge along a direction
+        const room = (dx: number, dy: number) => {
+          const tx = dx > 0 ? (W - s.p.x) / dx : dx < 0 ? -s.p.x / dx : 1e9;
+          const ty = dy > 0 ? (H - s.p.y) / dy : dy < 0 ? -s.p.y / dy : 1e9;
+          return Math.min(tx, ty);
+        };
+        let want: V;
+        if (danger) {
+          const base = Math.atan2(away.y, away.x);
+          let best = { a: base, score: -1e9 };
+          for (const off of [0, 0.7, -0.7, 1.3, -1.3, 1.9, -1.9]) {
+            const a = base + off;
+            const dx = Math.cos(a);
+            const dy = Math.sin(a);
+            // prefer room, prefer heading away from Zaid
+            const score = Math.min(room(dx, dy), 400) - Math.abs(off) * 60;
+            if (score > best.score) best = { a, score };
+          }
+          want = { x: Math.cos(best.a), y: Math.sin(best.a) };
+        } else {
+          if (now > s.goalAt || Math.hypot(s.goal.x - s.p.x, s.goal.y - s.p.y) < 40) {
+            s.goal = { x: S.s + Math.random() * (W - 2 * S.s), y: S.s + Math.random() * (H - 2 * S.s) };
+            s.goalAt = now + 2500 + Math.random() * 2500;
+          }
+          want = { x: s.goal.x - s.p.x, y: s.goal.y - s.p.y };
+          const wl0 = len(want);
+          want = { x: want.x / wl0, y: want.y / wl0 };
+        }
+        // stamina: drains while sprinting, refills while jogging; empty → tired for a moment
+        if (s.tired > 0) s.tired -= dt;
+        else if (danger) {
+          s.stamina -= dt / 2.6;
+          if (s.stamina <= 0) (s.stamina = 0, (s.tired = 1.4));
+        } else s.stamina = Math.min(1, s.stamina + dt / 3);
+        const k = Math.max(0.85, Math.min(1, W / 1000));
+        const speed = (s.tired > 0 ? 85 : danger ? 120 + 70 * s.stamina : 105) * k;
+        const turn = danger ? 5 : 2.5;
+        s.v.x += (want.x * speed - s.v.x) * Math.min(1, dt * turn);
+        s.v.y += (want.y * speed - s.v.y) * Math.min(1, dt * turn);
         s.p.x += s.v.x * dt;
         s.p.y += s.v.y * dt;
-        clamp(s.p, S.s / 2);
+        // entering from off-screen is allowed; once in, stay in
+        if (s.p.x > S.s / 2 && s.p.x < W - S.s / 2) clamp(s.p, S.s / 2);
+        else s.p.y = Math.min(Math.max(s.p.y, S.s / 2), H - S.s / 2);
+        const sp = Math.hypot(s.v.x, s.v.y);
+        s.stride += dt * (6 + sp * 0.09);
+        if (Math.abs(s.v.x) > 10) s.flip = s.v.x < 0 ? -1 : 1;
       }
 
       // Zaid: head for Seif (or wander while chewing / waiting for the respawn)
@@ -97,7 +146,8 @@ export function SantaChase() {
       const target = s.gone > 0 ? { x: W / 2 + Math.sin(t * 0.7) * W * 0.3, y: H / 2 + Math.cos(t * 0.5) * H * 0.3 } : s.p;
       const to = { x: target.x - z.p.x, y: target.y - z.p.y };
       const dz = len(to);
-      const zs = chew > 0 ? 25 : 128;
+      // small screens leave Seif less room: slow Zaid down more than Seif there
+      const zs = chew > 0 ? 25 : 140 * Math.max(0.7, Math.min(1, W / 1000));
       z.v.x += ((to.x / dz) * zs - z.v.x) * Math.min(1, dt * 4);
       z.v.y += ((to.y / dz) * zs - z.v.y) * Math.min(1, dt * 4);
       z.p.x += z.v.x * dt;
