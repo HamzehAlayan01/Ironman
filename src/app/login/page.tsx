@@ -3,7 +3,7 @@
 import { useActionState, useRef, useState } from "react";
 import { signIn } from "@/app/actions";
 
-// The private site's front door (his ask, 15 Dec): strangers see two words and nothing else. He signs in by tapping
+// The private site's front door (his ask, 15 Dec): strangers see "gtfo." and nothing else. He signs in by tapping
 // the full stop five times. That's only a curtain — the real lock is the password, and sign-ups being off.
 
 const field = "w-full rounded-xl border border-white/10 bg-black px-4 py-3.5 text-[16px] text-white outline-none placeholder:text-white/30 focus:border-white/50";
@@ -22,7 +22,7 @@ export default function LoginPage() {
     <main className="grid min-h-dvh place-items-center bg-black px-6 text-white">
       {!open ? (
         <h1 className="select-none text-[clamp(56px,14vw,140px)] font-bold tracking-tight">
-          fuck you
+          gtfo
           <span onClick={knock} className="cursor-default">
             .
           </span>

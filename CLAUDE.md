@@ -1,4 +1,4 @@
-# Hamzeh's second brain — and 42k, its first room — context for AI assistants
+# Hamzeh's second brain (site title: htc) — and 42k, its first room — context for AI assistants
 
 The site is an umbrella: a **home** at `/` (`src/app/page.tsx`) with a **room** (portal) per part of his life, each with
 its own look. **42k** — the cut + lifting + marathon tracker — is the first room, at `/42k` (`src/app/42k/*`). **life** is
@@ -7,7 +7,7 @@ context. Read it (and SECOND-BRAIN.md before adding a room) before changing anyt
 
 **Private (15 Dec):** everything is behind login except exactly `/login`, `/santa`, `/api/santa`, `/robots.txt`
 (+ `/api/calendar/*`, own 192-bit key). Exact-path matching in middleware (a prefix would open `/santa/links`).
-`/login` shows only "fuck you." (his ask) — tap the full stop 5× within 2.5 s for the form; sign-in only, no sign-up
+`/login` shows only "gtfo." (his ask) — tap the full stop 5× within 2.5 s for the form; sign-in only, no sign-up
 in the app, and sign-ups are off in Supabase. Security headers in `next.config.ts` (no framing, nosniff, no-referrer,
 HSTS, noindex) + robots disallow all. Every server action checks the session; data is RLS "own rows".
 
@@ -274,14 +274,16 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
 
 ## Secret Santa (`/santa`, 15 Dec 2026 — for his friends, not a room)
 
-- Public, no logins. 13 names in `SANTA_NAMES` (`src/lib/santa.ts`, tested). The draw is one loop (Sattolo), made
-  **server-side on the first request** and stored in `santa` (RLS on, no policies, service role only). Each person
-  has a **private link** `/santa#k=<token>` (16 random bytes, base64url): the key travels in the hash (never in server
-  logs or link previews), is kept in localStorage and wiped from the address bar. A key's holder gets only their own
-  match + the match's wishlist, and edits their own numbered wishlist (≤ 12 lines). The organiser copies/WhatsApps the
-  links from `/santa/links` (behind his login; never shows the draw). First version used self-claimed PINs — dropped
-  the same day: anyone could claim a friend's name first, and parallel guesses raced the lockout.
-- Look: pine night + snow, paper gift tags, red box with gold ribbon (`.santa*` in globals.css). Not linked from home.
+- **One group link** (his call — no per-person links), no accounts. 13 names in `SANTA_NAMES` (`src/lib/santa.ts`,
+  tested: one loop, so everyone gives once and gets once, nobody draws themselves). The draw is made **server-side on
+  the first request** and stored in `santa` (RLS on, no policies, service role only); a phone only ever gets its own
+  match. Tap your name → set a 4-digit PIN once (scrypt; claim is one conditional update, so two phones can't both win)
+  → the phone gets a random 256-bit session key (`santa_sessions`, sha-256 hashed; the PIN is never stored on the
+  phone) → unwrap a box → "you're the secret santa for X" + X's wishlist; edit your own numbered wishlist (≤ 12).
+  Wrong PINs: ≤ 5 un-successful tries per name per hour (`santa_tries`, insert-then-count so parallel guesses can't
+  race it). Known limit of one link: someone could claim a friend's name first — the friend sees "opened" and tells
+  him; reset = null `pin_hash` (SQL in schema.sql). Copy is minimal (his edit): title + "Find your name. Pick a 4-digit
+  PIN the first time." Look: pine night + snow, paper gift tags, red box (`.santa*` in globals.css).
 
 ## Code map
 

@@ -14,7 +14,7 @@ import "@fontsource/cormorant-garamond/600-italic.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Hamzeh", template: "%s · Hamzeh" },
+  title: { default: "htc", template: "%s · htc" },
   description: "Cut, lift and run to the 2 April marathon.",
   manifest: "/manifest.webmanifest",
   icons: { icon: "/icons/icon-192.png", apple: "/icons/icon-192.png" },

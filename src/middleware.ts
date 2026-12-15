@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseKey, supabaseUrl } from "./lib/supabase/env";
 
-// exact paths only — a prefix match would also open /santa/links and anything else that starts the same way
+// exact paths only — a prefix match would also open anything else that starts the same way
 const PUBLIC = new Set(["/login", "/santa", "/api/santa", "/robots.txt"]);
 
 export async function middleware(request: NextRequest) {
@@ -13,7 +13,7 @@ export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
   // the Apps Script calls this with its own key, no browser session
   if (path.startsWith("/api/calendar")) return NextResponse.next();
-  // Secret Santa for his friends: public, no logins (each friend has a private link; the server keeps the draw)
+  // Secret Santa for his friends: public, one group link + a PIN per name (the server keeps the draw)
   if (path === "/santa" || path === "/api/santa" || path === "/robots.txt") return NextResponse.next();
 
   let response = NextResponse.next({ request });
