@@ -5,6 +5,21 @@ import { useCallback, useEffect, useRef, useState } from "react";
 type Person = { slug: string; name: string; claimed: boolean };
 type View = { me: { name: string; wishlist: string[] }; giftee: { name: string; wishlist: string[] } };
 
+// photo cards (his ask: meme pictures he sent for some friends) — file in public/santa, focus point for the crop
+const PHOTOS: Record<string, string> = {
+  ibi: "72% 30%",
+  yahya: "50% 38%",
+  ali: "50% 55%",
+  seif: "45% 30%",
+  zaid: "50% 42%",
+  mylo: "50% 40%",
+};
+
+// one line under the name for whoever drew that person (his ask)
+const REVEAL_LINE: Record<string, string> = {
+  Zaid: "You got Zaid, الله يكون بعونك",
+};
+
 const KEY = "santa-session"; // this phone's session key (never the PIN), so it opens straight away next time
 const SEEN = "santa-seen"; // the unwrap plays once per phone
 
@@ -83,10 +98,12 @@ export function SantaApp() {
           <button
             key={p.slug}
             onClick={() => setPicked(p)}
-            className={`santa-tag ${p.slug === "ibi" ? "santa-tag--ibi" : ""}`}
-            style={{ ["--tilt" as string]: `${((i * 37) % 7) - 3}deg` }}
+            className={`santa-tag ${PHOTOS[p.slug] ? "santa-tag--photo" : ""}`}
+            style={{
+              ["--tilt" as string]: `${((i * 37) % 7) - 3}deg`,
+              ...(PHOTOS[p.slug] ? { ["--photo" as string]: `url("/santa/${p.slug}.jpg")`, ["--pos" as string]: PHOTOS[p.slug] } : {}),
+            }}
           >
-            <span className="santa-hole" aria-hidden />
             <span className="santa-tag-name">{p.name}</span>
             <span className="santa-tag-state">{p.claimed ? "opened" : "not yet"}</span>
           </button>
@@ -227,6 +244,11 @@ function Mine({ view, token, onLeave, onSaved }: { view: View; token: string; on
           <section className="santa-card p-6 md:p-7">
             <p className="santa-kicker !text-[var(--s-red)]">you&apos;re the secret santa for</p>
             <h1 className="santa-giftee mt-2">{view.giftee.name}</h1>
+            {REVEAL_LINE[view.giftee.name] && (
+              <p dir="auto" className="mt-3 text-[17px] font-semibold text-[var(--s-ink)]/80">
+                {REVEAL_LINE[view.giftee.name]}
+              </p>
+            )}
             <p className="mt-4 text-[13px] font-semibold text-[var(--s-ink)]/60">{view.giftee.name}&apos;s wishlist</p>
             {view.giftee.wishlist.length ? (
               <ol className="santa-list mt-2">

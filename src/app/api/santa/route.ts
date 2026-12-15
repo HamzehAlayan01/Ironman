@@ -46,7 +46,7 @@ export async function POST(req: Request) {
       } else {
         const r = await checkPin(me, body.pin as string);
         if (r === "locked") return fail("Too many wrong PINs. Try again in an hour.", 429);
-        if (r === "wrong") return fail("Wrong PIN.", 403);
+        if (r === "wrong") return fail("caught in 4k.", 403);
       }
       return ok({ token: await newSession(me.slug), ...view(me, rows) });
     }

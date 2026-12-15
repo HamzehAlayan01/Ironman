@@ -5,7 +5,7 @@ its own look. **42k** — the cut + lifting + marathon tracker — is the first 
 still planned in `SECOND-BRAIN.md` (a "soon" card on the home page). **money**, **read** and **cello** are live rooms too (see their sections below). Call it **42k**, never "Road to 42K" (his ask, 2 Dec). Built with Claude from 1 Dec 2026; this file carries the
 context. Read it (and SECOND-BRAIN.md before adding a room) before changing anything.
 
-**Private (15 Dec):** everything is behind login except exactly `/login`, `/santa`, `/api/santa`, `/santa/ibi.jpg`, `/robots.txt`
+**Private (15 Dec):** everything is behind login except exactly `/login`, `/santa`, `/api/santa`, `/santa/<name>.jpg` (regex), `/robots.txt`
 (+ `/api/calendar/*`, own 192-bit key). Exact-path matching in middleware (a prefix would open `/santa/links`).
 **Signed-out visitors to anything private are redirected to `/santa`** (his ask, 15 Dec — the domain is
 htc-h.vercel.app); he signs in by typing `/login` (plain email + password, sign-in only; sign-ups off in Supabase). Security headers in `next.config.ts` (no framing, nosniff, no-referrer,
@@ -283,8 +283,11 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
   Wrong PINs: ≤ 5 un-successful tries per name per hour (`santa_tries`, insert-then-count so parallel guesses can't
   race it). Known limit of one link: someone could claim a friend's name first — the friend sees "opened" and tells
   him; reset = null `pin_hash` (SQL in schema.sql). Copy is minimal (his edit): title + "Find your name. Pick a 4-digit
-  PIN the first time." Look: pine night + snow, paper gift tags, red box (`.santa*` in globals.css). Ibi's tag
-  alone carries a photo his brother sent (`public/santa/ibi.jpg`, `.santa-tag--ibi`). Setup errors say what's missing
+  PIN the first time." Look: pine night + snow, paper gift tags, red box (`.santa*` in globals.css). Photo cards
+  (meme pictures he sent): Ibi, Yahya, Ali, Seif, Zaid, Mylo (`PHOTOS` in `SantaApp.tsx` → `public/santa/<slug>.jpg`,
+  `.santa-tag--photo`; Mylo's two-panel meme recut side by side). No hanger dot on the tags (his edit). Reveal line
+  for whoever draws Zaid: "You got Zaid, الله يكون بعونك" (`REVEAL_LINE`). Wrong PIN says "caught in 4k." No em dashes
+  in any Santa text (his ask). Site icon = a red Santa hat (`public/icons/*`, `src/app/icon.png`). Setup errors say what's missing
   (SQL not run / service key missing); demo (in-memory) only when Supabase isn't configured at all.
 
 ## Code map

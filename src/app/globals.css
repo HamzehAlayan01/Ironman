@@ -603,10 +603,10 @@ input[type="date"] {
 .santa-card { background: var(--s-snow); color: var(--s-ink); border-radius: 18px; box-shadow: 0 24px 60px -20px rgb(0 0 0 / 0.6); }
 .santa-card--paper { background: var(--s-paper); }
 
-/* gift tags: paper, clipped corners, a punched hole */
+/* gift tags: paper, clipped corners (no hanger dot, his edit) */
 .santa-tag {
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  min-height: 96px; padding: 26px 10px 14px; color: var(--s-ink); background: var(--s-paper);
+  min-height: 96px; padding: 18px 10px 14px; color: var(--s-ink); background: var(--s-paper);
   clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%, 0 16px);
   transform: rotate(var(--tilt, 0deg)); transition: transform 0.25s ease, background 0.25s ease; cursor: pointer;
   filter: drop-shadow(0 10px 14px rgb(0 0 0 / 0.35));
@@ -614,12 +614,11 @@ input[type="date"] {
 .santa-tag:hover, .santa-tag:focus-visible { transform: rotate(0deg) translateY(-3px); background: #fff9ec; outline: none; }
 .santa-tag:focus-visible { box-shadow: 0 0 0 3px var(--s-gold); }
 .santa-tag--ghost { opacity: 0.12; }
-/* Ibi's card, just his (his brother's ask): the photo fills the tag, name in white over a dark fade */
-.santa-tag--ibi { justify-content: flex-end; min-height: 150px; color: #fff;
-  background: linear-gradient(180deg, rgb(0 0 0 / 0) 35%, rgb(0 0 0 / 0.75)), url("/santa/ibi.jpg") 72% 30% / cover no-repeat; }
-.santa-tag--ibi:hover, .santa-tag--ibi:focus-visible { background: linear-gradient(180deg, rgb(0 0 0 / 0) 35%, rgb(0 0 0 / 0.75)), url("/santa/ibi.jpg") 72% 30% / cover no-repeat; }
-.santa-tag--ibi .santa-tag-state { color: rgb(255 255 255 / 0.75); }
-.santa-hole { position: absolute; top: 10px; width: 9px; height: 9px; border-radius: 99px; background: var(--s-night); box-shadow: inset 0 0 0 2px var(--s-gold); }
+/* photo cards (meme pictures he sent for some friends): the photo fills the tag, name in white over a dark fade */
+.santa-tag--photo, .santa-tag--photo:hover, .santa-tag--photo:focus-visible { justify-content: flex-end; min-height: 150px; color: #fff;
+  background: linear-gradient(180deg, rgb(0 0 0 / 0) 40%, rgb(0 0 0 / 0.78)), var(--photo) var(--pos, 50% 40%) / cover no-repeat; }
+.santa-tag--photo .santa-tag-name { text-shadow: 0 2px 10px rgb(0 0 0 / 0.6); }
+.santa-tag--photo .santa-tag-state { color: rgb(255 255 255 / 0.75); }
 .santa-tag-name { font-family: var(--font-serif, Georgia, serif); font-size: 22px; font-weight: 600; line-height: 1.1; text-align: center; }
 .santa-tag-state { font-size: 11px; color: rgb(31 26 22 / 0.5); }
 .santa-num { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 99px; border: 1.5px solid var(--s-gold); color: var(--s-gold); font-family: var(--font-serif, Georgia, serif); font-weight: 600; }

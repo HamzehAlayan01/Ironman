@@ -3,7 +3,9 @@ import { NextResponse, type NextRequest } from "next/server";
 import { supabaseKey, supabaseUrl } from "./lib/supabase/env";
 
 // exact paths only — a prefix match would also open anything else that starts the same way
-const PUBLIC = new Set(["/login", "/santa", "/api/santa", "/robots.txt", "/santa/ibi.jpg"]);
+const PUBLIC = new Set(["/login", "/santa", "/api/santa", "/robots.txt"]);
+// the photo cards: exactly /santa/<name>.jpg (static files in public/santa)
+const SANTA_PHOTO = /^\/santa\/[a-z-]+\.jpg$/;
 
 export async function middleware(request: NextRequest) {
   const url = supabaseUrl();
@@ -14,7 +16,8 @@ export async function middleware(request: NextRequest) {
   // the Apps Script calls this with its own key, no browser session
   if (path.startsWith("/api/calendar")) return NextResponse.next();
   // Secret Santa for his friends: public, one group link + a PIN per name (the server keeps the draw)
-  if (path === "/santa" || path === "/api/santa" || path === "/robots.txt" || path === "/santa/ibi.jpg") return NextResponse.next();
+  if (PUBLIC.has(path) && path !== "/login") return NextResponse.next();
+  if (SANTA_PHOTO.test(path)) return NextResponse.next();
 
   let response = NextResponse.next({ request });
   const supabase = createServerClient(url, key, {
@@ -33,7 +36,7 @@ export async function middleware(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const user = data?.claims;
 
-  if (!user && !PUBLIC.has(path)) {
+  if (!user && !PUBLIC.has(path) && !SANTA_PHOTO.test(path)) {
     // signed out: everything private sends you to the Secret Santa (15 Dec, his ask) — he signs in at /login
     const to = request.nextUrl.clone();
     to.pathname = "/santa";
