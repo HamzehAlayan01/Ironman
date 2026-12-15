@@ -416,3 +416,21 @@ create policy "r42k own write" on storage.objects for insert to authenticated
   with check (bucket_id = 'r42k' and (storage.foldername(name))[1] = (select auth.uid())::text);
 create policy "r42k own delete" on storage.objects for delete to authenticated
   using (bucket_id = 'r42k' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+-- ── Secret Santa (15 Dec 2026, public page /santa, no logins) ──────────────────────────────────────────────────
+-- Only the server (service role) touches this table: RLS on, no policies, no grants to anon/authenticated,
+-- so no browser can read the draw. The draw happens once, on the first visit. Forgot a PIN → set pin_hash to null
+-- for that name and they pick a new one. To redo the draw: delete from public.santa; (everyone picks PINs again).
+create table if not exists public.santa (
+  slug         text primary key,
+  name         text not null,
+  gives_to     text not null,
+  pin_hash     text,
+  tries        smallint not null default 0,
+  locked_until timestamptz,
+  wishlist     jsonb not null default '[]'::jsonb,
+  updated_at   timestamptz not null default now()
+);
+alter table public.santa enable row level security;
+revoke all on public.santa from anon, authenticated;
+grant all on public.santa to service_role;

@@ -266,6 +266,16 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
   Client components must not import `path.ts` (it pulls in all 120 lectures).
 - Later (SECOND-BRAIN.md): the practice side — tuner, metronome, pieces, a recording a week.
 
+## Secret Santa (`/santa`, 15 Dec 2026 — for his friends, not a room)
+
+- Public, no logins: middleware lets `/santa` and `/api/santa` through. 13 names in `SANTA_NAMES` (`src/lib/santa.ts`,
+  tested). The draw is one loop (Sattolo), made **server-side on the first visit** and stored in `santa` (RLS on, no
+  policies, service role only) — nobody sees it, the browser only ever gets its own match. Each name: tap → set a
+  4-digit PIN once (scrypt hash) → unwrap a box → "you're the secret santa for X" + X's wishlist; edit your own numbered
+  wishlist (≤ 12 lines). 5 wrong PINs → 15 min lock. Phone remembers {slug, pin} in localStorage. Forgot PIN: null
+  `pin_hash` in Supabase. Look: pine night + snow, paper gift tags, red box with gold ribbon (`.santa*` in globals.css).
+  Not linked from home; never touches any room.
+
 ## Code map
 
 - `src/lib/plan.ts` — day-by-day plan generator (`planFor`, `KEY` dates, `MACROS`, week helpers).
