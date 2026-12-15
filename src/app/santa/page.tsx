@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { SantaApp } from "@/components/SantaApp";
+import { SantaChase } from "@/components/SantaChase";
 
 export const metadata: Metadata = {
   title: { absolute: "Secret Santa" },
@@ -12,8 +13,7 @@ export const viewport: Viewport = { themeColor: "#0b1f17" };
 export default function SantaPage() {
   return (
     <div className="santa relative min-h-dvh overflow-x-clip">
-      <div className="santa-snow" aria-hidden />
-      <div className="santa-snow santa-snow--far" aria-hidden />
+      <SantaChase />
       <main className="relative mx-auto w-full max-w-[880px] px-4 pb-16 pt-10 md:pt-16">
         <SantaApp />
       </main>

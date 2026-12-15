@@ -287,7 +287,11 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
   (meme pictures he sent): Ibi, Yahya, Ali, Seif, Zaid, Mylo (`PHOTOS` in `SantaApp.tsx` → `public/santa/<slug>.jpg`,
   `.santa-tag--photo`; Mylo's two-panel meme recut side by side). No hanger dot on the tags (his edit). Reveal line
   for whoever draws Zaid: "You got Zaid, الله يكون بعونك" (`REVEAL_LINE`). Wrong PIN says "caught in 4k." No em dashes
-  in any Santa text (his ask). Site icon = a red Santa hat (`public/icons/*`, `src/app/icon.png`). Setup errors say what's missing
+  in any Santa text (his ask). Site icon = a red Santa hat (`public/icons/*`, `src/app/icon.png`).
+  Background (his ask, replaced the falling snow; he turned down a DVD-bounce version): **Zaid's face chases Seif's**
+  (`SantaChase.tsx`, faces `public/santa/f-zaid.jpg` / `f-seif.jpg`) — Zaid's photo is split into a jaw (hinge at the
+  mouth, chin drops) that chomps, Seif flees and gets cornered, a catch shows "nom" + a tally, Seif respawns in the far
+  corner. Floats over the page (z-30, under the PIN sheet), pointer-events none; pauses hidden, still under reduced motion. Setup errors say what's missing
   (SQL not run / service key missing); demo (in-memory) only when Supabase isn't configured at all.
 
 ## Code map

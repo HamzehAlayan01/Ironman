@@ -582,20 +582,28 @@ input[type="date"] {
     linear-gradient(180deg, var(--s-night), var(--s-deep));
 }
 .santa button:not(:disabled) { cursor: pointer; }
-.santa-snow {
-  position: fixed; inset: -10% 0 0; pointer-events: none;
-  background-image:
-    radial-gradient(2px 2px at 20px 30px, rgb(255 255 255 / 0.7), transparent),
-    radial-gradient(1.5px 1.5px at 120px 80px, rgb(255 255 255 / 0.55), transparent),
-    radial-gradient(2.5px 2.5px at 200px 150px, rgb(255 255 255 / 0.6), transparent),
-    radial-gradient(1.5px 1.5px at 60px 190px, rgb(255 255 255 / 0.5), transparent),
-    radial-gradient(2px 2px at 160px 230px, rgb(255 255 255 / 0.55), transparent);
-  background-size: 240px 260px;
-  animation: santa-fall 16s linear infinite;
-  opacity: 0.8;
-}
-.santa-snow--far { background-size: 170px 190px; opacity: 0.35; animation-duration: 28s; filter: blur(0.6px); }
-@keyframes santa-fall { from { background-position: 0 0; } to { background-position: 40px 260px; } }
+/* the chase (his ask, 15 Dec): Zaid's face, split into a chomping jaw, hunts Seif's */
+.santa-seif, .santa-zaid { position: absolute; left: 0; top: 0; will-change: transform; }
+.santa-seif img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 999px;
+  box-shadow: 0 0 0 3px #64d2ff, 0 6px 18px rgb(0 0 0 / 0.5); transition: opacity 0.25s; }
+.santa-zaid { --jaw: 0; filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.55)); }
+.santa-mouth { position: absolute; left: 14%; right: 14%; top: 58%; bottom: 2%; border-radius: 0 0 50% 50%;
+  background: radial-gradient(ellipse at 50% 30%, #6b1010, #1a0303 75%); }
+/* hinge at the mouth: the top 66% of the face stays, the chin drops */
+.santa-jaw { position: absolute; left: 0; right: 0; background-image: url("/santa/f-zaid.jpg"); background-repeat: no-repeat;
+  box-shadow: 0 0 0 3px #ffcc00; }
+.santa-jaw--top { top: 0; height: 66%; border-radius: 999px 999px 18% 18% / 999px 999px 30% 30%;
+  background-size: 100% 151.5%; background-position: center top;
+  transform-origin: 50% 100%; transform: rotate(calc(var(--jaw) * -6deg)); }
+.santa-jaw--bottom { bottom: 0; height: 34%; border-radius: 0 0 999px 999px;
+  background-size: 100% 294%; background-position: center bottom;
+  transform-origin: 50% 0%; transform: translateY(calc(var(--jaw) * 95%)) rotate(calc(var(--jaw) * 8deg)); }
+.santa-nom { position: absolute; transform: translate(-50%, -50%); font-weight: 900; font-size: 22px; color: #ffcc00;
+  text-shadow: 0 2px 0 #000, 0 0 12px rgb(0 0 0 / 0.6); animation: santa-nom 1s ease-out both; }
+@keyframes santa-nom { 0% { opacity: 0; transform: translate(-50%, -30%) scale(0.5); } 20% { opacity: 1; transform: translate(-50%, -60%) scale(1.25); }
+  100% { opacity: 0; transform: translate(-50%, -160%) scale(1); } }
+.santa-tally { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom));
+  padding: 6px 12px; border-radius: 99px; background: rgb(0 0 0 / 0.55); color: #ffcc00; font-size: 12px; font-weight: 800; }
 .santa-kicker { font-size: 13px; letter-spacing: 0.02em; color: rgb(245 241 232 / 0.6); }
 .santa-title { font-family: var(--font-serif, Georgia, serif); font-weight: 600; font-size: clamp(40px, 9vw, 72px); line-height: 1.02; letter-spacing: -0.02em; }
 .santa-h2 { font-family: var(--font-serif, Georgia, serif); font-weight: 600; font-size: 28px; line-height: 1.1; color: var(--s-ink); }
@@ -650,6 +658,6 @@ input[type="date"] {
 .santa-reveal > *:nth-child(2) { animation-delay: 0.15s; }
 @keyframes santa-rise { from { opacity: 0; transform: translateY(18px) scale(0.98); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .santa-snow, .santa-box, .santa-reveal > * { animation: none; }
+  .santa-box, .santa-reveal > *, .santa-nom { animation: none; }
   .santa-lid, .santa-bow { transition: none; }
 }
