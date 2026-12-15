@@ -607,7 +607,7 @@ input[type="date"] {
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   min-height: 96px; padding: 26px 10px 14px; color: var(--s-ink); background: var(--s-paper);
   clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%, 0 16px);
-  transform: rotate(var(--tilt, 0deg)); transition: transform 0.25s ease, background 0.25s ease;
+  transform: rotate(var(--tilt, 0deg)); transition: transform 0.25s ease, background 0.25s ease; cursor: pointer;
   filter: drop-shadow(0 10px 14px rgb(0 0 0 / 0.35));
 }
 .santa-tag:hover, .santa-tag:focus-visible { transform: rotate(0deg) translateY(-3px); background: #fff9ec; outline: none; }
@@ -623,7 +623,7 @@ input[type="date"] {
 .santa-tag-state { font-size: 11px; color: rgb(31 26 22 / 0.5); }
 .santa-num { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 99px; border: 1.5px solid var(--s-gold); color: var(--s-gold); font-family: var(--font-serif, Georgia, serif); font-weight: 600; }
 
-.santa-btn { min-height: 44px; padding: 0 18px; border-radius: 99px; background: var(--s-red); color: #fff; font-weight: 600; font-size: 15px; transition: filter 0.2s, opacity 0.2s; }
+.santa-btn { cursor: pointer; min-height: 44px; padding: 0 18px; border-radius: 99px; background: var(--s-red); color: #fff; font-weight: 600; font-size: 15px; transition: filter 0.2s, opacity 0.2s; }
 .santa-btn:hover { filter: brightness(1.08); }
 .santa-btn:disabled { opacity: 0.45; }
 .santa-btn--ghost { background: transparent; color: var(--s-ink); box-shadow: inset 0 0 0 1.5px rgb(31 26 22 / 0.2); }

@@ -215,7 +215,6 @@ function Mine({ view, token, onLeave, onSaved }: { view: View; token: string; on
       {!open ? (
         <section className="mt-10 flex flex-col items-center text-center">
           <h1 className="santa-title">Your match is in here.</h1>
-          <p className="mt-3 text-[15px] text-[var(--s-snow)]/70">Make sure nobody&apos;s looking over your shoulder.</p>
           <button onClick={unwrap} disabled={playing} className={`santa-box mt-10 ${playing ? "is-opening" : ""}`} aria-label="Open the gift">
             <span className="santa-lid" />
             <span className="santa-base" />
@@ -240,7 +239,6 @@ function Mine({ view, token, onLeave, onSaved }: { view: View; token: string; on
                 Nothing yet, check later.
               </p>
             )}
-            <p className="mt-6 border-t border-[var(--s-ink)]/10 pt-4 text-[12px] text-[var(--s-ink)]/50">Keep it to yourself. That&apos;s the whole game.</p>
           </section>
 
           <Wishlist view={view} token={token} onSaved={onSaved} />
@@ -276,7 +274,7 @@ function Wishlist({ view, token, onSaved }: { view: View; token: string; onSaved
   return (
     <section className="santa-card santa-card--paper p-6 md:p-7">
       <p className="santa-kicker !text-[var(--s-red)]">your wishlist</p>
-      <p className="mt-1 text-[14px] leading-relaxed text-[var(--s-ink)]/70">Whoever got you sees this, and only this. A few ideas make their life easier.</p>
+      <p className="mt-1 text-[14px] leading-relaxed text-[var(--s-ink)]/70">Whoever got you sees this.</p>
       <ol className="mt-4 space-y-2">
         {items.map((w, i) => (
           <li key={i} className="flex items-center gap-2">
@@ -287,7 +285,7 @@ function Wishlist({ view, token, onSaved }: { view: View; token: string; onSaved
               maxLength={160}
               onChange={(e) => set(i, e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), add())}
-              placeholder={i === 0 ? "e.g. a good book, size M hoodie…" : ""}
+              placeholder={i === 0 ? "e.g. size M hoodie…" : ""}
               className="santa-input"
             />
             <button onClick={() => remove(i)} className="grid size-10 shrink-0 place-items-center rounded-full text-[var(--s-ink)]/40 hover:bg-black/5 hover:text-[var(--s-ink)]" aria-label={`Remove ${i + 1}`}>
