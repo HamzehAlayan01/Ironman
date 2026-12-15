@@ -5,6 +5,10 @@ its own look. **42k** — the cut + lifting + marathon tracker — is the first 
 still planned in `SECOND-BRAIN.md` (a "soon" card on the home page). **money**, **read** and **cello** are live rooms too (see their sections below). Call it **42k**, never "Road to 42K" (his ask, 2 Dec). Built with Claude from 1 Dec 2026; this file carries the
 context. Read it (and SECOND-BRAIN.md before adding a room) before changing anything.
 
+**Private (15 Dec):** everything is behind login except `/login`, `/santa`, `/api/santa`, `/api/calendar` (own key) and
+`/robots.txt` (disallow all; root metadata noindex). Sign-in only — no sign-up in the app, and sign-ups are off in
+Supabase. Data is RLS "own rows".
+
 Shared across rooms: login (`/login`, middleware), Supabase project, `/api/*`, root layout (fonts, PWA). Old 42k URLs
 (`/progress`, `/train`, …) redirect to `/42k/…` (`next.config.ts`). The installed PWA starts at `/42k` (his daily
 driver) until more rooms exist. New rooms: their own route + layout + look, their own tables, and they never affect

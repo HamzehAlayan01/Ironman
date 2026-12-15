@@ -18,6 +18,8 @@ export const metadata: Metadata = {
   description: "Cut, lift and run to the 2 April marathon.",
   manifest: "/manifest.webmanifest",
   icons: { icon: "/icons/icon-192.png", apple: "/icons/icon-192.png" },
+  // private site: keep every page out of search engines (/santa included — it's shared by link only)
+  robots: { index: false, follow: false, googleBot: { index: false, follow: false } },
 };
 
 export const viewport: Viewport = {

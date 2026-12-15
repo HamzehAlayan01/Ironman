@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState } from "react";
 import { signIn } from "@/app/actions";
 import { Backdrop } from "@/components/Backdrop";
 import { Hood } from "@/components/Hood";
@@ -9,7 +9,6 @@ const field =
   "w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3.5 outline-none backdrop-blur placeholder:text-mute focus:border-white/50";
 
 export default function LoginPage() {
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [state, action, pending] = useActionState(signIn, {});
   return (
     <>
@@ -34,29 +33,22 @@ export default function LoginPage() {
         </div>
         <div className="w-full max-w-sm justify-self-center lg:justify-self-end">
           <form action={action} className="space-y-3">
-            <input type="hidden" name="mode" value={mode} />
             <input name="email" type="email" required autoComplete="email" placeholder="Email" className={field} />
             <input
               name="password"
               type="password"
               required
               minLength={8}
-              autoComplete={mode === "signup" ? "new-password" : "current-password"}
+              autoComplete="current-password"
               placeholder="Password"
               className={field}
             />
             {state?.error && <p className="text-sm text-bad">{state.error}</p>}
             {state?.message && <p className="text-sm text-go">{state.message}</p>}
             <button disabled={pending} className="w-full rounded-xl bg-white py-3.5 font-bold text-ink transition hover:bg-gem disabled:opacity-50">
-              {mode === "signin" ? "Sign in" : "Create account"}
+              Sign in
             </button>
           </form>
-          <button
-            onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
-            className="mt-4 w-full text-center font-mono text-xs text-mute hover:text-white"
-          >
-            {mode === "signin" ? "first time? create your account" : "have an account? sign in"}
-          </button>
         </div>
       </main>
     </>

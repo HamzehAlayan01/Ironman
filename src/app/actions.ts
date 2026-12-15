@@ -171,17 +171,12 @@ function authError(message: string): string {
 export async function signIn(_: unknown, form: FormData): Promise<{ error?: string; message?: string }> {
   const email = String(form.get("email") ?? "").trim();
   const password = String(form.get("password") ?? "");
-  const mode = String(form.get("mode") ?? "signin");
   if (!supabaseConfigured()) return { error: "Supabase isn't configured yet (see README)." };
+  // sign-in only: the site is private (15 Dec, once /santa made it shareable). No sign-up from the app; sign-ups are
+  // also switched off in Supabase (Authentication → Sign In / Providers).
   const supabase = await createClient();
-  if (mode === "signup") {
-    const { data, error } = await supabase.auth.signUp({ email, password });
-    if (error) return { error: authError(error.message) };
-    if (!data.session) return { message: "Account created — confirm the email Supabase sent you, then sign in." };
-  } else {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) return { error: authError(error.message) };
-  }
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) return { error: authError(error.message) };
   redirect("/");
 }
 

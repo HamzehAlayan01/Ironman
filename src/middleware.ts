@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseKey, supabaseUrl } from "./lib/supabase/env";
 
-const PUBLIC = ["/login", "/api/calendar", "/santa", "/api/santa"];
+const PUBLIC = ["/login", "/api/calendar", "/santa", "/api/santa", "/robots.txt"];
 
 export async function middleware(request: NextRequest) {
   const url = supabaseUrl();
@@ -13,7 +13,7 @@ export async function middleware(request: NextRequest) {
   // the Apps Script calls this with its own key, no browser session
   if (path.startsWith("/api/calendar")) return NextResponse.next();
   // Secret Santa for his friends: public, no logins (the server keeps the draw)
-  if (path === "/santa" || path.startsWith("/api/santa")) return NextResponse.next();
+  if (path === "/santa" || path.startsWith("/api/santa") || path === "/robots.txt") return NextResponse.next();
 
   let response = NextResponse.next({ request });
   const supabase = createServerClient(url, key, {
