@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cleanWishlist, draw, SANTA_NAMES, slugOf, validPin } from "../src/lib/santa.ts";
+import { cleanWishlist, draw, SANTA_NAMES, slugOf, validToken } from "../src/lib/santa.ts";
 
 test("the draw is one loop: nobody gets themselves, everyone gives and gets once, no pairs swap", () => {
   for (let seed = 1; seed < 400; seed++) {
@@ -27,11 +27,13 @@ test("slugs are unique and url-safe", () => {
   assert.equal(slugOf("Abu Sitteh"), "abu-sitteh");
 });
 
-test("wishlists and pins are cleaned", () => {
+test("wishlists and link keys are cleaned", () => {
   assert.deepEqual(cleanWishlist(["  a  book ", "", null, "socks"]), ["a book", "socks"]);
   assert.equal(cleanWishlist(Array(30).fill("x")).length, 12);
   assert.deepEqual(cleanWishlist("nope"), []);
-  assert.ok(validPin("0420"));
-  assert.ok(!validPin("42"));
-  assert.ok(!validPin(1234));
+  assert.ok(validToken("AbCdEfGhIjKlMnOpQrSt_-"));
+  assert.ok(!validToken("short"));
+  assert.ok(!validToken("AbCdEfGhIjKlMnOpQrSt_-x"));
+  assert.ok(!validToken("AbCdEfGhIjKlMnOpQrSt'-"));
+  assert.ok(!validToken(null));
 });

@@ -5,9 +5,11 @@ its own look. **42k** — the cut + lifting + marathon tracker — is the first 
 still planned in `SECOND-BRAIN.md` (a "soon" card on the home page). **money**, **read** and **cello** are live rooms too (see their sections below). Call it **42k**, never "Road to 42K" (his ask, 2 Dec). Built with Claude from 1 Dec 2026; this file carries the
 context. Read it (and SECOND-BRAIN.md before adding a room) before changing anything.
 
-**Private (15 Dec):** everything is behind login except `/login`, `/santa`, `/api/santa`, `/api/calendar` (own key) and
-`/robots.txt` (disallow all; root metadata noindex). Sign-in only — no sign-up in the app, and sign-ups are off in
-Supabase. Data is RLS "own rows".
+**Private (15 Dec):** everything is behind login except exactly `/login`, `/santa`, `/api/santa`, `/robots.txt`
+(+ `/api/calendar/*`, own 192-bit key). Exact-path matching in middleware (a prefix would open `/santa/links`).
+`/login` shows only "fuck you." (his ask) — tap the full stop 5× within 2.5 s for the form; sign-in only, no sign-up
+in the app, and sign-ups are off in Supabase. Security headers in `next.config.ts` (no framing, nosniff, no-referrer,
+HSTS, noindex) + robots disallow all. Every server action checks the session; data is RLS "own rows".
 
 Shared across rooms: login (`/login`, middleware), Supabase project, `/api/*`, root layout (fonts, PWA). Old 42k URLs
 (`/progress`, `/train`, …) redirect to `/42k/…` (`next.config.ts`). The installed PWA starts at `/42k` (his daily
@@ -272,13 +274,14 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
 
 ## Secret Santa (`/santa`, 15 Dec 2026 — for his friends, not a room)
 
-- Public, no logins: middleware lets `/santa` and `/api/santa` through. 13 names in `SANTA_NAMES` (`src/lib/santa.ts`,
-  tested). The draw is one loop (Sattolo), made **server-side on the first visit** and stored in `santa` (RLS on, no
-  policies, service role only) — nobody sees it, the browser only ever gets its own match. Each name: tap → set a
-  4-digit PIN once (scrypt hash) → unwrap a box → "you're the secret santa for X" + X's wishlist; edit your own numbered
-  wishlist (≤ 12 lines). 5 wrong PINs → 15 min lock. Phone remembers {slug, pin} in localStorage. Forgot PIN: null
-  `pin_hash` in Supabase. Look: pine night + snow, paper gift tags, red box with gold ribbon (`.santa*` in globals.css).
-  Not linked from home; never touches any room.
+- Public, no logins. 13 names in `SANTA_NAMES` (`src/lib/santa.ts`, tested). The draw is one loop (Sattolo), made
+  **server-side on the first request** and stored in `santa` (RLS on, no policies, service role only). Each person
+  has a **private link** `/santa#k=<token>` (16 random bytes, base64url): the key travels in the hash (never in server
+  logs or link previews), is kept in localStorage and wiped from the address bar. A key's holder gets only their own
+  match + the match's wishlist, and edits their own numbered wishlist (≤ 12 lines). The organiser copies/WhatsApps the
+  links from `/santa/links` (behind his login; never shows the draw). First version used self-claimed PINs — dropped
+  the same day: anyone could claim a friend's name first, and parallel guesses raced the lockout.
+- Look: pine night + snow, paper gift tags, red box with gold ribbon (`.santa*` in globals.css). Not linked from home.
 
 ## Code map
 

@@ -1,56 +1,42 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { signIn } from "@/app/actions";
-import { Backdrop } from "@/components/Backdrop";
-import { Hood } from "@/components/Hood";
 
-const field =
-  "w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3.5 outline-none backdrop-blur placeholder:text-mute focus:border-white/50";
+// The private site's front door (his ask, 15 Dec): strangers see two words and nothing else. He signs in by tapping
+// the full stop five times. That's only a curtain — the real lock is the password, and sign-ups being off.
+
+const field = "w-full rounded-xl border border-white/10 bg-black px-4 py-3.5 text-[16px] text-white outline-none placeholder:text-white/30 focus:border-white/50";
 
 export default function LoginPage() {
   const [state, action, pending] = useActionState(signIn, {});
+  const [open, setOpen] = useState(false);
+  const taps = useRef<number[]>([]);
+  const knock = () => {
+    const now = Date.now();
+    taps.current = [...taps.current.filter((t) => now - t < 2500), now];
+    if (taps.current.length >= 5) setOpen(true);
+  };
+
   return (
-    <>
-      <Backdrop clarity={0.15} />
-      <main className="relative z-10 mx-auto grid min-h-dvh max-w-6xl items-center gap-10 px-6 py-12 lg:grid-cols-[1.3fr_1fr]">
-        <div className="rise">
-          <div className="font-mono text-xs uppercase tracking-[0.3em] text-fog">road to 42k · 2 apr 2027</div>
-          <h1 className="display mt-4 text-white">
-            <span className="flex items-end gap-3 text-xl font-bold tracking-tight md:text-2xl">
-              time for the
-              <Hood pose="rope" size={30} />
-            </span>
-            <span className="block text-[4.5rem] md:text-[7rem] lg:text-[8.5rem]" aria-label="comeback.">
-              {"comeback.".split("").map((ch, i) => (
-                <span key={i} aria-hidden className="letter" style={{ animationDelay: `${0.25 + i * 0.07}s` }}>
-                  {ch}
-                </span>
-              ))}
-            </span>
-          </h1>
-          <p className="mt-4 max-w-md font-mono text-sm text-fog">Cut. Lift. Run. Log it every day. Until it&apos;s done, tell none.</p>
-        </div>
-        <div className="w-full max-w-sm justify-self-center lg:justify-self-end">
-          <form action={action} className="space-y-3">
-            <input name="email" type="email" required autoComplete="email" placeholder="Email" className={field} />
-            <input
-              name="password"
-              type="password"
-              required
-              minLength={8}
-              autoComplete="current-password"
-              placeholder="Password"
-              className={field}
-            />
-            {state?.error && <p className="text-sm text-bad">{state.error}</p>}
-            {state?.message && <p className="text-sm text-go">{state.message}</p>}
-            <button disabled={pending} className="w-full rounded-xl bg-white py-3.5 font-bold text-ink transition hover:bg-gem disabled:opacity-50">
-              Sign in
-            </button>
-          </form>
-        </div>
-      </main>
-    </>
+    <main className="grid min-h-dvh place-items-center bg-black px-6 text-white">
+      {!open ? (
+        <h1 className="select-none text-[clamp(56px,14vw,140px)] font-bold tracking-tight">
+          fuck you
+          <span onClick={knock} className="cursor-default">
+            .
+          </span>
+        </h1>
+      ) : (
+        <form action={action} className="w-full max-w-xs space-y-3">
+          <input name="email" type="email" required autoComplete="email" placeholder="Email" className={field} autoFocus />
+          <input name="password" type="password" required autoComplete="current-password" placeholder="Password" className={field} />
+          {state?.error && <p className="text-sm text-red-400">{state.error}</p>}
+          <button disabled={pending} className="w-full rounded-xl bg-white py-3.5 font-bold text-black disabled:opacity-50">
+            {pending ? "…" : "in"}
+          </button>
+        </form>
+      )}
+    </main>
   );
 }

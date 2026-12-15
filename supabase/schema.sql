@@ -418,19 +418,25 @@ create policy "r42k own delete" on storage.objects for delete to authenticated
   using (bucket_id = 'r42k' and (storage.foldername(name))[1] = (select auth.uid())::text);
 
 -- ── Secret Santa (15 Dec 2026, public page /santa, no logins) ──────────────────────────────────────────────────
--- Only the server (service role) touches this table: RLS on, no policies, no grants to anon/authenticated,
--- so no browser can read the draw. The draw happens once, on the first visit. Forgot a PIN → set pin_hash to null
--- for that name and they pick a new one. To redo the draw: delete from public.santa; (everyone picks PINs again).
+-- Each person has a private link /santa#k=<token> (128-bit random key); the organiser copies them from /santa/links
+-- (behind his login). Only the server (service role) touches this table: RLS on, no policies, no grants to
+-- anon/authenticated, so no browser can read the draw. The draw happens once, on the first request.
+-- To redo the draw (new links for everyone): delete from public.santa;
 create table if not exists public.santa (
-  slug         text primary key,
-  name         text not null,
-  gives_to     text not null,
-  pin_hash     text,
-  tries        smallint not null default 0,
-  locked_until timestamptz,
-  wishlist     jsonb not null default '[]'::jsonb,
-  updated_at   timestamptz not null default now()
+  slug       text primary key,
+  name       text not null,
+  gives_to   text not null,
+  token      text unique,
+  opened_at  timestamptz,
+  wishlist   jsonb not null default '[]'::jsonb,
+  updated_at timestamptz not null default now()
 );
+-- from the first (PIN) version, if it was already created
+alter table public.santa add column if not exists token text unique;
+alter table public.santa add column if not exists opened_at timestamptz;
+alter table public.santa drop column if exists pin_hash;
+alter table public.santa drop column if exists tries;
+alter table public.santa drop column if exists locked_until;
 alter table public.santa enable row level security;
 revoke all on public.santa from anon, authenticated;
 grant all on public.santa to service_role;

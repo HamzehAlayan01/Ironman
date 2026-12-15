@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-type Person = { slug: string; name: string; claimed: boolean };
-type View = { me: { slug: string; name: string; wishlist: string[] }; giftee: { name: string; wishlist: string[] } };
+type Person = { name: string; opened: boolean };
+type View = { me: { name: string; wishlist: string[] }; giftee: { name: string; wishlist: string[] } };
 
-const KEY = "santa-me"; // {slug, pin} on this phone, so it opens straight away next time
+const KEY = "santa-key"; // this phone's private-link key, so it opens straight away next time
 const SEEN = "santa-seen"; // the unwrap plays once per phone
 
 const store = {
@@ -32,43 +32,59 @@ async function api(body: object) {
   }
 }
 
+/** The key arrives in the link's #k=… (never sent to the server in the URL, so it stays out of logs and link
+ *  previews); it's kept on this phone and wiped from the address bar. */
+function takeKey(): string | null {
+  const m = /[#&]k=([A-Za-z0-9_-]{22})/.exec(window.location.hash);
+  if (m) {
+    store.set(KEY, m[1]);
+    history.replaceState(null, "", window.location.pathname);
+    return m[1];
+  }
+  return store.get<string>(KEY);
+}
+
 export function SantaApp() {
   const [people, setPeople] = useState<Person[] | null>(null);
-  const [picked, setPicked] = useState<Person | null>(null);
   const [view, setView] = useState<View | null>(null);
-  const [pin, setPin] = useState("");
+  const [key, setKey] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [checking, setChecking] = useState(true);
 
   const load = useCallback(async () => {
     const r = await api({ action: "list" });
     if (r.ok && r.people) setPeople(r.people);
     else setErr(r.error ?? "Couldn't load the names.");
-    return r.people ?? [];
   }, []);
 
   useEffect(() => {
     (async () => {
-      await load();
-      const saved = store.get<{ slug: string; pin: string }>(KEY);
-      if (saved) {
-        const r = await api({ action: "open", ...saved });
-        if (r.ok && r.me) (setView(r as View), setPin(saved.pin));
-        else store.set(KEY, null);
+      const k = takeKey();
+      if (k) {
+        const r = await api({ action: "open", token: k });
+        if (r.ok && r.me) {
+          setKey(k);
+          setView(r as View);
+        } else {
+          store.set(KEY, null);
+          setErr(r.error ?? "That link doesn't work.");
+        }
       }
+      setChecking(false);
+      load();
     })();
   }, [load]);
 
   const leave = () => {
     store.set(KEY, null);
     setView(null);
-    setPicked(null);
-    setPin("");
+    setKey(null);
     load();
   };
 
-  if (view) return <Mine view={view} pin={pin} onLeave={leave} onSaved={setView} />;
+  if (view && key) return <Mine view={view} token={key} onLeave={leave} onSaved={setView} />;
 
-  const opened = people?.filter((p) => p.claimed).length ?? 0;
+  const opened = people?.filter((p) => p.opened).length ?? 0;
   return (
     <>
       <header className="text-center">
@@ -77,8 +93,9 @@ export function SantaApp() {
           Secret Santa<span className="text-[var(--s-gold)]">.</span>
         </h1>
         <p className="mx-auto mt-4 max-w-md text-[15px] leading-relaxed text-[var(--s-snow)]/75">
-          Find your name. Pick a 4-digit PIN the first time — it keeps everyone else out of your match.
+          {checking ? "…" : "Open the private link you were sent — it's the only way in, and it's yours alone. Don't forward it."}
         </p>
+        {err && <p className="mt-3 text-sm text-[#ff9b8f]">{err}</p>}
         {people && (
           <p className="mt-3 text-[13px] text-[var(--s-snow)]/50">
             {opened} of {people.length} have found out who they got
@@ -86,131 +103,46 @@ export function SantaApp() {
         )}
       </header>
 
-      <section className="mt-10 grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 md:grid-cols-4" aria-label="Names">
-        {!people && !err && Array.from({ length: 13 }, (_, i) => <div key={i} className="santa-tag santa-tag--ghost" />)}
+      <section className="mt-10 grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 md:grid-cols-4" aria-label="Who's in">
+        {!people && Array.from({ length: 13 }, (_, i) => <div key={i} className="santa-tag santa-tag--ghost" />)}
         {people?.map((p, i) => (
-          <button key={p.slug} onClick={() => (setPicked(p), setErr(null))} className="santa-tag" style={{ ["--tilt" as string]: `${((i * 37) % 7) - 3}deg` }}>
+          <div key={p.name} className="santa-tag" style={{ ["--tilt" as string]: `${((i * 37) % 7) - 3}deg` }}>
             <span className="santa-hole" aria-hidden />
             <span className="santa-tag-name">{p.name}</span>
-            <span className="santa-tag-state">{p.claimed ? "opened" : "not yet"}</span>
-          </button>
+            <span className="santa-tag-state">{p.opened ? "opened" : "not yet"}</span>
+          </div>
         ))}
       </section>
-      {err && !picked && <p className="mt-6 text-center text-sm text-[#ff9b8f]">{err}</p>}
 
       <Rules />
-
-      {picked && (
-        <PinSheet
-          person={picked}
-          onClose={() => setPicked(null)}
-          onOpen={(v, p) => {
-            store.set(KEY, { slug: v.me.slug, pin: p });
-            setPin(p);
-            setView(v);
-            setPicked(null);
-          }}
-          onTaken={load}
-        />
-      )}
     </>
   );
 }
 
-function PinSheet({ person, onClose, onOpen, onTaken }: { person: Person; onClose: () => void; onOpen: (v: View, pin: string) => void; onTaken: () => void }) {
-  const first = !person.claimed;
-  const [a, setA] = useState("");
-  const [b, setB] = useState("");
-  const [err, setErr] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const ref = useRef<HTMLInputElement>(null);
-  useEffect(() => ref.current?.focus(), []);
-
-  const go = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErr(null);
-    if (!/^\d{4}$/.test(a)) return setErr("4 digits.");
-    if (first && a !== b) return setErr("The two PINs don't match.");
-    setBusy(true);
-    const r = await api({ action: first ? "claim" : "open", slug: person.slug, pin: a });
-    setBusy(false);
-    if (r.ok && r.me) return onOpen(r as View, a);
-    if (r.error === "taken") {
-      setErr(`Someone just opened ${person.name}. If that wasn't you, tell the organiser.`);
-      onTaken();
-      return;
-    }
-    setErr(r.error ?? "Something went wrong.");
-  };
-
-  const pinInput = (v: string, set: (s: string) => void, id: string, label: string, r?: React.Ref<HTMLInputElement>) => (
-    <label className="block" htmlFor={id}>
-      <span className="text-[13px] text-[var(--s-ink)]/70">{label}</span>
-      <input
-        ref={r}
-        id={id}
-        value={v}
-        onChange={(e) => set(e.target.value.replace(/\D/g, "").slice(0, 4))}
-        inputMode="numeric"
-        autoComplete="off"
-        className="santa-pin mt-1"
-        placeholder="• • • •"
-      />
-    </label>
-  );
-
-  return (
-    <div className="fixed inset-0 z-50 grid place-items-end bg-black/60 p-3 sm:place-items-center" onClick={onClose}>
-      <form onSubmit={go} onClick={(e) => e.stopPropagation()} className="santa-card w-full max-w-sm p-6">
-        <p className="santa-kicker !text-[var(--s-red)]">{first ? "first time here" : "welcome back"}</p>
-        <h2 className="santa-h2 mt-1">{first ? `Is this you, ${person.name}?` : `${person.name}, your PIN`}</h2>
-        <p className="mt-2 text-[14px] leading-relaxed text-[var(--s-ink)]/75">
-          {first
-            ? "Pick a 4-digit PIN. You'll need it to come back on another phone — this one remembers you."
-            : "The PIN you picked the first time."}
-        </p>
-        <div className="mt-4 space-y-3">
-          {pinInput(a, setA, "pin-a", first ? "PIN" : "Your PIN", ref)}
-          {first && pinInput(b, setB, "pin-b", "Same PIN again")}
-        </div>
-        {err && <p className="mt-3 text-[13px] text-[var(--s-red)]">{err}</p>}
-        <div className="mt-5 flex gap-2">
-          <button type="button" onClick={onClose} className="santa-btn santa-btn--ghost flex-1">
-            not me
-          </button>
-          <button disabled={busy} className="santa-btn flex-1">
-            {busy ? "…" : first ? "that's me" : "open"}
-          </button>
-        </div>
-      </form>
-    </div>
-  );
-}
-
-function Mine({ view, pin, onLeave, onSaved }: { view: View; pin: string; onLeave: () => void; onSaved: (v: View) => void }) {
+function Mine({ view, token, onLeave, onSaved }: { view: View; token: string; onLeave: () => void; onSaved: (v: View) => void }) {
   const [open, setOpen] = useState(false);
   const [playing, setPlaying] = useState(false);
   useEffect(() => {
     const seen = store.get<string[]>(SEEN) ?? [];
-    if (seen.includes(view.me.slug)) setOpen(true);
-  }, [view.me.slug]);
+    if (seen.includes(view.me.name)) setOpen(true);
+  }, [view.me.name]);
 
   // the giftee's wishlist can change while this is open: look again every minute
   useEffect(() => {
     const id = setInterval(async () => {
       if (document.hidden) return;
-      const r = await api({ action: "open", slug: view.me.slug, pin });
+      const r = await api({ action: "open", token });
       if (r.ok && r.giftee) onSaved(r as View);
     }, 60000);
     return () => clearInterval(id);
-  }, [view.me.slug, pin, onSaved]);
+  }, [token, onSaved]);
 
   const unwrap = () => {
     setPlaying(true);
     setTimeout(() => {
       setOpen(true);
       const seen = store.get<string[]>(SEEN) ?? [];
-      store.set(SEEN, [...new Set([...seen, view.me.slug])]);
+      store.set(SEEN, [...new Set([...seen, view.me.name])]);
     }, 900);
   };
 
@@ -219,7 +151,7 @@ function Mine({ view, pin, onLeave, onSaved }: { view: View; pin: string; onLeav
       <header className="flex items-center justify-between gap-3">
         <p className="santa-kicker">hi {view.me.name}</p>
         <button onClick={onLeave} className="text-[13px] text-[var(--s-snow)]/55 underline decoration-[var(--s-snow)]/25 underline-offset-4 hover:text-[var(--s-snow)]">
-          not you? switch
+          not you? forget this phone
         </button>
       </header>
 
@@ -254,14 +186,14 @@ function Mine({ view, pin, onLeave, onSaved }: { view: View; pin: string; onLeav
             <p className="mt-6 border-t border-[var(--s-ink)]/10 pt-4 text-[12px] text-[var(--s-ink)]/50">Keep it to yourself. That&apos;s the whole game.</p>
           </section>
 
-          <Wishlist view={view} pin={pin} onSaved={onSaved} />
+          <Wishlist view={view} token={token} onSaved={onSaved} />
         </div>
       )}
     </>
   );
 }
 
-function Wishlist({ view, pin, onSaved }: { view: View; pin: string; onSaved: (v: View) => void }) {
+function Wishlist({ view, token, onSaved }: { view: View; token: string; onSaved: (v: View) => void }) {
   const [items, setItems] = useState<string[]>(view.me.wishlist.length ? view.me.wishlist : [""]);
   const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [err, setErr] = useState<string | null>(null);
@@ -269,7 +201,7 @@ function Wishlist({ view, pin, onSaved }: { view: View; pin: string; onSaved: (v
 
   const save = async () => {
     setState("saving");
-    const r = await api({ action: "save", slug: view.me.slug, pin, wishlist: items });
+    const r = await api({ action: "save", token, wishlist: items });
     if (r.ok && r.me) {
       onSaved(r as View);
       setItems(r.me.wishlist.length ? r.me.wishlist : [""]);
@@ -326,7 +258,7 @@ function Wishlist({ view, pin, onSaved }: { view: View; pin: string; onSaved: (v
 
 function Rules() {
   const rules = [
-    ["Find out", "Tap your name, pick a PIN. You see one name: the person you're getting a gift for."],
+    ["Find out", "Open your private link. You see one name: the person you're getting a gift for."],
     ["Keep quiet", "Nobody else can see who you got. Don't give it away."],
     ["Shop", "Their wishlist shows up under their name. Write yours so your Santa has ideas."],
     ["Reveal", "Gifts get handed out together, and everyone guesses who their Santa was."],

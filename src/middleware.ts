@@ -2,7 +2,8 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseKey, supabaseUrl } from "./lib/supabase/env";
 
-const PUBLIC = ["/login", "/api/calendar", "/santa", "/api/santa", "/robots.txt"];
+// exact paths only — a prefix match would also open /santa/links and anything else that starts the same way
+const PUBLIC = new Set(["/login", "/santa", "/api/santa", "/robots.txt"]);
 
 export async function middleware(request: NextRequest) {
   const url = supabaseUrl();
@@ -12,8 +13,8 @@ export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
   // the Apps Script calls this with its own key, no browser session
   if (path.startsWith("/api/calendar")) return NextResponse.next();
-  // Secret Santa for his friends: public, no logins (the server keeps the draw)
-  if (path === "/santa" || path.startsWith("/api/santa") || path === "/robots.txt") return NextResponse.next();
+  // Secret Santa for his friends: public, no logins (each friend has a private link; the server keeps the draw)
+  if (path === "/santa" || path === "/api/santa" || path === "/robots.txt") return NextResponse.next();
 
   let response = NextResponse.next({ request });
   const supabase = createServerClient(url, key, {
@@ -32,7 +33,7 @@ export async function middleware(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const user = data?.claims;
 
-  if (!user && !PUBLIC.some((p) => path.startsWith(p))) {
+  if (!user && !PUBLIC.has(path)) {
     const to = request.nextUrl.clone();
     to.pathname = "/login";
     to.search = "";

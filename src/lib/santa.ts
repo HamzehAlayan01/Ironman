@@ -33,4 +33,5 @@ export function cleanWishlist(v: unknown): string[] {
     .slice(0, MAX_ITEMS);
 }
 
-export const validPin = (pin: unknown) => typeof pin === "string" && /^\d{4}$/.test(pin);
+/** A private-link key: 16 random bytes as base64url (22 characters). Anything else is rejected before any lookup. */
+export const validToken = (t: unknown) => typeof t === "string" && /^[A-Za-z0-9_-]{22}$/.test(t);
