@@ -145,7 +145,7 @@ function cleanLift(lift: string): string {
 
 function liftMinutes(lift: string): number {
   if (/45 min/.test(lift)) return 45;
-  if (/Pull \+ Arms/.test(lift)) return 90;
+  if (/\+ Arms/.test(lift)) return 90;
   if (/light/i.test(lift)) return 60;
   return 75;
 }
@@ -171,6 +171,7 @@ function tasksFor(d: ISODate, prefs: SchedulePrefs, done: Done, info: DayInfo): 
       remind: p.cue,
       windows: (w) => {
         if (ram) return [afterIftar];
+        if (wd === 5) return [[13 * 60, 19 * 60], [EARLIEST + 30, LATEST]]; // Friday arms: after the long run
         if (!w) return [[9 * 60, 14 * 60], [EARLIEST + 30, LATEST]];
         return [[w.end + GYM, deadline], [EARLIEST, Math.min(deadline, w.start - toWork)]];
       },
@@ -210,8 +211,8 @@ function tasksFor(d: ISODate, prefs: SchedulePrefs, done: Done, info: DayInfo): 
     });
   }
 
-  // on run-home days the run goes first (it's the commute); the lift fits around it
-  const home = tasks.findIndex((t) => t.homeRun);
+  // on run-home days the run goes first (it's the commute), and on Fridays the long run does; the lift fits around it
+  const home = tasks.findIndex((t) => t.homeRun || (wd === 5 && t.kind === "run"));
   if (home > 0) tasks.unshift(...tasks.splice(home, 1));
 
   // meal prep (Saturdays)
@@ -342,7 +343,9 @@ export function schedule(input: {
     if (info.yoursLift && gym) {
       const planned = cleanLift(p.lift);
       yours.push({ date: d, kind: "lift", title: planned, start: localISO(d, gym.s), end: localISO(d, gym.e), description: "" });
-      if (gym.sub && !planned.toLowerCase().includes(gym.sub)) warnings.push(`${label}: your gym block says ${gym.sub}, the plan says ${planned}`);
+      // push/pull are upper-body: an old "Gym Push" block on an upper day is fine (no script re-paste needed)
+      const fits = (sub: string) => planned.toLowerCase().includes(sub) || ((sub === "push" || sub === "pull") && /^upper/i.test(planned));
+      if (gym.sub && !fits(gym.sub)) warnings.push(`${label}: your gym block says ${gym.sub}, the plan says ${planned}`);
     }
     if (info.yoursRun && run) {
       yours.push({ date: d, kind: p.isRace ? "race" : "run", title: `${p.run.split(" — ")[0]} · ${p.km} km`, start: localISO(d, run.s), end: localISO(d, run.e), description: "" });

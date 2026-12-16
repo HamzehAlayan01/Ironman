@@ -7,7 +7,7 @@ import { KEYWORD_ORDER, type CalendarKeywords, type Settings } from "@/lib/types
 const WORD_LABELS: Record<keyof CalendarKeywords, [string, string]> = {
   commute: ["Commute", "used instead of the assumed commute; the Wednesday run home replaces it"],
   lecture: ["Lecture", "lifts finish 30 min before it; once any is in your calendar, Sun/Tue isn't assumed any more"],
-  lift: ["Your gym session", "counts as that day's lift — nothing added; push/pull/legs/arms in the title is checked against the plan"],
+  lift: ["Your gym session", "counts as that day's lift — nothing added; push/pull/legs/arms in the title is checked against the plan (push or pull counts as an upper day)"],
   run: ["Your run", "counts as that day's run — nothing added"],
   work: ["Work", "your real hours (first start → last end) instead of 9 h from your usual start"],
 };

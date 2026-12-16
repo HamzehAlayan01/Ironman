@@ -26,9 +26,15 @@ driver) until more rooms exist. New rooms: their own route + layout + look, thei
   carb load Wed 31 Mar – Thu 1 Apr. 16:8 eating window outside Ramadan. Macros per day type in `MACROS`.
 - **Ramadan ≈ 8 Feb – 8 Mar 2027** (moon sighting may shift a day; Eid ≈ 9 Mar). He fasts; 2 meals + a shake.
   Lifting moves to after iftar on Sat/Mon/Wed/Thu (Sun/Tue clash with his second job). Long runs after iftar, cap 26 km.
-- **Lifting:** 4 days — Legs (+ farmer walks) Sat, Push Sun, Pull Mon, Arms Wed (moved from Tue on 2 Dec: push/pull/arms
-  back to back was too much; Tue is now lecture night, no lift; Wed = run home first, then arms) (Jeff Nippard Min-Max
-  based, logged in MacroFactor). Ramadan keeps its own Sat/Mon/Wed/Thu split. Drops to 3 days after Ramadan (Legs light / Push / Pull + Arms). No legs in race week.
+- **Lifting (from Sat 19 Dec, his call on 16 Dec — chest and back twice a week):** 4 days — **Upper A** (chest + back)
+  Sat + meal prep, **Legs** (+ farmer walks) Sun 4:15–5:30 before the lecture, **Upper B** (shoulders + back) Wed after
+  the run home, **Arms** Fri after the long run (45 min, the scheduler puts it at 13:00+). Mon = short run only, Tue =
+  lecture night, Thu = rest. The two upper days sit 3–4 days apart on purpose. Days before 19 Dec keep the old
+  Legs/Push/Pull/Arms split (`UPPER_SPLIT_FROM` in plan.ts) so history isn't re-scored. Ramadan: Upper A Sat / Legs Mon
+  / Upper B Wed / Arms Thu (optional), all after iftar. After Ramadan, 3 days: Upper A Sat / Legs light Sun / Upper B +
+  Arms Wed. Peak/taper: legs very light Sun 14 Mar, last legs Sun 21 Mar, race week Upper A light Sat 27 + last lift
+  Upper B + Arms Tue 30 Mar; no legs in race week. Calendar "Gym Push/Pull" blocks count as upper (no script re-paste).
+  Jeff Nippard Min-Max based, logged in MacroFactor.
 - **Running:** 3 runs/week — Mon short 3–4 km, Wed run home from the office (5 → 10 km, race-pace work from Feb),
   Fri long run (must). Peak 30–32 km on Fri 12 Mar, taper from 20 Mar. Cutback weeks W5, W9, W12.
 - **Weeks run Sat → Fri.** W0 = 1–4 Dec (half week), W1 starts Sat 5 Dec, W17 ends on race day.

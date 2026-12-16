@@ -145,14 +145,15 @@ const SPECIAL_LIFT: Record<ISODate, string> = {
   "2026-12-03": "Rest day — walk + mobility",
   "2026-12-05": "Rest — recover from half · meal prep",
   "2026-12-10": "Rest day — walk + mobility",
-  "2027-02-10": "Arms (after iftar)",
+  "2027-02-10": "Upper B — light (after iftar)",
   "2027-02-11": "Rest day — walk + mobility",
-  "2027-03-08": "Push (after iftar)",
-  "2027-03-13": "Legs — very light (day after peak, skip if sore)",
-  "2027-03-20": "Legs — light (last leg day)",
-  "2027-03-27": "Push — light · meal prep",
+  "2027-03-08": "Legs — light (after iftar) · peak week",
+  "2027-03-14": "Legs — very light (2 days after peak, skip if sore)",
+  "2027-03-21": "Legs — light (last leg day)",
+  "2027-03-27": "Upper A — light · meal prep",
   "2027-03-28": "—",
-  "2027-03-30": "Pull + Arms — light (last lift)",
+  "2027-03-30": "Upper B + Arms — light (last lift)",
+  "2027-03-31": "—",
   "2027-04-02": "—",
 };
 
@@ -160,16 +161,23 @@ function byDay(map: Record<number, string>, wd: number): string {
   return map[wd];
 }
 
+/**
+ * Upper / Legs / Upper / Arms from Sat 19 Dec 2026 (his call, 16 Dec: chest and back twice a week instead of once;
+ * the two upper days 3–4 days apart; arms on Friday after the long run). Days before it keep the old
+ * Legs / Push / Pull / Arms split so logged history is never re-scored.
+ */
+export const UPPER_SPLIT_FROM: ISODate = "2026-12-19";
+
 function liftOf(d: ISODate): string {
   if (SPECIAL_LIFT[d]) return SPECIAL_LIFT[d];
   const wd = dow(d);
   if (isRamadan(d)) {
     return byDay({
-      [SAT]: "Legs + farmer walks (after iftar) · meal prep",
+      [SAT]: "Upper A (after iftar) · meal prep",
       [SUN]: "— (2nd job)",
-      [MON]: "Pull (after iftar)",
+      [MON]: "Legs + farmer walks (after iftar)",
       [TUE]: "— (2nd job)",
-      [WED_]: "Push (after iftar)",
+      [WED_]: "Upper B (after iftar)",
       [THU]: "Arms (optional, after iftar)",
       [FRI]: "—",
     }, wd);
@@ -177,15 +185,27 @@ function liftOf(d: ISODate): string {
   if (d > KEY.race && d <= "2027-04-09") return wd === THU || wd === FRI ? "—" : "Mobility + easy walk (post-race)";
   if (d > KEY.ramadanEnd && d <= KEY.race) {
     return byDay({
-      [SAT]: "Legs — light, RIR 3 · meal prep",
-      [SUN]: "Push",
+      [SAT]: "Upper A · meal prep",
+      [SUN]: "Legs — light, RIR 3 (4:15–5:15)",
       [MON]: "—",
-      [TUE]: "Pull + Arms",
-      [WED_]: "—",
+      [TUE]: "— (lecture night)",
+      [WED_]: "Upper B + Arms",
       [THU]: "Rest day — walk + mobility",
       [FRI]: "—",
     }, wd);
   }
+  if (d >= UPPER_SPLIT_FROM) {
+    return byDay({
+      [SAT]: "Upper A — chest + back · meal prep",
+      [SUN]: "Legs + farmer walks (4:15–5:30)",
+      [MON]: "—",
+      [TUE]: "— (lecture night)",
+      [WED_]: "Upper B — shoulders + back",
+      [THU]: "Rest day — walk + mobility",
+      [FRI]: "Arms (45 min, after the long run)",
+    }, wd);
+  }
+  // the old split, for days before 19 Dec
   return byDay({
     [SAT]: "Legs + farmer walks · meal prep",
     [SUN]: "Push (4:15–5:15)",
@@ -250,11 +270,15 @@ function cueFor(d: ISODate, lift: string, liftPlanned: boolean, km: number | nul
   if (d === KEY.half) return "When the alarm goes → breakfast 3 h before, bottle at the car, first 5 km slow.";
   const parts: string[] = [];
   if (liftPlanned && km && wd === WED_ && !ram) {
-    return "When you leave the office → shoes on, run home · after a shower → arms, 45 min.";
+    const what = /^Upper/.test(lift) ? "upper B" : "arms, 45 min";
+    return `When you leave the office → shoes on, run home · after a shower → ${what}.`;
+  }
+  if (liftPlanned && km && wd === FRI && !ram) {
+    return "When you wake up → water, coffee, shoes, out the door before 8 · after lunch → arms, 45 min.";
   }
   if (liftPlanned) {
     if (ram) parts.push("1–1.5 h after iftar → straight to the gym");
-    else if (wd === SAT) parts.push("Before noon → legs, then meal prep");
+    else if (wd === SAT) parts.push(/^Upper/.test(lift) ? "Before noon → upper A, then meal prep" : "Before noon → legs, then meal prep");
     else if (wd === SUN || wd === TUE) parts.push("At 4:15 → gym, straight from work, before the lecture");
     else parts.push("When you leave work → gym before home");
   }
@@ -318,12 +342,12 @@ export function planFor(d: ISODate): DayPlan {
     carbCap: dt.startsWith("Keto") ? (d <= KEY.ketoEase ? 50 : 30) : null,
     ramadan: isRamadan(d),
     lift,
-    liftPlanned: /^(Legs|Push|Pull|Arms)/.test(lift),
+    liftPlanned: /^(Legs|Push|Pull|Arms|Upper)/.test(lift),
     run,
     km,
     isLongRun: dow(d) === FRI && (km ?? 0) >= 10,
     isRace: d === KEY.half || d === KEY.race,
-    cue: cueFor(d, lift, /^(Legs|Push|Pull|Arms)/.test(lift), km),
+    cue: cueFor(d, lift, /^(Legs|Push|Pull|Arms|Upper)/.test(lift), km),
   };
 }
 
