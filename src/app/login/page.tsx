@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { signIn } from "@/app/actions";
 
-// His own way in (15 Dec): signed-out visitors are sent to /santa, so only he comes here, by typing /login.
+// His own way in: signed-out visitors to anything private land here.
 // Sign-in only — no sign-up in the app, and sign-ups are off in Supabase.
 
 const field = "w-full rounded-xl border border-white/10 bg-black px-4 py-3.5 text-[16px] text-white outline-none placeholder:text-white/30 focus:border-white/50";

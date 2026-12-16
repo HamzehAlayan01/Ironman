@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
-  // standard hardening (15 Dec, once /santa made the site shareable)
+  // standard hardening (15 Dec)
   async headers() {
     return [
       {

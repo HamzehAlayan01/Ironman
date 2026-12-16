@@ -417,42 +417,7 @@ create policy "r42k own write" on storage.objects for insert to authenticated
 create policy "r42k own delete" on storage.objects for delete to authenticated
   using (bucket_id = 'r42k' and (storage.foldername(name))[1] = (select auth.uid())::text);
 
--- ── Secret Santa (15 Dec 2026, public page /santa, one group link, no accounts) ──────────────────────────────
--- Tap your name, set a 4-digit PIN (scrypt hash) the first time; the PIN buys the phone a random session key (stored
--- as a sha-256 hash in santa_sessions). Wrong PINs: ≤ 5 un-successful tries per name per hour (santa_tries, counted
--- after insert so parallel guesses can't race it). Only the server (service role) touches these tables: RLS on, no
--- policies, no grants to anon/authenticated. The draw happens once, on the first request.
--- Forgot a PIN: update public.santa set pin_hash = null, opened_at = null where slug = '<name>';
---               delete from public.santa_sessions where slug = '<name>';
--- Redo the draw: delete from public.santa_sessions; delete from public.santa_tries; delete from public.santa;
-create table if not exists public.santa (
-  slug       text primary key,
-  name       text not null,
-  gives_to   text not null,
-  pin_hash   text,
-  opened_at  timestamptz,
-  wishlist   jsonb not null default '[]'::jsonb,
-  updated_at timestamptz not null default now()
-);
-alter table public.santa add column if not exists pin_hash text;
-alter table public.santa add column if not exists opened_at timestamptz;
-alter table public.santa drop column if exists token;
-alter table public.santa drop column if exists tries;
-alter table public.santa drop column if exists locked_until;
-create table if not exists public.santa_tries (
-  id   bigint generated always as identity primary key,
-  slug text not null references public.santa (slug) on delete cascade,
-  at   timestamptz not null default now(),
-  ok   boolean
-);
-create index if not exists santa_tries_slug_at on public.santa_tries (slug, at);
-create table if not exists public.santa_sessions (
-  token_hash text primary key,
-  slug       text not null references public.santa (slug) on delete cascade,
-  created_at timestamptz not null default now()
-);
-alter table public.santa enable row level security;
-alter table public.santa_tries enable row level security;
-alter table public.santa_sessions enable row level security;
-revoke all on public.santa, public.santa_tries, public.santa_sessions from anon, authenticated;
-grant all on public.santa, public.santa_tries, public.santa_sessions to service_role;
+-- ── Secret Santa: removed 16 Dec 2026 (his ask). Drops its tables if they were created.
+drop table if exists public.santa_sessions;
+drop table if exists public.santa_tries;
+drop table if exists public.santa;

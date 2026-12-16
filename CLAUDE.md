@@ -5,10 +5,9 @@ its own look. **42k** — the cut + lifting + marathon tracker — is the first 
 still planned in `SECOND-BRAIN.md` (a "soon" card on the home page). **money**, **read** and **cello** are live rooms too (see their sections below). Call it **42k**, never "Road to 42K" (his ask, 2 Dec). Built with Claude from 1 Dec 2026; this file carries the
 context. Read it (and SECOND-BRAIN.md before adding a room) before changing anything.
 
-**Private (15 Dec):** everything is behind login except exactly `/login`, `/santa`, `/api/santa`, `/santa/<name>.jpg` (regex), `/robots.txt`
-(+ `/api/calendar/*`, own 192-bit key). Exact-path matching in middleware (a prefix would open `/santa/links`).
-**Signed-out visitors to anything private are redirected to `/santa`** (his ask, 15 Dec — the domain is
-htc-h.vercel.app); he signs in by typing `/login` (plain email + password, sign-in only; sign-ups off in Supabase). Security headers in `next.config.ts` (no framing, nosniff, no-referrer,
+**Private (15 Dec):** everything is behind login except exactly `/login` and `/robots.txt` (+ `/api/calendar/*`, own
+192-bit key). Exact-path matching in middleware. Signed-out visitors are redirected to `/login` (plain email +
+password, sign-in only; sign-ups off in Supabase). Domain: htc-h.vercel.app. Security headers in `next.config.ts` (no framing, nosniff, no-referrer,
 HSTS, noindex) + robots disallow all. Every server action checks the session; data is RLS "own rows".
 
 Shared across rooms: login (`/login`, middleware), Supabase project, `/api/*`, root layout (fonts, PWA). Old 42k URLs
@@ -272,30 +271,8 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
   Client components must not import `path.ts` (it pulls in all 120 lectures).
 - Later (SECOND-BRAIN.md): the practice side — tuner, metronome, pieces, a recording a week.
 
-## Secret Santa (`/santa`, 15 Dec 2026 — for his friends, not a room)
-
-- **One group link** (his call — no per-person links), no accounts. 13 names in `SANTA_NAMES` (`src/lib/santa.ts`,
-  tested: one loop, so everyone gives once and gets once, nobody draws themselves). The draw is made **server-side on
-  the first request** and stored in `santa` (RLS on, no policies, service role only); a phone only ever gets its own
-  match. Tap your name → set a 4-digit PIN once (scrypt; claim is one conditional update, so two phones can't both win)
-  → the phone gets a random 256-bit session key (`santa_sessions`, sha-256 hashed; the PIN is never stored on the
-  phone) → unwrap a box → "you're the secret santa for X" + X's wishlist; edit your own numbered wishlist (≤ 12).
-  Wrong PINs: ≤ 5 un-successful tries per name per hour (`santa_tries`, insert-then-count so parallel guesses can't
-  race it). Known limit of one link: someone could claim a friend's name first — the friend sees "opened" and tells
-  him; reset = null `pin_hash` (SQL in schema.sql). Copy is minimal (his edit): title + "Find your name. Pick a 4-digit
-  PIN the first time." Look: pine night + snow, paper gift tags, red box (`.santa*` in globals.css). Photo cards
-  (meme pictures he sent): Ibi, Yahya, Ali, Seif, Zaid, Mylo (`PHOTOS` in `SantaApp.tsx` → `public/santa/<slug>.jpg`,
-  `.santa-tag--photo`; Mylo's two-panel meme recut side by side). No hanger dot on the tags (his edit). Reveal line
-  for whoever draws Zaid: "You got Zaid, الله يكون بعونك" (`REVEAL_LINE`). Wrong PIN says "caught in 4k." No em dashes
-  in any Santa text (his ask). Site icon = a red Santa hat (`public/icons/*`, `src/app/icon.png`).
-  Background (his ask, replaced the falling snow; he turned down a DVD-bounce version): **Zaid's face chases Seif's**
-  (`SantaChase.tsx`, faces `public/santa/f-zaid.jpg` / `f-seif.jpg`) — Zaid's photo is split into a jaw (hinge at the
-  mouth, chin drops) that chomps. Seif (16 Dec fix, he was just floating in corners): jogs to random spots while Zaid is
-  far; within 300 px sprints toward the direction with the most room (straight away or veering along a wall, never into a
-  corner); sprinting burns stamina, a tired Seif slows (that's when he gets caught); bobs and leans as he runs; eaten,
-  he runs back in from the edge farthest from Zaid. Speeds scale down on small screens (≈ a catch per 8–10 s). A catch
-  shows "nom" + a tally. Floats over the page (z-30, under the PIN sheet), pointer-events none; pauses hidden, still under reduced motion. Setup errors say what's missing
-  (SQL not run / service key missing); demo (in-memory) only when Supabase isn't configured at all.
+A Secret Santa page for his friends lived at `/santa` on 15–16 Dec 2026; removed entirely at his ask (code, photos,
+tables — schema.sql now drops them). The red Santa-hat site icon and the "htc" title stayed.
 
 ## Code map
 

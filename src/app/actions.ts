@@ -172,7 +172,7 @@ export async function signIn(_: unknown, form: FormData): Promise<{ error?: stri
   const email = String(form.get("email") ?? "").trim();
   const password = String(form.get("password") ?? "");
   if (!supabaseConfigured()) return { error: "Supabase isn't configured yet (see README)." };
-  // sign-in only: the site is private (15 Dec, once /santa made it shareable). No sign-up from the app; sign-ups are
+  // sign-in only: the site is private (15 Dec). No sign-up from the app; sign-ups are
   // also switched off in Supabase (Authentication → Sign In / Providers).
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
