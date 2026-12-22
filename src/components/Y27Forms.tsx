@@ -117,7 +117,7 @@ export function GoalForm({ goal, jars, onDone }: { goal?: Goal; jars: { id: stri
       <textarea className="y-input min-h-20 text-sm" placeholder="Why it matters (optional, but it's what you'll reread on a bad week)" value={f.why} onChange={set("why")} maxLength={600} />
       <textarea
         className="y-input min-h-20 text-sm"
-        placeholder="If I don't… what does life look like in 3–5 years if I let this one slide? (Part 2b of the doc)"
+        placeholder="If I don't… what does 1 Jan 2028 look like if I let this one slide all year? (Part 2b of the doc)"
         value={f.avoid}
         onChange={set("avoid")}
         maxLength={600}

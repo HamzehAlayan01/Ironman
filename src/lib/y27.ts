@@ -29,7 +29,7 @@ export type Goal = {
   title: string;
   area: Area;
   why: string | null;
-  /** "If I don't": the life he'd have if he lets this one slide (the Future Authoring half, 22 Dec). */
+  /** "If I don't": his life on 1 Jan 2028 if he lets this one slide all year (the Future Authoring half, 22 Dec). */
   avoid: string | null;
   due: ISODate | null;
   status: GoalStatus;
