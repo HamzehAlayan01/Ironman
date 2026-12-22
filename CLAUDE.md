@@ -285,7 +285,13 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
 - **Look: "night almanac"** (my pick, he asked for "aesthetic of course"): the year as a star chart — midnight blue
   `abyss`/`vault`/`orbit`, gilt engraving `gilt`, `ivory` type, one `dawn` ember for "now", `haze` for quiet text
   (`@theme`, `.y-*` classes at the bottom of `globals.css`); Instrument Serif (`font-instrument`, `.y-title`) for titles;
-  `Y27Sky` (fixed star field, a made-up constellation, astrolabe rings; a few stars twinkle) in the layout.
+  `Y27Sky` (SVG star field, a made-up constellation, astrolabe rings) is the fallback/first paint.
+- **The night sky** (`Y27Night.tsx`, three.js, client-only via `Y27Backdrop.tsx`; his ask 22 Dec): you stand inside a
+  slowly turning celestial sphere (~4,200 twinkling stars, a full turn every ~9 min, tilted pole), a faint milky band laid
+  to cross the view, a gilt armillary sphere (equator with ticks, meridian, ecliptic at 23.4°, a dawn dot at its heart)
+  turning in the upper right, and a shooting star every ~9–23 s (the first within seconds). Gentle pointer parallax on
+  desktop. ~30 fps, dpr ≤ 1.5, paused when hidden, still frame under reduced motion; footer switch "sky: moving · still ·
+  off" (localStorage `y27-bg`); no WebGL → the SVG sky stays.
 - **The dial** (`Y27Dial`, server SVG): 365 ticks lit up to today, months, the four quarter-review diamonds, the dawn
   ember + hand at today, every goal a four-point star at its due date (area colour, brighter with progress, glow when
   done; undated goals orbit the centre; same-date goals stack inward). Stars link to the goal page.

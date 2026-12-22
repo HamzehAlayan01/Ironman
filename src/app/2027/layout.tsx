@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Y27Sky } from "@/components/Y27Sky";
+import { Y27Backdrop, Y27BgToggle } from "@/components/Y27Backdrop";
 import { Y27Tabs } from "@/components/Y27Tabs";
 import { getY27 } from "@/lib/y27Data";
 
@@ -13,7 +13,7 @@ export default async function Y27Layout({ children }: { children: ReactNode }) {
   return (
     <div className="y-room relative min-h-dvh text-ivory">
       <div className="y-sky fixed inset-0" aria-hidden />
-      <Y27Sky />
+      <Y27Backdrop />
       <div className="grain" aria-hidden />
       <div className="relative z-10">
         {data.demo && (
@@ -32,7 +32,10 @@ export default async function Y27Layout({ children }: { children: ReactNode }) {
           </div>
           <Y27Tabs />
         </header>
-        <main className="stagger mx-auto w-full max-w-[1280px] space-y-5 px-4 pb-20 pt-6 md:px-8">{children}</main>
+        <main className="stagger mx-auto w-full max-w-[1280px] space-y-5 px-4 pb-10 pt-6 md:px-8">{children}</main>
+        <footer className="pb-10">
+          <Y27BgToggle />
+        </footer>
       </div>
     </div>
   );
