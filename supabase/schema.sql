@@ -342,19 +342,59 @@ create table if not exists public.cello_ear (
   on_date date not null default current_date
 );
 
+-- ============================================================ the 2027 room (22 Dec 2026)
+create table if not exists public.y27_goals (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  title      text not null check (char_length(title) between 1 and 120),
+  area       text not null default 'body' check (area in ('body', 'work', 'money', 'mind', 'people', 'inner', 'travel')),
+  why        text,
+  due        date,
+  status     text not null default 'active' check (status in ('active', 'done', 'dropped')),
+  source     text,                       -- another room feeds progress: 42k.race, 42k.weight, read.books, cello.lectures, money.jar:<id>
+  target     numeric,                    -- a manual counter: value / target
+  value      numeric not null default 0,
+  unit       text,
+  sort       integer not null default 0,
+  done_on    date,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.y27_milestones (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  goal_id    uuid not null references public.y27_goals (id) on delete cascade,
+  title      text not null check (char_length(title) between 1 and 120),
+  due        date,
+  done_on    date,
+  sort       integer not null default 0,
+  created_at timestamptz not null default now()
+);
+create index if not exists y27_milestones_goal on public.y27_milestones (user_id, goal_id);
+create table if not exists public.y27_reviews (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  week       date not null,              -- the Saturday that starts the week (Sat → Fri, like 42k)
+  answers    jsonb not null default '{}'::jsonb,
+  scores     jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),
+  unique (user_id, week)
+);
+
 grant select, insert, update, delete on
   public.daily_logs, public.strength_logs, public.checkins, public.settings, public.reward_claims, public.photos, public.schedule,
   public.money_settings, public.money_lines, public.money_jars, public.money_moves,
   public.read_settings, public.read_books, public.read_sessions, public.read_highlights, public.read_episodes,
   public.spotify_links,
-  public.cello_lectures, public.cello_cards, public.cello_mycards, public.cello_stamps, public.cello_compares, public.cello_tellings, public.cello_maps, public.cello_ear
+  public.cello_lectures, public.cello_cards, public.cello_mycards, public.cello_stamps, public.cello_compares, public.cello_tellings, public.cello_maps, public.cello_ear,
+  public.y27_goals, public.y27_milestones, public.y27_reviews
   to authenticated;
 grant all on
   public.daily_logs, public.strength_logs, public.checkins, public.settings, public.reward_claims, public.photos, public.schedule,
   public.money_settings, public.money_lines, public.money_jars, public.money_moves,
   public.read_settings, public.read_books, public.read_sessions, public.read_highlights, public.read_episodes,
   public.spotify_links,
-  public.cello_lectures, public.cello_cards, public.cello_mycards, public.cello_stamps, public.cello_compares, public.cello_tellings, public.cello_maps, public.cello_ear
+  public.cello_lectures, public.cello_cards, public.cello_mycards, public.cello_stamps, public.cello_compares, public.cello_tellings, public.cello_maps, public.cello_ear,
+  public.y27_goals, public.y27_milestones, public.y27_reviews
   to service_role;
 
 alter table public.daily_logs    enable row level security;
@@ -382,6 +422,9 @@ alter table public.cello_tellings enable row level security;
 alter table public.cello_maps enable row level security;
 alter table public.cello_ear enable row level security;
 alter table public.spotify_links   enable row level security;
+alter table public.y27_goals      enable row level security;
+alter table public.y27_milestones enable row level security;
+alter table public.y27_reviews    enable row level security;
 
 do $$
 declare t text;
@@ -391,7 +434,7 @@ begin
                          'read_settings', 'read_books', 'read_sessions', 'read_highlights', 'read_episodes',
                          'spotify_links',
                          'cello_lectures', 'cello_cards', 'cello_mycards', 'cello_stamps', 'cello_compares', 'cello_tellings',
-                         'cello_maps', 'cello_ear'] loop
+                         'cello_maps', 'cello_ear', 'y27_goals', 'y27_milestones', 'y27_reviews'] loop
     execute format('drop policy if exists "own rows" on public.%I', t);
     execute format(
       'create policy "own rows" on public.%I for all to authenticated

@@ -2,7 +2,7 @@
 
 The site is an umbrella: a **home** at `/` (`src/app/page.tsx`) with a **room** (portal) per part of his life, each with
 its own look. **42k** — the cut + lifting + marathon tracker — is the first room, at `/42k` (`src/app/42k/*`). **life** is
-still planned in `SECOND-BRAIN.md` (a "soon" card on the home page). **money**, **read** and **cello** are live rooms too (see their sections below). Call it **42k**, never "Road to 42K" (his ask, 2 Dec). Built with Claude from 1 Dec 2026; this file carries the
+still planned in `SECOND-BRAIN.md` (a "soon" card on the home page). **money**, **read**, **cello** and **2027** are live rooms too (see their sections below). Call it **42k**, never "Road to 42K" (his ask, 2 Dec). Built with Claude from 1 Dec 2026; this file carries the
 context. Read it (and SECOND-BRAIN.md before adding a room) before changing anything.
 
 **Private (15 Dec):** everything is behind login except exactly `/login` and `/robots.txt` (+ `/api/calendar/*`, own
@@ -276,6 +276,32 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
   `src/app/cello/actions.ts`; UI `components/CelloForms.tsx`, `CelloStudy.tsx`, `CelloPlay.tsx`, `CelloRecord.tsx`.
   Client components must not import `path.ts` (it pulls in all 120 lectures).
 - Later (SECOND-BRAIN.md): the practice side — tuner, metronome, pieces, a recording a week.
+
+## The 2027 room (`/2027`, MVP 22 Dec 2026)
+
+- **What:** his 2027 goals, their milestones, and the Saturday review (his ask, 22 Dec: "a room to track everything,
+  milestones, make sure I'm on track"; MVP first, fix over time). Pairs with his Claude Doc "Who I am on 1/1/2028"
+  (journaling prompts + his first-draft list). The planned **life** room (daily sentence) is still separate.
+- **Look: "night almanac"** (my pick, he asked for "aesthetic of course"): the year as a star chart — midnight blue
+  `abyss`/`vault`/`orbit`, gilt engraving `gilt`, `ivory` type, one `dawn` ember for "now", `haze` for quiet text
+  (`@theme`, `.y-*` classes at the bottom of `globals.css`); Instrument Serif (`font-instrument`, `.y-title`) for titles;
+  `Y27Sky` (fixed star field, a made-up constellation, astrolabe rings; a few stars twinkle) in the layout.
+- **The dial** (`Y27Dial`, server SVG): 365 ticks lit up to today, months, the four quarter-review diamonds, the dawn
+  ember + hand at today, every goal a four-point star at its due date (area colour, brighter with progress, glow when
+  done; undated goals orbit the centre; same-date goals stack inward). Stars link to the goal page.
+- **Rules** (`src/lib/y27.ts`, pure, tested in `tests/y27.test.ts`): progress = done → another room's reading →
+  manual counter (value/target) → milestones ticked → last review score/10 → unmeasured. Expected = even pace from
+  1 Jan (or when the goal was set) to its due date. Pace words are kind: ahead / on pace / needs a nudge / not started /
+  score it / done / let go — no red, no streak; never touches 42k.
+- **Sources** (`y27Data.ts`, each room read on its own so one failing never breaks this one): `42k.race` (longest run
+  / 42.2), `42k.weight` (start → goal weight), `read.books` (books this reading year / `year_books`),
+  `cello.lectures` (/120), `money.jar:<id>` (jar balance / target). Whitelisted by `isSource`.
+- **Review:** weeks run Sat → Fri like 42k (`weekOf`); four questions; a 1–10 per goal (shown open on the quarter
+  Saturdays 27 Mar, 26 Jun, 25 Sep, 25 Dec; optional otherwise). One row per week (upsert).
+- **His list:** `MY_LIST` (20 goals from 22 Dec with suggested milestones) loads once into an empty room
+  ("load my 22 Dec list"); money goals link to jars by name. Tables `y27_goals`, `y27_milestones`, `y27_reviews`.
+  Writes `src/app/2027/actions.ts`; UI `components/Y27Forms.tsx`, `Y27Dial.tsx`, `Y27Sky.tsx`, `Y27Tabs.tsx`.
+  Home shows a 2027 card and a "2027 next:" line. Later ideas: the daily Storyworthy line, a timeline view, reminders.
 
 A Secret Santa page for his friends lived at `/santa` on 15–16 Dec 2026; removed entirely at his ask (code, photos,
 tables — schema.sql now drops them). The red Santa-hat site icon and the "htc" title stayed.

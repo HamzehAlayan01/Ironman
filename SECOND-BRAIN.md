@@ -96,3 +96,4 @@ Saturday money check-in.
 2. ✅ **read** — MVP live 3 Dec 2026 (life still to come; it can borrow highlights).
 3. ✅ **cello** — knowledge side live 14 Dec 2026 (Greenberg path, cards, quizzes, 10 ideas); the practice side after the marathon.
 4. ✅ **money** — moved up on his ask; live 3 Dec 2026.
+5. ✅ **2027** — goals, milestones and the Saturday review, MVP live 22 Dec 2026 ("night almanac" star chart).

@@ -8,6 +8,7 @@ import { getRead } from "@/lib/readData";
 import { getCello } from "@/lib/celloData";
 import { cardPool, nextUp, session } from "@/lib/cello/path";
 import { KEY, planFor } from "@/lib/plan";
+import { getY27 } from "@/lib/y27Data";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,8 @@ export const dynamic = "force-dynamic";
  * (SECOND-BRAIN.md). Each room keeps its own look — the house is the dark fog.
  */
 export default async function Home() {
-  const [{ data, game }, money, read, cello] = await Promise.all([getApp(), getMoney(), getRead(), getCello()]);
+  const [{ data, game }, money, read, cello, y27] = await Promise.all([getApp(), getMoney(), getRead(), getCello(), getY27()]);
+  const y27Next = y27.next[0] ?? null;
   const heardSet = new Set([...cello.heard.values()].filter((h) => h.heard_on).map((h) => h.lecture_id));
   const celloNext = nextUp(heardSet);
   const celloCards = session(cardPool(heardSet, cello.mine), cello.cards, cello.today, cello.newToday).queue.length;
@@ -79,6 +81,13 @@ export default async function Home() {
               <span className="text-white">{celloNext ? `next: ${celloNext.title}` : "all 120 lectures heard"}</span>
               {celloCards ? <span className="text-mute"> · {celloCards} cards</span> : null}
             </li>
+            <li>
+              <span className="text-mute">2027 </span>
+              <span className="text-white">
+                {y27Next ? `next: ${y27Next.title}` : y27.goals.length ? `${y27.active.length} goals in the sky` : "an empty sky — load your list"}
+              </span>
+              {y27.year.phase === "before" ? <span className="text-mute"> · {y27.year.left} days to go</span> : null}
+            </li>
             <li className="text-mute/70">life — room not built yet</li>
           </ul>
         </section>
@@ -105,6 +114,37 @@ export default async function Home() {
                   to the marathon · {game.streak} day streak
                 </span>
                 <span className="text-mute transition group-hover:text-white">enter →</span>
+              </span>
+            </Link>
+
+            {/* 2027 — "night almanac" (22 Dec): the year as a star chart — live */}
+            <Link
+              href="/2027"
+              className="group relative flex min-h-52 flex-col justify-between overflow-hidden rounded-2xl border border-[#d8b46a]/25 bg-[radial-gradient(90%_50%_at_50%_120%,rgba(236,138,94,.22),transparent_70%),radial-gradient(70%_60%_at_100%_0%,rgba(27,37,66,.9),transparent_70%),linear-gradient(180deg,#070b18,#04060c)] p-5 transition hover:-translate-y-0.5 hover:border-[#d8b46a]/60"
+            >
+              <svg aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 400 220" preserveAspectRatio="xMidYMid slice">
+                {[[40, 30], [92, 64], [150, 22], [210, 48], [268, 18], [330, 58], [372, 30], [120, 110], [300, 120], [60, 150], [250, 160], [360, 170]].map(([x, y], i) => (
+                  <circle key={i} cx={x} cy={y} r={i % 4 ? 0.9 : 1.5} fill={i % 5 ? "#f1e9d6" : "#d8b46a"} fillOpacity={i % 3 ? 0.45 : 0.8} />
+                ))}
+                <circle cx="330" cy="-40" r="140" fill="none" stroke="#d8b46a" strokeOpacity="0.1" />
+                <circle cx="330" cy="-40" r="180" fill="none" stroke="#d8b46a" strokeOpacity="0.06" />
+              </svg>
+              <span className="relative flex items-start justify-between">
+                <span className="y-title text-6xl text-[#f1e9d6]">
+                  2027<span className="text-[#d8b46a]">.</span>
+                </span>
+                <span className="rounded-full border border-[#d8b46a]/50 px-2.5 py-1 font-mono text-[11px] text-[#d8b46a]">open</span>
+              </span>
+              <span className="relative mt-6 space-y-2">
+                <span className="block truncate font-instrument text-lg italic text-[#f1e9d6]/90">
+                  {y27.year.phase === "before" ? `${y27.year.left} days to the first page` : y27.year.phase === "in" ? `day ${y27.year.day} of 365` : "the year is written"}
+                </span>
+                <span className="flex items-center justify-between font-mono text-[11px] text-[#f1e9d6]/50">
+                  <span>
+                    {y27.active.length} goals · {y27.count.milestones}/{y27.count.milestonesAll} milestones
+                  </span>
+                  <span className="transition group-hover:text-[#f1e9d6]">enter →</span>
+                </span>
               </span>
             </Link>
 

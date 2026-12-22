@@ -43,11 +43,20 @@
   --color-brass: #c4a46c;
   --color-bone: #efe4cf;
   --color-ash: #9e8d79;
+  /* the 2027 room: "night almanac" — a star chart in midnight blue, gilt lines, ivory type, one dawn ember for "now" (22 Dec) */
+  --color-abyss: #04060c;
+  --color-vault: #0a1020;
+  --color-orbit: #1b2542;
+  --color-gilt: #d8b46a;
+  --color-ivory: #f1e9d6;
+  --color-haze: #8d96b3;
+  --color-dawn: #ec8a5e;
   --font-serif: "Fraunces Variable", Georgia, "Times New Roman", serif;
   --font-garamond: "Cormorant Garamond", Georgia, "Times New Roman", serif;
   --font-sans: "Inter Tight Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --font-mono: "Courier Prime", ui-monospace, "Courier New", monospace;
   --font-arabic: "Noto Kufi Arabic", "Courier Prime", sans-serif;
+  --font-instrument: "Instrument Serif", Georgia, "Times New Roman", serif;
 }
 
 html,
@@ -565,3 +574,90 @@ input[type="date"] {
 .c-face { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .c-back { transform: rotateY(180deg); }
 @media (prefers-reduced-motion: reduce) { .c-flip-inner { transition: none; } }
+
+
+/* ---------------------------------------------------------------- the 2027 room: "night almanac" (22 Dec)
+   A star chart for the year: midnight blue, gilt engraving, ivory type, the dawn ember marks "now".
+   Goals are stars on the year's dial. Only under /2027. */
+.y-sky {
+  background-color: var(--color-abyss);
+  background-image:
+    radial-gradient(90% 40% at 50% 112%, rgb(236 138 94 / 0.16), transparent 70%),
+    radial-gradient(70% 55% at 85% -10%, rgb(27 37 66 / 0.85), transparent 70%),
+    radial-gradient(60% 50% at 0% 30%, rgb(18 26 52 / 0.7), transparent 70%),
+    linear-gradient(180deg, #060915 0%, #04060c 55%, #070810 100%);
+}
+.y-title { font-family: var(--font-instrument); font-weight: 400; letter-spacing: -0.01em; line-height: 0.95; }
+.y-card {
+  position: relative;
+  border-radius: 1.25rem;
+  border: 1px solid rgb(216 180 106 / 0.12);
+  background: linear-gradient(180deg, rgb(13 20 40 / 0.86), rgb(8 12 24 / 0.9));
+  box-shadow: inset 0 1px 0 rgb(241 233 214 / 0.04), 0 30px 60px -40px rgb(0 0 0 / 0.9);
+}
+.y-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgb(216 180 106 / 0.62);
+}
+.y-track { background: rgb(141 150 179 / 0.14); }
+.y-fill {
+  background: linear-gradient(90deg, rgb(216 180 106 / 0.55), var(--color-gilt) 70%, var(--color-ivory));
+  box-shadow: 0 0 12px rgb(216 180 106 / 0.35);
+  transform-origin: left;
+  animation: m-grow 1.2s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@layer components {
+.y-input {
+    width: 100%;
+    border-radius: 0.8rem;
+    border: 1px solid rgb(141 150 179 / 0.18);
+    background: rgb(4 6 12 / 0.55);
+    padding: 0.6rem 0.8rem;
+    color: var(--color-ivory);
+    outline: none;
+  }
+  .y-input::placeholder { color: rgb(141 150 179 / 0.55); }
+  .y-input:focus { border-color: rgb(216 180 106 / 0.6); }
+}
+.y-btn {
+  border-radius: 999px;
+  background: var(--color-gilt);
+  color: var(--color-abyss);
+  padding: 0.55rem 1.1rem;
+  font-weight: 700;
+  font-size: 0.875rem;
+  transition: background 0.2s, transform 0.1s;
+}
+.y-btn:hover { background: var(--color-ivory); }
+.y-btn:active { transform: scale(0.96); }
+.y-btn:disabled { opacity: 0.5; }
+.y-ghost {
+  border-radius: 999px;
+  border: 1px solid rgb(216 180 106 / 0.22);
+  padding: 0.45rem 0.9rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: rgb(241 233 214 / 0.8);
+  transition: border-color 0.2s, color 0.2s;
+}
+.y-ghost:hover { border-color: rgb(216 180 106 / 0.6); color: var(--color-ivory); }
+.y-ghost:disabled { opacity: 0.5; }
+
+/* stars: a few twinkle, slowly; the dial draws itself once */
+.y-tw { animation: y-tw 5s ease-in-out infinite; }
+@keyframes y-tw { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+.y-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: y-draw 2.2s cubic-bezier(0.3, 0.6, 0.2, 1) 0.2s forwards; }
+@keyframes y-draw { to { stroke-dashoffset: 0; } }
+.y-rise { animation: y-rise 0.9s ease-out both; }
+@keyframes y-rise { from { opacity: 0; transform: translateY(4px); } }
+.y-now { animation: y-now 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes y-now { 0%, 100% { opacity: 0.55; transform: scale(1); } 50% { opacity: 1; transform: scale(1.35); } }
+.y-room { color-scheme: dark; }
+.y-room .grain { animation: none; opacity: 0.045; }
+@media (prefers-reduced-motion: reduce) {
+  .y-tw, .y-now, .y-rise, .y-fill { animation: none !important; }
+  .y-draw { animation: none; stroke-dashoffset: 0; }
+}
