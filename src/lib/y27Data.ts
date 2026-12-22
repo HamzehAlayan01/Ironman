@@ -36,6 +36,7 @@ function normGoal(r: Record<string, unknown>): Goal {
     title: String(r.title),
     area: isArea(r.area) ? r.area : "body",
     why: str(r.why),
+    avoid: str(r.avoid),
     due: day(r.due),
     status: r.status === "done" || r.status === "dropped" ? r.status : "active",
     source: str(r.source),
@@ -146,7 +147,7 @@ export type Y27View = Awaited<ReturnType<typeof getY27>>;
 export function demoY27(): Y27Data {
   const today = process.env.DEMO_TODAY ?? todayISO();
   const G = (id: string, title: string, area: Goal["area"], due: ISODate | null, extra: Partial<Goal> = {}): Goal => ({
-    id, title, area, why: null, due, status: "active", source: null, target: null, value: 0, unit: null, sort: Number(id.slice(1)), created: "2026-12-22", done_on: null, ...extra,
+    id, title, area, why: null, avoid: null, due, status: "active", source: null, target: null, value: 0, unit: null, sort: Number(id.slice(1)), created: "2026-12-22", done_on: null, ...extra,
   });
   const goals = [
     G("g1", "Run the marathon", "body", "2027-04-02", { source: "42k.race" }),

@@ -44,14 +44,14 @@ const chip = (on: boolean) =>
 // ------------------------------------------------------------------ goals
 
 type Measure = "milestones" | "counter" | "room";
-const blank: GoalInput = { title: "", area: "body", due: "", why: "", source: "", target: "", unit: "" };
+const blank: GoalInput = { title: "", area: "body", due: "", why: "", avoid: "", source: "", target: "", unit: "" };
 
 /** Add or edit a goal: a name, an area, a date, why it matters, and what moves it. */
 export function GoalForm({ goal, jars, onDone }: { goal?: Goal; jars: { id: string; name: string }[]; onDone?: () => void }) {
   const router = useRouter();
   const [f, setF] = useState<GoalInput>(
     goal
-      ? { title: goal.title, area: goal.area, due: goal.due ?? "", why: goal.why ?? "", source: goal.source ?? "", target: goal.target?.toString() ?? "", unit: goal.unit ?? "" }
+      ? { title: goal.title, area: goal.area, due: goal.due ?? "", why: goal.why ?? "", avoid: goal.avoid ?? "", source: goal.source ?? "", target: goal.target?.toString() ?? "", unit: goal.unit ?? "" }
       : blank,
   );
   const [measure, setMeasure] = useState<Measure>(goal?.source ? "room" : goal?.target ? "counter" : "milestones");
@@ -115,6 +115,13 @@ export function GoalForm({ goal, jars, onDone }: { goal?: Goal; jars: { id: stri
         </select>
       )}
       <textarea className="y-input min-h-20 text-sm" placeholder="Why it matters (optional, but it's what you'll reread on a bad week)" value={f.why} onChange={set("why")} maxLength={600} />
+      <textarea
+        className="y-input min-h-20 text-sm"
+        placeholder="If I don't… what does life look like in 3–5 years if I let this one slide? (Part 2b of the doc)"
+        value={f.avoid}
+        onChange={set("avoid")}
+        maxLength={600}
+      />
       <div className="flex items-center gap-3">
         <button className="y-btn" disabled={pending}>
           {goal ? "save" : "add the goal"}

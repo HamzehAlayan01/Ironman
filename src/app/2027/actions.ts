@@ -56,7 +56,7 @@ const amount = (v: unknown) => {
 };
 const source = (v: unknown) => (v === "" || v == null ? null : isSource(v) ? v : (() => { throw new Error("Unknown source"); })());
 
-export type GoalInput = { title: string; area: string; due: string; why: string; source: string; target: string; unit: string };
+export type GoalInput = { title: string; area: string; due: string; why: string; avoid: string; source: string; target: string; unit: string };
 
 function goalRow(f: GoalInput) {
   return {
@@ -64,6 +64,7 @@ function goalRow(f: GoalInput) {
     area: area(f.area),
     due: date(f.due),
     why: text(f.why, 600),
+    avoid: text(f.avoid, 600),
     source: source(f.source),
     target: amount(f.target),
     unit: text(f.unit, 24),

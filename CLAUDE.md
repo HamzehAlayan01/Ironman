@@ -302,6 +302,10 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.
 - **Sources** (`y27Data.ts`, each room read on its own so one failing never breaks this one): `42k.race` (longest run
   / 42.2), `42k.weight` (start → goal weight), `read.books` (books this reading year / `year_books`),
   `cello.lectures` (/120), `money.jar:<id>` (jar balance / target). Whitelisted by `isSource`.
+- **"If I don't" (22 Dec, his ask — the second half of Peterson's Future Authoring):** each goal has `avoid`, the life
+  he'd have in 3–5 years if he lets it slide, written by him (never pre-filled). Shown under the "why" on the goal page
+  (dawn rule), and up to 3 of them ("the other road", nudge goals first) above the Saturday review. The doc has a
+  matching Part 2b and the goal formula ends "If I don't: …".
 - **Review:** weeks run Sat → Fri like 42k (`weekOf`); four questions; a 1–10 per goal (shown open on the quarter
   Saturdays 27 Mar, 26 Jun, 25 Sep, 25 Dec; optional otherwise). One row per week (upsert).
 - **His list:** `MY_LIST` (20 goals from 22 Dec with suggested milestones) loads once into an empty room

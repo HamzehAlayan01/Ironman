@@ -29,6 +29,8 @@ export type Goal = {
   title: string;
   area: Area;
   why: string | null;
+  /** "If I don't": the life he'd have if he lets this one slide (the Future Authoring half, 22 Dec). */
+  avoid: string | null;
   due: ISODate | null;
   status: GoalStatus;
   /** Another room feeds the progress: "42k.race", "42k.weight", "read.books", "cello.lectures", "money.jar:<id>". */

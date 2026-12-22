@@ -33,6 +33,12 @@ export default async function GoalPage({ params }: { params: Promise<{ id: strin
           </div>
           <h2 className="y-title mt-3 text-5xl leading-[1] text-ivory md:text-6xl">{g.title}</h2>
           {g.why && <p className="y-title mt-5 text-2xl italic leading-snug text-gilt/90">“{g.why}”</p>}
+          {g.avoid && (
+            <div className="mt-5 border-l border-dawn/40 pl-4">
+              <div className="font-mono text-[10.5px] uppercase tracking-[0.2em] text-dawn/80">if I don&apos;t</div>
+              <p className="y-title mt-1 text-xl italic leading-snug text-ivory/75">{g.avoid}</p>
+            </div>
+          )}
 
           <div className="mt-8 space-y-2">
             {g.p != null ? (

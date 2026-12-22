@@ -11,6 +11,8 @@ export default async function ReviewPage() {
   const quarter = isQuarterWeek(v.week);
   const nextQuarter = QUARTER_REVIEWS.find((d) => d >= v.data.today);
   const past = v.reviews.filter((r) => r.week !== v.week);
+  // the push from behind: what slipping costs, for the goals that need a nudge (or any with an "if I don't")
+  const warn = v.active.filter((g) => g.avoid).sort((a, b) => Number(b.pace === "nudge") - Number(a.pace === "nudge")).slice(0, 3);
   return (
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.2fr_1fr]">
       <section className="y-card p-6 md:p-8">
@@ -20,6 +22,16 @@ export default async function ReviewPage() {
         <p className="mt-2 mb-6 font-mono text-xs text-haze">
           {quarter ? "Score every goal 1–10 today, then change what isn't working." : nextQuarter ? `Next quarter review: ${day(nextQuarter)}.` : "The year's reviews are done."}
         </p>
+        {warn.length > 0 && (
+          <div className="mb-6 space-y-3 rounded-2xl border border-dawn/20 bg-dawn/[0.04] p-4">
+            <div className="font-mono text-[10.5px] uppercase tracking-[0.2em] text-dawn/80">the other road</div>
+            {warn.map((g) => (
+              <p key={g.id} className="text-sm text-ivory/80">
+                <span className="text-ivory">{g.title}:</span> <span className="y-title text-lg italic">{g.avoid}</span>
+              </p>
+            ))}
+          </div>
+        )}
         <ReviewForm
           key={v.week}
           answers={v.thisReview?.answers ?? EMPTY_ANSWERS}

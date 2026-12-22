@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { expected, isQuarterWeek, isSource, lastScores, MY_LIST, pace, progress, quarterOf, upcoming, weekOf, yearDay, yearFrac, type Goal, type Milestone } from "../src/lib/y27.ts";
 
 const goal = (extra: Partial<Goal> = {}): Goal => ({
-  id: "g", title: "A goal", area: "body", why: null, due: "2027-12-31", status: "active", source: null,
+  id: "g", title: "A goal", area: "body", why: null, avoid: null, due: "2027-12-31", status: "active", source: null,
   target: null, value: 0, unit: null, sort: 0, created: "2026-12-22", done_on: null, ...extra,
 });
 const ms = (id: string, done_on: string | null, due: string | null = null, goal_id = "g"): Milestone => ({ id, goal_id, title: id, due, done_on, sort: 0 });
