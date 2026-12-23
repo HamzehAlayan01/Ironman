@@ -40,7 +40,7 @@ driver) until more rooms exist. New rooms: their own route + layout + look, thei
   Fri long run (must). Peak 30–32 km on Fri 12 Mar, taper from 20 Mar. Cutback weeks W5, W9, W12.
 - **Weeks run Sat → Fri.** W0 = 1–4 Dec (half week), W1 starts Sat 5 Dec, W17 ends on race day.
 - Saturday meal prep is a must. Thursday is rest (walk + mobility) — including Thu 10 Dec (he removed the moved legs day).
-- Key lifts tracked on Train: Incline DB press (kg per hand, replaced bench), hack squat/squat, row, OHP, pull-ups, EZ curl.
+- Key lifts tracked on Train: Incline DB press (kg per hand, replaced bench), hack squat/squat, row, DB shoulder press (kg per hand, replaced OHP on 23 Dec — old OHP sets stay in the log but get no card, so barbell and dumbbell PRs never mix), pull-ups, EZ curl.
 - Schedule: flexible 9-hour job (start 7–11, leave 4–8, 30–60 min commute); second job Sun + Tue 6:30–9:30 PM; Fri/Sat off.
 - **Habits (7, his call on 1 Dec):** diet on target (kcal + keto carbs), protein, training as planned (lift and/or run;
   rest day = walk + mobility tick), 6.5k steps, window/fast, supplements (one habit, ticked as creatine 5 g, magnesium,

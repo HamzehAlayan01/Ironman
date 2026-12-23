@@ -165,7 +165,7 @@ export const LIFTS = [
   "Incline DB press",
   "Hack squat / squat",
   "Row",
-  "Overhead press",
+  "DB shoulder press",
   "Pull-ups",
   "EZ-bar curl",
 ] as const;

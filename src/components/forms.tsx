@@ -65,7 +65,7 @@ export function StrengthForm({ today }: { today: ISODate }) {
           ))}
         </select>
         <input name="date" type="date" defaultValue={today} className={input} />
-        <input name="kg" inputMode="decimal" placeholder={lift === "Pull-ups" ? "+kg (0)" : "kg"} className={input} />
+        <input name="kg" inputMode="decimal" placeholder={lift === "Pull-ups" ? "+kg (0)" : /DB/.test(lift) ? "kg per hand" : "kg"} className={input} />
         <input name="reps" inputMode="numeric" placeholder="reps" required className={input} />
       </div>
       <div className="flex items-center justify-between">
