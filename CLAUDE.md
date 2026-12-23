@@ -23,7 +23,7 @@ driver) until more rooms exist. New rooms: their own route + layout + look, thei
 - **Diet:** keto Sun 6 Dec → Fri 26 Feb, kept through Ramadan: **< 50 g net carbs the first week (6–12 Dec, his ask on
   6 Dec — still learning what carbs are in food), then ≤ 30 g, and ≤ 50 g from Wed 23 Dec** (his ask: 30 was too low to
   live with; `KEY.carbs50`, same kcal, 9 g less fat; 13–22 Dec stay 30 so history isn't re-scored; `KEY.ketoEase`,
-  `plan.carbCap`; the Claude Sheet's habit formula still says 30 unless he changes it). Carbs come back Sat 27 Feb,
+  `plan.carbCap`). Carbs come back Sat 27 Feb,
   carb load Wed 31 Mar – Thu 1 Apr. 16:8 eating window outside Ramadan. Macros per day type in `MACROS`.
 - **Ramadan ≈ 8 Feb – 8 Mar 2027** (moon sighting may shift a day; Eid ≈ 9 Mar). He fasts; 2 meals + a shake.
   Lifting moves to after iftar on Sat/Mon/Wed/Thu (Sun/Tue clash with his second job). Long runs after iftar, cap 26 km.
@@ -49,7 +49,7 @@ driver) until more rooms exist. New rooms: their own route + layout + look, thei
   check-ins every second Saturday (`CHECKIN_DATES`).
 - Uses Android (PWA install via Chrome). Lives in Amman → all "today" logic uses `Asia/Amman`.
 
-The same plan also lives in a Claude Sheet ("Road to 42K Tracker"). `tests/plan.test.ts` checks the weekly km against it
+The same plan also lives in a Claude Sheet ("Road to 42K Tracker") — he doesn't use it (23 Dec); the app is the tracker. `tests/plan.test.ts` checks the weekly km against it
 (W0…W17 = 25.1, 18, 22, 25, 27, 23, 31, 34, 36, 28, 30, 35, 27, 37, 43, 38, 28, 51.2). Change both or neither.
 
 ## Game design decisions (keep these unless he asks)
