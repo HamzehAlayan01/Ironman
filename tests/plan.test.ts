@@ -89,3 +89,15 @@ test("keto eases in: under 50 g the first week (6–12 Dec), 30 g from Sun 13 De
   assert.equal(scoreDay(day as never, p).habits.diet, true);
   assert.equal(scoreDay({ ...day, date: "2026-12-15", net_carbs: 45 } as never, planFor("2026-12-15")).habits.diet, false);
 });
+
+test("from 23 Dec keto is ≤ 50 g net (his ask), 13–22 Dec keep 30 so history isn't re-scored", () => {
+  assert.equal(planFor("2026-12-22").carbCap, 30);
+  assert.equal(planFor("2026-12-23").carbCap, 50);
+  assert.equal(planFor("2027-02-20").carbCap, 50); // Ramadan keto too
+  assert.equal(planFor("2027-02-27").carbCap, null); // carbs back
+  const p = planFor("2026-12-23");
+  assert.equal(p.macros.carbs, 50);
+  assert.equal(p.macros.kcal, planFor("2026-12-22").macros.kcal);
+  const day = { date: "2026-12-23", steps: 7000, protein: 185, kcal: 2300, net_carbs: 45, window_kept: true, sleep_h: 7, weight: null, lift_done: true, run_km: null };
+  assert.equal(scoreDay(day as never, p).habits.diet, true);
+});

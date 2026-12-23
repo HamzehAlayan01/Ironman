@@ -9,6 +9,7 @@ export const KEY = {
   week1: "2026-12-05",
   ketoStart: "2026-12-06",
   ketoEase: "2026-12-12", // his ask (6 Dec): the first keto week is < 50 g while he learns what carbs are in food, then 30
+  carbs50: "2026-12-23", // his ask (23 Dec): 30 g was too low to live with — ≤ 50 g from here on (13–22 Dec keep 30)
   ketoEnd: "2027-02-26",
   ramadanStart: "2027-02-08", // ≈ moon sighting
   ramadanEnd: "2027-03-08",
@@ -63,7 +64,7 @@ export type DayPlan = {
   dayType: string;
   macros: Macros;
   keto: boolean;
-  /** Net-carb ceiling on keto days: 50 g the first week (Sun 6 – Sat 12 Dec), 30 g after. null off keto. */
+  /** Net-carb ceiling on keto days: 50 g the first week (Sun 6 – Sat 12 Dec), 30 g 13–22 Dec, 50 g from 23 Dec. null off keto. */
   carbCap: number | null;
   ramadan: boolean;
   lift: string;
@@ -297,10 +298,12 @@ function cueFor(d: ISODate, lift: string, liftPlanned: boolean, km: number | nul
   return parts.join(" · ") + ".";
 }
 
-/** The first keto week: 50 g carbs instead of 30, the same calories (a little less fat). */
+/** 50 g carbs instead of 30 (same calories, a little less fat): the first keto week, and every keto day from 23 Dec. */
+const fifty = (d: ISODate) => (d >= KEY.ketoStart && d <= KEY.ketoEase) || d >= KEY.carbs50;
 function easing(d: ISODate, m: Macros): Macros {
-  if (!m || d < KEY.ketoStart || d > KEY.ketoEase || m.carbs !== 30) return m;
-  return { ...m, carbs: 50, fat: m.fat - 9, note: "Keto week 1 — under 50 g while you learn the carbs" };
+  if (!m || !fifty(d) || m.carbs !== 30) return m;
+  const note = d <= KEY.ketoEase ? "Keto week 1 — under 50 g while you learn the carbs" : `${m.note} · keto ≤ 50 g net`;
+  return { ...m, carbs: 50, fat: m.fat - 9, note };
 }
 
 /** A Saturday check-in answer. `kcal` = the total calorie change in force after a "yes" (e.g. −150), applied from the next day. */
@@ -340,7 +343,7 @@ export function planFor(d: ISODate): DayPlan {
     dayType: dt,
     macros: easing(d, MACROS[dt]),
     keto: dt.startsWith("Keto"),
-    carbCap: dt.startsWith("Keto") ? (d <= KEY.ketoEase ? 50 : 30) : null,
+    carbCap: dt.startsWith("Keto") ? (fifty(d) ? 50 : 30) : null,
     ramadan: isRamadan(d),
     lift,
     liftPlanned: /^(Legs|Push|Pull|Arms|Upper)/.test(lift),
@@ -394,7 +397,7 @@ export type Chapter = { n: number; id: string; title: string; from: ISODate; col
 export const CHAPTERS: Chapter[] = [
   { n: 1, id: "half", title: "the half", from: KEY.start, color: "#f0a43a", rules: ["First 5 km slow.", "Water at the car, every lap.", "Finish. The time doesn't matter."] },
   { n: 2, id: "recovery", title: "recovery", from: "2026-12-05", color: "#5fb4ff", rules: ["Everything easy.", "Keto starts Sunday. Salt your food.", "Patience is the workout."] },
-  { n: 3, id: "keto", title: "keto build", from: "2026-12-19", color: "#3ddc84", rules: ["30 g net carbs. Count the sauces.", "The Friday long run doesn't move.", "Meal prep Saturday, or the week falls apart."] },
+  { n: 3, id: "keto", title: "keto build", from: "2026-12-19", color: "#3ddc84", rules: ["50 g net carbs at most. Count the sauces.", "The Friday long run doesn't move.", "Meal prep Saturday, or the week falls apart."] },
   { n: 4, id: "ramadan", title: "ramadan", from: KEY.ramadanStart, color: "#a78bfa", rules: ["Two meals and a shake. Protein first.", "Lift 1–1.5 h after iftar.", "Long runs after iftar, headlamp on."] },
   { n: 5, id: "peak", title: "the peak", from: "2027-03-09", color: "#ef4565", rules: ["Carbs are fuel now. Practise the gels.", "30–32 km on Friday: the full rehearsal.", "Legs light. Nothing heroic in the gym."] },
   { n: 6, id: "taper", title: "taper", from: KEY.taper, color: "#2dd4bf", rules: ["Less volume, same rhythm.", "Feeling flat is normal. Trust it.", "No new shoes, food or ideas."] },

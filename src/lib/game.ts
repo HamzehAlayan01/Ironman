@@ -661,7 +661,7 @@ export function computeGame(input: GameInput) {
   const STATIONS: { date: ISODate; name: string; note: string; km?: number }[] = [
     { date: KEY.start, name: "Start", note: `${s.start_weight} kg, day one` },
     { date: KEY.half, name: "Half marathon", note: "21.1 km, solo", km: 21 },
-    { date: KEY.ketoStart, name: "Keto starts", note: "< 50 g the first week, then ≤ 30 g" },
+    { date: KEY.ketoStart, name: "Keto starts", note: "< 50 g the first week, ≤ 30 g, then ≤ 50 g from 23 Dec" },
     { date: "2026-12-20", name: "Fat-adapted", note: "keto flu behind you" },
     { date: "2027-01-15", name: "First 20K", note: "long run hits 20", km: 20 },
     { date: KEY.ramadanStart, name: "Ramadan", note: "lift after iftar" },
