@@ -508,8 +508,7 @@ create table if not exists public.life_entries (
   story          text,
   spoken         text,
   created_at     timestamptz not null default now(),
-  updated_at     timestamptz not null default now(),
-  unique (user_id, date)
+  updated_at     timestamptz not null default now()
 );
 -- every saved version of a story (restore = a new current text; nothing is ever overwritten without a copy)
 create table if not exists public.life_versions (
@@ -560,3 +559,13 @@ begin
          using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id)', t);
   end loop;
 end $$;
+
+-- stories from any time (29 Dec): old memories that don't belong to the day they're written. One "day" row per date
+-- still (partial unique index), as many memories as he likes.
+alter table public.life_entries add column if not exists kind text not null default 'day';
+alter table public.life_entries add column if not exists happened text;
+do $$ begin
+  alter table public.life_entries add constraint life_entries_kind check (kind in ('day', 'memory'));
+exception when duplicate_object then null; end $$;
+alter table public.life_entries drop constraint if exists life_entries_user_id_date_key;
+create unique index if not exists life_entries_one_day on public.life_entries (user_id, date) where kind = 'day';

@@ -3,7 +3,7 @@ import { BookTip } from "@/components/LifeBits";
 import { EntryCard } from "@/components/LifeLibrary";
 import { WeekReview } from "@/components/LifeWeek";
 import { addDays, isISODate } from "@/lib/dates";
-import { resurfaceOne, weekOf } from "@/lib/life";
+import { daysOnly, resurfaceOne, weekOf } from "@/lib/life";
 import { getLife } from "@/lib/lifeData";
 
 const fmt = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).toLowerCase();
@@ -13,7 +13,7 @@ export default async function Week({ searchParams }: { searchParams: Promise<{ w
   const life = await getLife();
   const { today, entries, weeks } = life;
   const wk = weekOf(isISODate(w) && w <= today ? w : today);
-  const inWeek = entries.filter((e) => e.date >= wk.start && e.date <= wk.end);
+  const inWeek = daysOnly(entries).filter((e) => e.date >= wk.start && e.date <= wk.end);
   const saved = weeks.find((x) => x.week === wk.start);
   const back = resurfaceOne(entries.filter((e) => e.date < wk.start), today);
   const backEntry = back ? entries.find((e) => e.id === back.id) : null;

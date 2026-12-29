@@ -14,8 +14,14 @@ export const STATUS_WORD: Record<LifeStatus, string> = {
 };
 export type Beats = { orient?: string; situation?: string; build?: string; turn?: string; ending?: string };
 export type Coach = Partial<Record<CoachKey, string>>;
+export type EntryKind = "day" | "memory";
 export type Entry = {
   id: string;
+  /** a day's moment, or a story from any time (old memories — not tied to the day it was written) */
+  kind: EntryKind;
+  /** for memories: when it happened, in his words ("summer 2014", "grade 5") */
+  happened: string | null;
+  /** day: the day itself · memory: the day he wrote it down (for sorting) */
   date: ISODate;
   title: string | null;
   body: string | null;
@@ -93,10 +99,10 @@ export function nextQuestion(c: Coach): number | null {
 }
 
 /** What's still missing from the raw moment — said as questions, never guessed. */
-export function gaps(e: Pick<Entry, "body" | "place" | "time" | "people" | "coach">): string[] {
+export function gaps(e: Pick<Entry, "body" | "place" | "time" | "people" | "coach"> & { happened?: string | null }): string[] {
   const out: string[] = [];
   if (!e.place && !/\b(at|in|on)\s+(the|a|my)\b/i.test(e.body ?? "")) out.push("Where were you? A listener needs to stand somewhere.");
-  if (!e.time && !/\b(morning|noon|afternoon|evening|night|am|pm|\d{1,2}:\d{2})\b/i.test(e.body ?? "")) out.push("When was it — roughly what time of day?");
+  if (!e.time && !e.happened && !/\b(morning|noon|afternoon|evening|night|am|pm|\d{1,2}:\d{2})\b/i.test(e.body ?? "")) out.push("When was it — roughly what time of day?");
   if (!(e.coach.turn ?? "").trim()) out.push("Which exact moment did it change? (the coach's fourth question)");
   if (!(e.coach.want ?? "").trim()) out.push("What did you want going in?");
   return out;
@@ -166,6 +172,9 @@ export const REVIEW_QS = [
 // ---------------------------------------------------------------- consistency without pressure
 
 /** The last `n` days, newest last, with whether each has an entry. */
+/** Days only — memories never fill a day in the strip or the week. */
+export const daysOnly = <T extends Pick<Entry, "kind">>(es: T[]) => es.filter((e) => e.kind === "day");
+
 export function strip(dates: Set<ISODate>, today: ISODate, n = 21) {
   return [...Array(n)].map((_, k) => {
     const d = addDays(today, k - (n - 1));
@@ -207,11 +216,12 @@ export function themes(entries: Pick<Entry, "tags" | "people" | "emotions" | "pl
 }
 
 /** Library filter, all client-side: text, status, tag, person, feeling, place, date range. */
-export type LibFilter = { q?: string; status?: LifeStatus | "stories" | ""; tag?: string; person?: string; emotion?: string; place?: string; from?: ISODate; to?: ISODate };
+export type LibFilter = { kind?: EntryKind | ""; q?: string; status?: LifeStatus | "stories" | ""; tag?: string; person?: string; emotion?: string; place?: string; from?: ISODate; to?: ISODate };
 export function filterEntries<T extends Entry>(entries: T[], f: LibFilter): T[] {
   const q = (f.q ?? "").trim().toLowerCase();
   const eq = (a: string, b?: string) => !b || a.toLowerCase() === b.toLowerCase();
   return entries.filter((e) => {
+    if (f.kind && e.kind !== f.kind) return false;
     if (f.status === "stories" ? !["seed", "progress", "ready", "told"].includes(e.status) : f.status && e.status !== f.status) return false;
     if (f.tag && !e.tags.some((t) => eq(t, f.tag))) return false;
     if (f.person && !e.people.some((p) => eq(p, f.person))) return false;
@@ -220,7 +230,7 @@ export function filterEntries<T extends Entry>(entries: T[], f: LibFilter): T[] 
     if (f.from && e.date < f.from) return false;
     if (f.to && e.date > f.to) return false;
     if (q) {
-      const hay = [e.title, e.body, e.story, e.spoken, e.place, ...e.tags, ...(e.people_private ? [] : e.people), ...e.emotions].join(" ").toLowerCase();
+      const hay = [e.title, e.body, e.happened, e.story, e.spoken, e.place, ...e.tags, ...(e.people_private ? [] : e.people), ...e.emotions].join(" ").toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;

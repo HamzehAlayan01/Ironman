@@ -8,8 +8,8 @@ const VIEWS = [
   { v: "themes", label: "what keeps coming back" },
 ] as const;
 
-export default async function Library({ searchParams }: { searchParams: Promise<{ v?: string }> }) {
-  const { v } = await searchParams;
+export default async function Library({ searchParams }: { searchParams: Promise<{ v?: string; k?: string }> }) {
+  const { v, k } = await searchParams;
   const view = v === "seeds" || v === "themes" ? v : "all";
   const { entries } = await getLife();
   return (
@@ -20,9 +20,12 @@ export default async function Library({ searchParams }: { searchParams: Promise<
             {x.label}
           </Link>
         ))}
+        <Link href="/life/memory" className="ml-auto text-sheet/80 hover:text-sheet">
+          + a story from any time
+        </Link>
       </div>
       {entries.length ? (
-        <LifeLibrary entries={entries} view={view} />
+        <LifeLibrary entries={entries} view={view} kind={k === "memory" || k === "day" ? k : undefined} />
       ) : (
         <div className="sheet px-6 py-6">
           <p className="font-literata text-lg text-quill">The shelf is empty for now.</p>

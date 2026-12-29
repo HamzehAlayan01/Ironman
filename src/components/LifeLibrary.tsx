@@ -13,10 +13,10 @@ export function EntryCard({ e }: { e: Entry }) {
   return (
     <Link href={`/life/m/${e.id}`} className="sheet l-veil block px-4 py-3 transition hover:-translate-y-px">
       <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-pencil">
-        <span>{day(e.date)}</span>
+        <span>{e.kind === "memory" ? `from any time${e.happened ? ` · ${e.happened}` : ""}` : day(e.date)}</span>
         <span className="inline-flex items-center gap-1.5">
           <StatusDot s={e.status} />
-          {STATUS_WORD[e.status]}
+          {e.kind === "memory" && e.status === "none" ? "just a memory" : STATUS_WORD[e.status]}
         </span>
       </div>
       <div className="mt-1 font-literata text-[16px] font-semibold leading-snug text-quill">{firstLine(e)}</div>
@@ -36,8 +36,8 @@ export function EntryCard({ e }: { e: Entry }) {
 
 const SEED_COLS: LifeStatus[] = ["seed", "progress", "ready", "told"];
 
-export function LifeLibrary({ entries, view }: { entries: Entry[]; view: "all" | "seeds" | "themes" }) {
-  const [f, setF] = useState<LibFilter>({});
+export function LifeLibrary({ entries, view, kind }: { entries: Entry[]; view: "all" | "seeds" | "themes"; kind?: "memory" | "day" }) {
+  const [f, setF] = useState<LibFilter>(kind ? { kind } : {});
   const opts = useMemo(() => {
     const uniq = (xs: string[]) => [...new Set(xs.map((x) => x.toLowerCase()))].sort();
     return {
@@ -56,7 +56,7 @@ export function LifeLibrary({ entries, view }: { entries: Entry[]; view: "all" |
       .sort((a, b) => a.date.localeCompare(b.date))
       .map((e) =>
         [
-          `## ${e.date}${e.title ? ` — ${e.title}` : ""}`,
+          `## ${e.kind === "memory" ? `from any time${e.happened ? ` (${e.happened})` : ""}` : e.date}${e.title ? ` — ${e.title}` : ""}`,
           e.body ?? "",
           [e.place && `where: ${e.place}`, e.time && `when: ${e.time}`, e.people.length && `who: ${shownPeople(e).join(", ")}`, e.emotions.length && `felt: ${e.emotions.join(", ")}`, e.tags.length && `tags: ${e.tags.join(", ")}`, `status: ${STATUS_WORD[e.status]}`]
             .filter(Boolean)
@@ -146,6 +146,14 @@ export function LifeLibrary({ entries, view }: { entries: Entry[]; view: "all" |
         <label className="block">
           <span className="l-label">search</span>
           <input value={f.q ?? ""} onChange={(e) => set("q", e.target.value)} placeholder="a word, a place…" className="l-input mt-1" />
+        </label>
+        <label className="block">
+          <span className="l-label">kind</span>
+          <select value={f.kind ?? ""} onChange={(e) => set("kind", e.target.value)} className="l-input mt-1">
+            <option value="">days and stories from any time</option>
+            <option value="day">a day&apos;s moments</option>
+            <option value="memory">stories from any time</option>
+          </select>
         </label>
         <label className="block">
           <span className="l-label">status</span>

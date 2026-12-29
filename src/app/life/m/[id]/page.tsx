@@ -31,13 +31,14 @@ export default async function Moment({ params, searchParams }: { params: Promise
         ? "shape"
         : "coach";
   const people = shownPeople(entry);
+  const memoryHref = entry.kind === "memory" ? `/life/memory?id=${entry.id}` : null;
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <Link href={`/life?d=${entry.date}`} className="font-mono text-[11px] l-on-desk hover:text-sheet">
-            ← {long(entry.date)}
+          <Link href={memoryHref ?? `/life?d=${entry.date}`} className="font-mono text-[11px] l-on-desk hover:text-sheet">
+            ← {entry.kind === "memory" ? `a story from any time${entry.happened ? ` · ${entry.happened}` : ""}` : long(entry.date)}
           </Link>
           <h2 className="mt-1 font-literata text-3xl font-semibold tracking-tight text-sheet md:text-4xl">{entry.title || "an untitled moment"}</h2>
           <p className="mt-1 inline-flex items-center gap-2 font-mono text-[12px] l-on-desk">
@@ -63,6 +64,7 @@ export default async function Moment({ params, searchParams }: { params: Promise
             </summary>
             <p className="l-veil mt-2 whitespace-pre-wrap font-literata text-[15px] leading-relaxed text-quill">{entry.body || "(nothing written yet)"}</p>
             <dl className="mt-3 space-y-1 font-mono text-[11px] text-pencil">
+              {entry.happened && <div>happened · {entry.happened}</div>}
               {entry.time && <div>when · {entry.time}</div>}
               {entry.place && <div>where · {entry.place}</div>}
               {people.length > 0 && <div>who · {people.join(", ")}</div>}
@@ -70,7 +72,7 @@ export default async function Moment({ params, searchParams }: { params: Promise
               {entry.senses && <div className="font-literata text-[13px] italic">“{entry.senses}”</div>}
               {entry.retell && <div className="font-literata text-[13px] italic text-quill/80">note: {entry.retell}</div>}
             </dl>
-            <Link href={`/life?d=${entry.date}`} className="mt-3 inline-block font-mono text-[11px] text-pencil underline-offset-2 hover:text-quill hover:underline">
+            <Link href={memoryHref ?? `/life?d=${entry.date}`} className="mt-3 inline-block font-mono text-[11px] text-pencil underline-offset-2 hover:text-quill hover:underline">
               edit the original
             </Link>
           </details>

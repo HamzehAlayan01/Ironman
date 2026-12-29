@@ -47,7 +47,7 @@ const fail = (e: { message: string } | null): Res | null => (e ? { ok: false, er
 
 /** Everything the capture screen, coach and workshop can change, validated field by field. */
 export type EntryPatch = Partial<{
-  title: string; body: string; time: string; place: string; people: string[]; people_private: boolean; emotions: string[];
+  title: string; happened: string; body: string; time: string; place: string; people: string[]; people_private: boolean; emotions: string[];
   senses: string; tags: string[]; status: LifeStatus; retell: string; coach: Record<string, string>; beats: Record<string, string>;
   story: string; spoken: string;
 }>;
@@ -55,6 +55,7 @@ export type EntryPatch = Partial<{
 function clean(p: EntryPatch) {
   const row: Record<string, unknown> = {};
   if ("title" in p) row.title = text(p.title, 200);
+  if ("happened" in p) row.happened = text(p.happened, 120);
   if ("body" in p) row.body = text(p.body, 20000);
   if ("time" in p) row.time = text(p.time, 60);
   if ("place" in p) row.place = text(p.place, 120);
@@ -84,16 +85,34 @@ function clean(p: EntryPatch) {
 /**
  * Autosave for one day's moment: creates the day's row on the first keystroke, then patches it.
  * No page refresh (the editor already shows what was typed) — that keeps typing smooth.
+ * (Not an upsert: "one row per day" is a partial unique index — days only — which PostgREST can't target.)
  */
-export async function saveDay(date: string, patch: EntryPatch): Promise<Res> {
+export async function saveDay(date: string, patch: EntryPatch, id?: string | null): Promise<Res> {
   return run(async ({ db, uid }) => {
     if (!isISODate(date) || date > todayISO()) throw new Error("Bad date");
     const row = { ...clean(patch), updated_at: new Date().toISOString() };
-    const { data, error } = await db
-      .from("life_entries")
-      .upsert({ user_id: uid, date, ...row }, { onConflict: "user_id,date" })
-      .select("id,updated_at")
-      .single();
+    let target = id ? uuid(id) : null;
+    if (!target) {
+      const found = await db.from("life_entries").select("id").eq("kind", "day").eq("date", date).maybeSingle();
+      if (found.error) return { ok: false, error: found.error.message };
+      target = found.data ? String(found.data.id) : null;
+    }
+    const q = target
+      ? db.from("life_entries").update(row).eq("id", target)
+      : db.from("life_entries").insert({ user_id: uid, kind: "day", date, ...row });
+    const { data, error } = await q.select("id,updated_at").single();
+    return fail(error) ?? { ok: true, id: String(data?.id), at: String(data?.updated_at) };
+  }, false);
+}
+
+/** A story from any time: created on the first keystroke (dated the day it's written, for sorting), then patched. */
+export async function saveMemory(id: string | null, patch: EntryPatch): Promise<Res> {
+  return run(async ({ db, uid }) => {
+    const row = { ...clean(patch), updated_at: new Date().toISOString() };
+    const q = id
+      ? db.from("life_entries").update(row).eq("id", uuid(id)).eq("kind", "memory")
+      : db.from("life_entries").insert({ user_id: uid, kind: "memory", date: todayISO(), ...row });
+    const { data, error } = await q.select("id,updated_at").single();
     return fail(error) ?? { ok: true, id: String(data?.id), at: String(data?.updated_at) };
   }, false);
 }

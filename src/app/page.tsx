@@ -19,7 +19,7 @@ export const dynamic = "force-dynamic";
  */
 export default async function Home() {
   const [{ data, game }, money, read, cello, y27, life] = await Promise.all([getApp(), getMoney(), getRead(), getCello(), getY27(), getLife()]);
-  const lifeToday = life.entries.find((e) => e.date === life.today) ?? null;
+  const lifeToday = life.entries.find((e) => e.kind === "day" && e.date === life.today) ?? null;
   const lifeLast = life.entries[0] ?? null;
   const lifeSeeds = life.entries.filter((e) => e.status === "seed" || e.status === "progress" || e.status === "ready").length;
   const y27Next = y27.next[0] ?? null;

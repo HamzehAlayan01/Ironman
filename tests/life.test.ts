@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { checks, COACH, diffWords, filterEntries, gapBefore, gaps, nextQuestion, promptsFor, PROMPTS, reminderIcs, resurfaceOne, shownPeople, strip, themes, weekOf, type Entry } from "../src/lib/life.ts";
 
 const entry = (date: string, extra: Partial<Entry> = {}): Entry => ({
-  id: date, date, title: null, body: null, time: null, place: null, people: [], people_private: false, emotions: [], senses: null, tags: [],
+  id: date, kind: "day", happened: null, date, title: null, body: null, time: null, place: null, people: [], people_private: false, emotions: [], senses: null, tags: [],
   status: "none", retell: null, coach: {}, beats: {}, story: null, spoken: null, updated_at: `${date}T10:00:00Z`, ...extra,
 });
 
@@ -90,4 +90,14 @@ test("storyworthy: every coach question and beat points at a real tool; weak ope
   assert.equal(weakOpening("I'm standing at the bus stop with a cello case and no umbrella."), null);
   assert.equal(weakOpening(""), null);
   assert.equal(flbwFor("2027-01-05").length, FLBW_SUBJECTS.length);
+});
+
+test("stories from any time: never fill a day, filter by kind, 'when it happened' answers the when-gap", async () => {
+  const { daysOnly } = await import("../src/lib/life.ts");
+  const es = [entry("2027-01-01"), entry("2027-01-01", { id: "m1", kind: "memory", happened: "summer 2009", body: "the bike with no brakes" })];
+  assert.deepEqual(daysOnly(es).map((e) => e.id), ["2027-01-01"]);
+  assert.equal(filterEntries(es, { kind: "memory" }).length, 1);
+  assert.equal(filterEntries(es, { q: "2009" }).length, 1);
+  const g = gaps({ ...es[1], coach: {} });
+  assert.ok(!g.some((x) => x.startsWith("When was it")));
 });

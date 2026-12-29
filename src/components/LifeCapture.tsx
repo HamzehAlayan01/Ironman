@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { deleteEntry, saveDay, type EntryPatch } from "@/app/life/actions";
+import { deleteEntry, saveDay, saveMemory, type EntryPatch } from "@/app/life/actions";
 import { EMOTIONS, type Entry, type LifeStatus } from "@/lib/life";
 import { flbwFor } from "@/lib/storyworthy";
 import { BookTip, SavedMark, StatusChips, TwoTap, useAutosave, useRun } from "./LifeBits";
@@ -14,10 +14,34 @@ const splitList = (t: string) => t.split(",").map((x) => x.trim()).filter(Boolea
  * Autosaves ~1 s after typing stops (and when the phone locks or the tab hides); a copy stays on this phone until the
  * server says it's saved, so a dropped connection never eats a sentence.
  */
-export function LifeCapture({ date, dayLabel, entry, prompts, demo }: { date: string; dayLabel: string; entry: Entry | null; prompts: string[]; demo: boolean }) {
-  const [id, setId] = useState(entry?.id ?? null);
+export function LifeCapture({
+  date,
+  dayLabel,
+  entry,
+  prompts,
+  demo,
+  memory = false,
+}: {
+  date: string;
+  dayLabel: string;
+  entry: Entry | null;
+  prompts: string[];
+  demo: boolean;
+  /** a story from any time instead of a day's moment */
+  memory?: boolean;
+}) {
+  const [id, setIdState] = useState(entry?.id ?? null);
+  const idRef = useRef<string | null>(entry?.id ?? null);
+  const setId = (v: string) => {
+    if (idRef.current === v) return;
+    idRef.current = v;
+    setIdState(v);
+    // a new memory gets its own address once it exists, so a reload keeps it
+    if (memory) window.history.replaceState(null, "", `/life/memory?id=${v}`);
+  };
   const [f, setF] = useState({
     title: entry?.title ?? "",
+    happened: entry?.happened ?? "",
     body: entry?.body ?? "",
     time: entry?.time ?? "",
     place: entry?.place ?? "",
@@ -40,9 +64,9 @@ export function LifeCapture({ date, dayLabel, entry, prompts, demo }: { date: st
   const subjects = flbwFor(date);
   const [custom, setCustom] = useState("");
   const [draft, setDraft] = useState<(typeof f & { _t: number }) | null>(null);
-  const key = `life-draft:${date}`;
+  const [key] = useState(() => (memory ? `life-draft:memory:${entry?.id ?? "new"}` : `life-draft:${date}`));
   const { state, queue, flush } = useAutosave<EntryPatch>(async (p) => {
-    const r = await saveDay(date, p);
+    const r = memory ? await saveMemory(idRef.current, p) : await saveDay(date, p, idRef.current);
     if (r.ok && r.id) setId(r.id);
     return r;
   });
@@ -117,6 +141,17 @@ export function LifeCapture({ date, dayLabel, entry, prompts, demo }: { date: st
         className="mt-3 w-full bg-transparent font-literata text-2xl font-semibold tracking-tight text-quill outline-none placeholder:font-normal placeholder:italic placeholder:text-pencil/55 md:text-3xl"
         aria-label="title"
       />
+      {memory && (
+        <label className="mt-2 flex flex-wrap items-baseline gap-2">
+          <span className="l-label">when did it happen?</span>
+          <input
+            value={f.happened}
+            onChange={(e) => set("happened", e.target.value)}
+            placeholder="summer 2014, grade 5…"
+            className="l-input !w-auto min-w-0 flex-1 !bg-transparent"
+          />
+        </label>
+      )}
 
       {stuck && (
         <div className="mt-3 border-l-2 border-ribbon/60 pl-3 font-literata text-[15px] italic text-quill/80">
@@ -159,7 +194,7 @@ export function LifeCapture({ date, dayLabel, entry, prompts, demo }: { date: st
         ref={body}
         value={f.body}
         onChange={(e) => set("body", e.target.value)}
-        placeholder="If you had to tell a story from today, what would it be? One line is enough."
+        placeholder={memory ? "What happened? Start wherever the memory starts — it can be messy." : "If you had to tell a story from today, what would it be? One line is enough."}
         className="l-write l-lined mt-3 min-h-[9.5em] [field-sizing:content]"
         aria-label="the moment"
       />
@@ -196,7 +231,7 @@ export function LifeCapture({ date, dayLabel, entry, prompts, demo }: { date: st
         </span>
       </div>
 
-      {!f.body.trim() && (
+      {!f.body.trim() && !memory && (
         <div className="mt-3">
           <BookTip id="homework" />
         </div>
@@ -268,7 +303,7 @@ export function LifeCapture({ date, dayLabel, entry, prompts, demo }: { date: st
         {id && !demo && (
           <div className="mt-5 text-right">
             {del.note}
-            <TwoTap label="let this day go" sure="delete it for good? tap again" disabled={del.pending} onConfirm={() => del.run(() => deleteEntry(id), () => location.assign("/life"))} />
+            <TwoTap label={memory ? "let this story go" : "let this day go"} sure="delete it for good? tap again" disabled={del.pending} onConfirm={() => del.run(() => deleteEntry(id), () => location.assign(memory ? "/life/library" : "/life"))} />
           </div>
         )}
       </details>

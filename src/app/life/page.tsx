@@ -3,7 +3,7 @@ import { EntryCard } from "@/components/LifeLibrary";
 import { LifeCapture } from "@/components/LifeCapture";
 import { ReminderCard } from "@/components/LifeBits";
 import { isISODate } from "@/lib/dates";
-import { gapBefore, promptsFor, resurfaceOne, strip, weekOf } from "@/lib/life";
+import { daysOnly, gapBefore, promptsFor, resurfaceOne, strip, weekOf } from "@/lib/life";
 import { getLife } from "@/lib/lifeData";
 
 const long = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).toLowerCase();
@@ -13,14 +13,15 @@ export default async function LifeToday({ searchParams }: { searchParams: Promis
   const { d } = await searchParams;
   const life = await getLife();
   const { today, entries } = life;
+  const days_ = daysOnly(entries);
   const date = isISODate(d) && d <= today ? d : today;
-  const entry = entries.find((e) => e.date === date) ?? null;
-  const dates = entries.map((e) => e.date);
+  const entry = days_.find((e) => e.date === date) ?? null;
+  const dates = days_.map((e) => e.date);
   const days = strip(new Set(dates), today, 21);
   const gap = gapBefore(dates, today);
   const hasToday = dates.includes(today);
   const week = weekOf(today);
-  const thisWeek = entries.filter((e) => e.date >= week.start && e.date <= week.end).length;
+  const thisWeek = days_.filter((e) => e.date >= week.start && e.date <= week.end).length;
   const seeds = entries.filter((e) => e.status === "seed" || e.status === "progress" || e.status === "ready");
   const back = resurfaceOne(entries, today);
   const backEntry = back ? entries.find((e) => e.id === back.id) : null;
@@ -44,6 +45,9 @@ export default async function LifeToday({ searchParams }: { searchParams: Promis
         <section aria-label="the last three weeks" className="pt-1">
           <div className="mb-2 flex items-baseline justify-between font-mono text-[11px] l-on-desk">
             <span>tap a day to add or open it</span>
+            <Link href="/life/memory" className="text-sheet/80 underline-offset-2 hover:text-sheet hover:underline">
+              + a story from any time
+            </Link>
             {date !== today && (
               <Link href="/life" className="underline-offset-2 hover:underline">
                 back to today
@@ -77,6 +81,13 @@ export default async function LifeToday({ searchParams }: { searchParams: Promis
             {saturday ? "it's saturday — look back at the week →" : "look back at the week"}
           </Link>
         </div>
+
+        <Link href="/life/memory" className="sheet sheet-dim group block px-5 py-4 transition hover:-translate-y-px">
+          <div className="l-label">a story from any time</div>
+          <p className="mt-1 font-literata text-[15px] text-quill">
+            An old memory that keeps coming back? Write it here — it won&apos;t take a day&apos;s place. <span className="font-mono text-[12px] text-ribbon">+ new</span>
+          </p>
+        </Link>
 
         {seeds.length > 0 && (
           <div className="space-y-2">

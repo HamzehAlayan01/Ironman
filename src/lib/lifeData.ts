@@ -20,6 +20,8 @@ const obj = <T,>(v: unknown) => (v && typeof v === "object" ? (v as T) : ({} as 
 export function normEntry(r: Record<string, unknown>): Entry {
   return {
     id: String(r.id),
+    kind: r.kind === "memory" ? "memory" : "day",
+    happened: s(r.happened),
     date: String(r.date).slice(0, 10),
     title: s(r.title),
     body: s(r.body),
@@ -111,6 +113,8 @@ function demoLife(): LifeData {
   const today = process.env.DEMO_TODAY && /^\d{4}-\d{2}-\d{2}$/.test(process.env.DEMO_TODAY) ? process.env.DEMO_TODAY : todayISO();
   const base = (k: number, e: Partial<Entry>): Entry => ({
     id: `00000000-0000-4000-8000-${String(k).padStart(12, "0")}`,
+    kind: "day",
+    happened: null,
     date: addDays(today, -k),
     title: null, body: null, time: null, place: null, people: [], people_private: false, emotions: [], senses: null, tags: [],
     status: "none", retell: null, coach: {}, beats: {}, story: null, spoken: null, updated_at: `${addDays(today, -k)}T20:00:00Z`, ...e,
@@ -123,6 +127,8 @@ function demoLife(): LifeData {
     base(7, { title: "Grandpa's radio", body: "Heard the same station my grandfather used to play in the car; the call sign hasn't changed in twenty years.", place: "a taxi", emotions: ["tender", "sad"], tags: ["family", "music"], status: "seed" }),
     base(11, { body: "The cello case barely fit through the café door.", tags: ["music"], emotions: ["amused"] }),
     base(12, { title: "The kid with the chessboard", body: "A kid in the park beat me in eleven moves and then taught me the trap he used.", place: "the park", emotions: ["embarrassed", "amused"], tags: ["chess", "strangers"], status: "told" }),
+    base(2, { id: "00000000-0000-4000-8000-000000000102", kind: "memory", happened: "summer 2009", title: "The bike with no brakes", body: "My cousin swore the bike had brakes. It didn't. I found out at the bottom of the hill, next to the bakery.", place: "the hill by the bakery", emotions: ["embarrassed", "amused"], tags: ["childhood", "family"], status: "seed" }),
+    base(5, { id: "00000000-0000-4000-8000-000000000105", kind: "memory", happened: "first year of uni", title: "The wrong lecture hall", body: "I sat through forty minutes of a chemistry lecture before realising I study computer science.", place: "a lecture hall", emotions: ["embarrassed"], tags: ["uni"] }),
     base(34, { title: "Rain at the office", body: "Everyone stopped typing at the same moment when the first rain hit the skylight.", place: "the office", tags: ["work"], emotions: ["calm"], status: "seed" }),
   ];
   return { demo: true, today, entries, weeks: [], missing: false };

@@ -401,6 +401,13 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker") — he doesn'
   `weakOpening()` flags "so…", "this is a story…", a question to the listener, the weather (flag only, never a rewrite);
   "and then" ×2+ asks for a "but"/"therefore"; practice gets a "first & last lines" cue + memorise/dinner/hourglass/end
   tips; the week asks for the five-second moment.
+- **Stories from any time (his ask, 29 Dec):** `life_entries.kind` = `day` | `memory`, plus `happened` (free text, "summer
+  2014"). Days stay one per date via a **partial** unique index (`life_entries_one_day … where kind = 'day'`), so
+  `saveDay` finds-then-updates/inserts (PostgREST can't upsert onto a partial index; the client passes the id once it
+  has one). Memories: `/life/memory` (new until the first keystroke, then `?id=` via replaceState; `saveMemory`), dated
+  the day written (for sorting) but never filling a day — `daysOnly()` for the strip, the week and the home line. Library
+  shows "from any time · <happened>", a kind filter (`?k=memory`), "just a memory"; the workshop works the same.
+  Entry points: "+ a story from any time" by the day strip, a card on Today, the library.
 - Later ideas: transcription of rehearsals, highlights from the read room as prompts.
 
 A Secret Santa page for his friends lived at `/santa` on 15–16 Dec 2026; removed entirely at his ask (code, photos,
