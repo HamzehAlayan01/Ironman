@@ -391,7 +391,17 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker") — he doesn'
   `src/lib/life.ts` (tested in `tests/life.test.ts`), data `src/lib/lifeData.ts` (demo: invented moments), writes
   `src/app/life/actions.ts`, UI `components/LifeBits.tsx`, `LifeCapture.tsx`, `LifeWorkshop.tsx`, `LifePractice.tsx`,
   `LifeLibrary.tsx`, `LifeWeek.tsx`. Manifest shortcut "Moment" → `/life`. Home: a live card + a "life" line.
-- Later ideas: transcription of rehearsals, a "but / therefore" check, highlights from the read room as prompts.
+- **Storyworthy tips (his ask, 29 Dec: "put in tips from Matthew's book"):** `src/lib/storyworthy.ts` — the book's
+  ideas in my own words (no text from the book; he didn't upload it), grouped in `GUIDE` (find stories every day · the
+  heart of a story · stakes · building · telling). A **guide** tab (`/life/guide`, anchors per tool) and `BookTip`
+  (LifeBits: "from the book · name — one line", tap for how + link) wherever each is used: Homework for Life on an
+  empty page; "stuck?" offers a question · first/last/best/worst (`flbwFor`, a subject a day) · crash & burn (10-min
+  timer); every `COACH` question and `BEATS` beat has a `tool` id (tested to resolve); the stakes toolbox on shape;
+  forward movement / start opposite under the story version, dinner test / present tense under the spoken one;
+  `weakOpening()` flags "so…", "this is a story…", a question to the listener, the weather (flag only, never a rewrite);
+  "and then" ×2+ asks for a "but"/"therefore"; practice gets a "first & last lines" cue + memorise/dinner/hourglass/end
+  tips; the week asks for the five-second moment.
+- Later ideas: transcription of rehearsals, highlights from the read room as prompts.
 
 A Secret Santa page for his friends lived at `/santa` on 15–16 Dec 2026; removed entirely at his ask (code, photos,
 tables — schema.sql now drops them). The red Santa-hat site icon and the "htc" title stayed.

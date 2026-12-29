@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { deleteEntry, saveDay, type EntryPatch } from "@/app/life/actions";
 import { EMOTIONS, type Entry, type LifeStatus } from "@/lib/life";
-import { SavedMark, StatusChips, TwoTap, useAutosave, useRun } from "./LifeBits";
+import { flbwFor } from "@/lib/storyworthy";
+import { BookTip, SavedMark, StatusChips, TwoTap, useAutosave, useRun } from "./LifeBits";
 
 const splitList = (t: string) => t.split(",").map((x) => x.trim()).filter(Boolean);
 
@@ -28,7 +29,15 @@ export function LifeCapture({ date, dayLabel, entry, prompts, demo }: { date: st
     status: (entry?.status ?? "none") as LifeStatus,
     retell: entry?.retell ?? "",
   });
-  const [prompt, setPrompt] = useState<number | null>(null);
+  const [stuck, setStuck] = useState<{ mode: "q" | "flbw" | "crash"; k: number } | null>(null);
+  const [burn, setBurn] = useState<number | null>(null); // crash & burn: when the 10 minutes end
+  const [, tickBurn] = useState(0);
+  useEffect(() => {
+    if (burn == null) return;
+    const t = setInterval(() => (Date.now() >= burn ? setBurn(null) : tickBurn((x) => x + 1)), 1000);
+    return () => clearInterval(t);
+  }, [burn]);
+  const subjects = flbwFor(date);
   const [custom, setCustom] = useState("");
   const [draft, setDraft] = useState<(typeof f & { _t: number }) | null>(null);
   const key = `life-draft:${date}`;
@@ -109,23 +118,48 @@ export function LifeCapture({ date, dayLabel, entry, prompts, demo }: { date: st
         aria-label="title"
       />
 
-      {prompt != null && (
-        <p className="mt-3 border-l-2 border-ribbon/60 pl-3 font-literata text-[15px] italic text-quill/80">
-          {prompts[prompt % prompts.length]}
-          <button className="ml-3 font-mono text-[11px] not-italic text-pencil hover:text-quill" onClick={() => setPrompt(prompt + 1)}>
-            another
-          </button>
-          <button className="ml-3 font-mono text-[11px] not-italic text-pencil hover:text-quill" onClick={() => setPrompt(null)}>
-            hide
-          </button>
-        </p>
+      {stuck && (
+        <div className="mt-3 border-l-2 border-ribbon/60 pl-3 font-literata text-[15px] italic text-quill/80">
+          {stuck.mode === "q" && <p>{prompts[stuck.k % prompts.length]}</p>}
+          {stuck.mode === "flbw" && (
+            <p>
+              Your first, last, best and worst <strong className="font-semibold not-italic">{subjects[stuck.k % subjects.length]}</strong>. Jot all four
+              fast — then write the one that still glows or stings.
+            </p>
+          )}
+          {stuck.mode === "crash" && (
+            <p>
+              Write for ten minutes without stopping. Start with the first memory that shows up; when another one arrives, follow it. Don&apos;t fix
+              anything.{" "}
+              {burn == null ? (
+                <button className="font-mono text-[11px] not-italic text-ribbon hover:underline" onClick={() => setBurn(Date.now() + 600000)}>
+                  start 10 min
+                </button>
+              ) : (
+                <span className="font-mono text-[12px] not-italic text-ribbon">
+                  {Math.floor(Math.max(0, burn - Date.now()) / 60000)}:{String(Math.floor((Math.max(0, burn - Date.now()) % 60000) / 1000)).padStart(2, "0")} left
+                </span>
+              )}
+            </p>
+          )}
+          <span className="font-mono text-[11px] not-italic text-pencil">
+            {stuck.mode !== "crash" && (
+              <button className="mr-3 hover:text-quill" onClick={() => setStuck({ ...stuck, k: stuck.k + 1 })}>
+                another
+              </button>
+            )}
+            <button className="hover:text-quill" onClick={() => (setStuck(null), setBurn(null))}>
+              hide
+            </button>
+          </span>
+        </div>
       )}
 
       <textarea
         ref={body}
         value={f.body}
         onChange={(e) => set("body", e.target.value)}
-        placeholder="What happened today that you might still remember in five years? A sentence is enough."
+        placeholder="If you had to tell a story from today, what would it be? One line is enough."
         className="l-write l-lined mt-3 min-h-[9.5em] [field-sizing:content]"
         aria-label="the moment"
       />
@@ -133,10 +167,21 @@ export function LifeCapture({ date, dayLabel, entry, prompts, demo }: { date: st
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
         <span className="font-mono text-[11px] text-pencil">{words ? `${words} words` : "write first — details can wait"}</span>
         <span className="flex flex-wrap items-center gap-3">
-          {prompt == null && (
-            <button className="font-mono text-[12px] text-pencil underline-offset-2 hover:text-quill hover:underline" onClick={() => setPrompt(0)}>
-              stuck? a question
-            </button>
+          {!stuck && (
+            <span className="font-mono text-[12px] text-pencil">
+              stuck?{" "}
+              <button className="underline-offset-2 hover:text-quill hover:underline" onClick={() => setStuck({ mode: "q", k: 0 })}>
+                a question
+              </button>
+              {" · "}
+              <button className="underline-offset-2 hover:text-quill hover:underline" onClick={() => setStuck({ mode: "flbw", k: 0 })}>
+                first/last/best/worst
+              </button>
+              {" · "}
+              <button className="underline-offset-2 hover:text-quill hover:underline" onClick={() => setStuck({ mode: "crash", k: 0 })}>
+                crash &amp; burn
+              </button>
+            </span>
           )}
           {id && !demo && (
             <Link href={`/life/m/${id}`} className="l-ghost" onClick={() => void flush()}>
@@ -150,6 +195,12 @@ export function LifeCapture({ date, dayLabel, entry, prompts, demo }: { date: st
           )}
         </span>
       </div>
+
+      {!f.body.trim() && (
+        <div className="mt-3">
+          <BookTip id="homework" />
+        </div>
+      )}
 
       <details className="group mt-5 border-t border-pencil/20 pt-3" open={opened}>
         <summary className="cursor-pointer list-none font-mono text-[12px] text-pencil hover:text-quill">

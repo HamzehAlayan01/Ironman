@@ -4,13 +4,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { deleteTelling, saveTelling } from "@/app/life/actions";
 import { BEATS, REVIEW_QS, type Entry, type Telling } from "@/lib/life";
 import { browserClient } from "@/lib/supabase/browser";
-import { TwoTap, useRun } from "./LifeBits";
+import { BookTip, TwoTap, useRun } from "./LifeBits";
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
 /** Tell it out loud: a timer, an optional private recording, then five kind questions. Never a score. */
 export function Practice({ entry, tellings, demo }: { entry: Entry; tellings: Telling[]; demo: boolean }) {
-  const [cue, setCue] = useState<"beats" | "spoken" | "none">(Object.values(entry.beats).some((x) => x?.trim()) ? "beats" : entry.spoken ? "spoken" : "none");
+  const [cue, setCue] = useState<"beats" | "ends" | "spoken" | "none">(Object.values(entry.beats).some((x) => x?.trim()) ? "beats" : entry.spoken ? "spoken" : "none");
   const [goal, setGoal] = useState(2);
   const [record, setRecord] = useState(false);
   const [phase, setPhase] = useState<"ready" | "telling" | "review">("ready");
@@ -108,9 +108,9 @@ export function Practice({ entry, tellings, demo }: { entry: Entry; tellings: Te
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="l-label">tell it out loud</span>
           <span className="flex gap-1">
-            {(["beats", "spoken", "none"] as const).map((c) => (
+            {(["beats", "ends", "spoken", "none"] as const).map((c) => (
               <button key={c} aria-pressed={cue === c} className="l-chip" onClick={() => setCue(c)}>
-                {c === "none" ? "no notes" : c === "beats" ? "beats as cues" : "spoken text"}
+                {c === "none" ? "no notes" : c === "beats" ? "beats as cues" : c === "ends" ? "first & last lines" : "spoken text"}
               </button>
             ))}
           </span>
@@ -130,6 +130,26 @@ export function Practice({ entry, tellings, demo }: { entry: Entry; tellings: Te
             ) : (
               <p className="font-literata italic text-pencil">No beats yet — shape it first, or tell it with no notes.</p>
             ))}
+          {cue === "ends" &&
+            (() => {
+              const lines = (entry.spoken || entry.story || "").trim().split(/(?<=[.!?])\s+/).filter(Boolean);
+              if (!lines.length) return <p className="font-literata italic text-pencil">Write a spoken version first — then learn its first and last lines.</p>;
+              return (
+                <div className="space-y-3 font-literata text-[18px] text-quill">
+                  <p>
+                    <span className="mr-2 font-mono text-[11px] text-ribbon">first</span>
+                    {lines.slice(0, 2).join(" ")}
+                  </p>
+                  {lines.length > 2 && <p className="text-center font-mono text-[12px] text-pencil">· · · the scenes, in your own words · · ·</p>}
+                  {lines.length > 2 && (
+                    <p>
+                      <span className="mr-2 font-mono text-[11px] text-ribbon">last</span>
+                      {lines.slice(-2).join(" ")}
+                    </p>
+                  )}
+                </div>
+              );
+            })()}
           {cue === "spoken" && <p className="whitespace-pre-wrap font-literata text-[18px] leading-relaxed text-quill">{entry.spoken || entry.story || entry.body || "Nothing written yet."}</p>}
           {cue === "none" && <p className="font-literata text-[18px] italic text-pencil">Just you and the moment. Start where it starts.</p>}
         </div>
@@ -202,13 +222,13 @@ export function Practice({ entry, tellings, demo }: { entry: Entry; tellings: Te
           </div>
         ) : (
           <div className="sheet sheet-dim px-5 py-4">
-            <div className="l-label">a few things that help</div>
-            <ul className="mt-2 space-y-1.5 font-literata text-[14px] text-quill/85">
-              <li>· Start in the room, not with the backstory.</li>
-              <li>· Slow down right before the moment that changed.</li>
-              <li>· End on how it left you — no lesson needed.</li>
-              <li>· Telling it badly out loud beats writing it perfectly.</li>
-            </ul>
+            <div className="l-label">before you start</div>
+            <div className="mt-2 space-y-2">
+              <BookTip id="memorize" />
+              <BookTip id="dinner" />
+              <BookTip id="hourglass" />
+              <BookTip id="ending" />
+            </div>
           </div>
         )}
 

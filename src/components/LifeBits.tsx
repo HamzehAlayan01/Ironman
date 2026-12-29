@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import type { Res } from "@/app/life/actions";
 import { reminderIcs, STATUS_WORD, STATUSES, type LifeStatus } from "@/lib/life";
+import { tool } from "@/lib/storyworthy";
 
 // ---------------------------------------------------------------- autosave: debounced, one save in flight, never drops a keystroke
 
@@ -125,6 +126,7 @@ const TABS = [
   { href: "/life", label: "today" },
   { href: "/life/library", label: "library" },
   { href: "/life/week", label: "the week" },
+  { href: "/life/guide", label: "guide" },
 ];
 export function LifeTabs() {
   const p = usePathname();
@@ -211,5 +213,30 @@ export function TwoTap({ label, sure = "tap again to confirm", onConfirm, disabl
     <button disabled={disabled} className={`font-mono text-[12px] ${armed ? "text-ribbon" : "text-pencil hover:text-quill"}`} onClick={() => (armed ? (setArmed(false), onConfirm()) : setArmed(true))}>
       {armed ? sure : label}
     </button>
+  );
+}
+
+// ---------------------------------------------------------------- tips from Storyworthy, where they're used
+
+/** A one-line idea from the book; tap to read how it works, with a link to the whole guide. */
+export function BookTip({ id, open: start = false }: { id: string; open?: boolean }) {
+  const [open, setOpen] = useState(start);
+  const t = tool(id);
+  return (
+    <div className="font-literata text-[13px] leading-snug text-quill/80">
+      <button type="button" onClick={() => setOpen(!open)} className="text-left hover:text-quill" aria-expanded={open}>
+        <span className="mr-1.5 font-mono text-[10px] uppercase tracking-wider text-ribbon">from the book</span>
+        <span className="font-semibold">{t.name}</span> — {t.line}
+        {!open && <span className="ml-1 font-mono text-[11px] text-pencil">more</span>}
+      </button>
+      {open && (
+        <p className="mt-1 italic text-pencil">
+          {t.how}{" "}
+          <Link href={`/life/guide#${t.id}`} className="not-italic font-mono text-[11px] underline-offset-2 hover:underline">
+            the guide →
+          </Link>
+        </p>
+      )}
+    </div>
   );
 }

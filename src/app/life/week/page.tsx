@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BookTip } from "@/components/LifeBits";
 import { EntryCard } from "@/components/LifeLibrary";
 import { WeekReview } from "@/components/LifeWeek";
 import { addDays, isISODate } from "@/lib/dates";
@@ -30,7 +31,7 @@ export default async function Week({ searchParams }: { searchParams: Promise<{ w
             </h2>
             <p className="font-literata text-[15px] italic l-on-desk">
               {inWeek.length
-                ? `${inWeek.length} moment${inWeek.length > 1 ? "s" : ""} this week. Which ones hold a story?`
+                ? `${inWeek.length} moment${inWeek.length > 1 ? "s" : ""} this week. Which one has a five-second moment in it?`
                 : "Nothing written this week yet — that's allowed. Anything come back to you now?"}
             </p>
           </div>
@@ -65,6 +66,9 @@ export default async function Week({ searchParams }: { searchParams: Promise<{ w
           </div>
         )}
         <div className="sheet sheet-dim px-5 py-4 font-literata text-[14px] text-quill/85">
+          <div className="mb-3">
+            <BookTip id="five" />
+          </div>
           <div className="l-label">how to look back</div>
           <ul className="mt-2 space-y-1.5">
             <li>· Read the week once, quickly.</li>

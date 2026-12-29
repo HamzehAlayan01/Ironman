@@ -77,3 +77,17 @@ test("reminder: a daily calendar event at his time", () => {
   assert.match(ics, /RRULE:FREQ=DAILY/);
   assert.match(reminderIcs("23:58", "2027-01-01"), /DTEND;TZID=Asia\/Amman:20270101T000300/);
 });
+
+test("storyworthy: every coach question and beat points at a real tool; weak openings are flagged, good ones aren't", async () => {
+  const { TOOL_IDS, weakOpening, flbwFor, FLBW_SUBJECTS } = await import("../src/lib/storyworthy.ts");
+  const { BEATS } = await import("../src/lib/life.ts");
+  for (const x of [...COACH, ...BEATS]) assert.ok(TOOL_IDS.includes(x.tool), x.tool);
+  assert.equal(new Set(TOOL_IDS).size, TOOL_IDS.length);
+  assert.match(weakOpening("So, this one time I was late.") ?? "", /so/);
+  assert.match(weakOpening("This is a story about my grandfather.") ?? "", /announcing/);
+  assert.match(weakOpening("It was a rainy Tuesday. I was late.") ?? "", /weather/);
+  assert.match(weakOpening("Have you ever lost a key?") ?? "", /question/);
+  assert.equal(weakOpening("I'm standing at the bus stop with a cello case and no umbrella."), null);
+  assert.equal(weakOpening(""), null);
+  assert.equal(flbwFor("2027-01-05").length, FLBW_SUBJECTS.length);
+});

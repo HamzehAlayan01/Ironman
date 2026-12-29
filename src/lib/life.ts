@@ -73,16 +73,17 @@ export const EMOTIONS = ["calm", "proud", "embarrassed", "grateful", "annoyed", 
 // ---------------------------------------------------------------- the coach: one question at a time, never filling in
 
 export type CoachKey = "want" | "obstacle" | "stakes" | "turn" | "before" | "after" | "details" | "cut" | "why";
-export const COACH: { key: CoachKey; q: string; hint: string }[] = [
-  { key: "want", q: "In that moment, what did you want?", hint: "Something small counts: to be left alone, to look calm, to get home." },
-  { key: "obstacle", q: "What got in the way of it?", hint: "A person, a situation, or something in you." },
-  { key: "stakes", q: "What could you have lost — even just a feeling, or how someone saw you?", hint: "Stakes can be quiet. Name them anyway." },
-  { key: "turn", q: "Where exactly did something change, or become clear?", hint: "Try to find the second, not the scene: a sentence, a look, a sound." },
-  { key: "before", q: "Before that moment, what did you believe or expect?", hint: "About yourself, about them, about how it would go." },
-  { key: "after", q: "And after it — what did you understand, or feel differently?", hint: "It's fine if it's small, or still unclear." },
-  { key: "details", q: "What concrete details do you remember? What you saw, heard, held, smelled.", hint: "Two or three real ones beat ten general ones." },
-  { key: "cut", q: "What could you leave out because it pulls away from that one moment?", hint: "Backstory, side characters, the part you'd explain." },
-  { key: "why", q: "Why would you want someone else to hear this?", hint: "Not a moral — just why it matters to you." },
+/** `tool` = the Storyworthy idea behind the question (src/lib/storyworthy.ts). */
+export const COACH: { key: CoachKey; q: string; hint: string; tool: string }[] = [
+  { key: "want", q: "In that moment, what did you want?", hint: "Something small counts: to be left alone, to look calm, to get home.", tool: "elephant" },
+  { key: "obstacle", q: "What got in the way of it?", hint: "A person, a situation, or something in you.", tool: "butthen" },
+  { key: "stakes", q: "What could you have lost — even just a feeling, or how someone saw you?", hint: "Stakes can be quiet. Name them anyway.", tool: "backpack" },
+  { key: "turn", q: "Where exactly did something change, or become clear?", hint: "Try to find the second, not the scene: a sentence, a look, a sound.", tool: "five" },
+  { key: "before", q: "Before that moment, what did you believe or expect?", hint: "About yourself, about them, about how it would go.", tool: "opposite" },
+  { key: "after", q: "And after it — what did you understand, or feel differently?", hint: "It's fine if it's small, or still unclear.", tool: "ending" },
+  { key: "details", q: "What concrete details do you remember? What you saw, heard, held, smelled.", hint: "Two or three real ones beat ten general ones.", tool: "place" },
+  { key: "cut", q: "What could you leave out because it pulls away from that one moment?", hint: "Backstory, side characters, the part you'd explain.", tool: "truth" },
+  { key: "why", q: "Why would you want someone else to hear this?", hint: "Not a moral — just why it matters to you.", tool: "small" },
 ];
 
 /** The next unanswered question (or null when every one has an answer). */
@@ -103,12 +104,12 @@ export function gaps(e: Pick<Entry, "body" | "place" | "time" | "people" | "coac
 
 // ---------------------------------------------------------------- shaping: the beats, and plain checks on a draft
 
-export const BEATS: { key: keyof Beats; label: string; hint: string; from: CoachKey[] }[] = [
-  { key: "orient", label: "Where, who, what you wanted", hint: "Get the listener into the room fast.", from: ["want"] },
-  { key: "situation", label: "The situation", hint: "Only the backstory the moment needs.", from: ["obstacle", "stakes"] },
-  { key: "build", label: "Toward the moment", hint: "Slow down as you get close.", from: ["details", "before"] },
-  { key: "turn", label: "What changed", hint: "The second it shifted.", from: ["turn"] },
-  { key: "ending", label: "Where it leaves you", hint: "Land on the feeling; no need for a moral.", from: ["after", "why"] },
+export const BEATS: { key: keyof Beats; label: string; hint: string; from: CoachKey[]; tool: string }[] = [
+  { key: "orient", label: "Where, who, what you wanted", hint: "You, doing something, somewhere — then what you wanted.", from: ["want"], tool: "forward" },
+  { key: "situation", label: "The situation", hint: "Only the backstory the moment needs.", from: ["obstacle", "stakes"], tool: "elephant" },
+  { key: "build", label: "Toward the moment", hint: "Slow down as you get close — this is where the detail goes.", from: ["details", "before"], tool: "hourglass" },
+  { key: "turn", label: "What changed", hint: "The second it shifted.", from: ["turn"], tool: "five" },
+  { key: "ending", label: "Where it leaves you", hint: "The opposite of how you started. No moral.", from: ["after", "why"], tool: "ending" },
 ];
 
 const words = (t: string) => t.trim().split(/\s+/).filter(Boolean);

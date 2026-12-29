@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { deleteVersion, restoreVersion, saveEntry, saveVersion, setStatus, type EntryPatch } from "@/app/life/actions";
 import { BEATS, checks, COACH, diffWords, gaps, nextQuestion, type Beats, type Coach as CoachT, type Entry, type LifeStatus, type Version } from "@/lib/life";
-import { SavedMark, StatusChips, TwoTap, useAutosave, useRun } from "./LifeBits";
+import { BookTip, SavedMark, StatusChips, TwoTap, useAutosave, useRun } from "./LifeBits";
+import { weakOpening } from "@/lib/storyworthy";
 
 function useEntrySave(id: string, demo: boolean) {
   const a = useAutosave<EntryPatch>((p) => saveEntry(id, p));
@@ -54,6 +55,9 @@ export function Coach({ entry, demo }: { entry: Entry; demo: boolean }) {
           <div key={q.key} className="l-ink">
             <h2 className="mt-5 font-literata text-2xl font-semibold leading-snug text-quill md:text-[28px]">{q.q}</h2>
             <p className="mt-1 font-literata text-[14px] italic text-pencil">{q.hint}</p>
+            <div className="mt-2">
+              <BookTip id={q.tool} />
+            </div>
             <textarea
               autoFocus
               value={c[q.key] ?? ""}
@@ -135,8 +139,9 @@ function Checks({ text }: { text: string }) {
   if (!k.words) return null;
   const notes = [
     `${k.words} words · ${k.minutes < 1 ? "under a minute" : `about ${k.minutes} min`} out loud`,
+    weakOpening(text),
     k.longOpening ? "the opening sentence is long — is the listener in the room yet?" : null,
-    k.andThen >= 3 ? `"and then" × ${k.andThen} — a list of events, or a story?` : null,
+    k.andThen >= 2 ? `"and then" × ${k.andThen} — could any be a "but" or a "therefore"?` : null,
     k.longSentences ? `${k.longSentences} sentence${k.longSentences > 1 ? "s" : ""} over 35 words — hard to say in one breath` : null,
   ].filter(Boolean);
   return <p className="mt-1 font-mono text-[11px] text-pencil">{notes.join(" · ")}</p>;
@@ -183,6 +188,9 @@ export function Shape({ entry, demo }: { entry: Entry; demo: boolean }) {
                     className="l-write l-lined min-h-[3.4em] !text-[16px] [field-sizing:content]"
                     placeholder="…"
                   />
+                  <div className="mt-1">
+                    <BookTip id={b.tool} />
+                  </div>
                   {mine.length > 0 && (
                     <div className="mt-1 flex flex-wrap items-start gap-2 font-literata text-[13px] italic text-pencil">
                       <span className="flex-1">“{mine.join(" / ")}”</span>
@@ -200,6 +208,16 @@ export function Shape({ entry, demo }: { entry: Entry; demo: boolean }) {
         </ol>
       </div>
 
+      <details className="sheet sheet-dim px-5 py-4 md:px-8">
+        <summary className="cursor-pointer list-none l-label">+ the stakes toolbox — ways to keep a listener leaning in</summary>
+        <div className="mt-3 grid gap-3 md:grid-cols-2">
+          {["elephant", "backpack", "breadcrumbs", "hourglass", "crystal", "butthen"].map((id) => (
+            <BookTip key={id} id={id} open />
+          ))}
+        </div>
+        <p className="mt-3 font-mono text-[11px] text-pencil">You don&apos;t need all of them. One or two, used on purpose, is plenty.</p>
+      </details>
+
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="sheet px-5 py-5 md:px-7">
           <div className="l-label">the story version · for the page</div>
@@ -210,6 +228,10 @@ export function Shape({ entry, demo }: { entry: Entry; demo: boolean }) {
             placeholder="Start as close to the moment as you can."
           />
           <Checks text={story} />
+          <div className="mt-3 space-y-1.5 border-t border-pencil/15 pt-3">
+            <BookTip id="forward" />
+            <BookTip id="opposite" />
+          </div>
         </div>
         <div className="sheet px-5 py-5 md:px-7">
           <div className="l-label">the spoken version · how you&apos;d actually say it</div>
@@ -220,6 +242,10 @@ export function Shape({ entry, demo }: { entry: Entry; demo: boolean }) {
             placeholder="Shorter sentences. Present tense if it helps. Read it aloud once, then fix what tripped you."
           />
           <Checks text={spoken} />
+          <div className="mt-3 space-y-1.5 border-t border-pencil/15 pt-3">
+            <BookTip id="dinner" />
+            <BookTip id="present" />
+          </div>
         </div>
       </div>
 
