@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { addPlanned, finishPlanned, loadMy2027, movePlanned, removePlanned, setTreat, startPlanned } from "@/app/read/actions";
+import { addPlanned, fairBought, finishPlanned, loadMy2027, movePlanned, removePlanned, setTreat, startPlanned } from "@/app/read/actions";
 import { MONTHS, type ItemState, type PlanSlot } from "@/lib/readPlan";
 import { rBtn, rInput } from "./ReadForms";
 
@@ -11,10 +11,11 @@ const ghost = "rounded-lg border border-lilac/15 px-2.5 py-1.5 font-mono text-[1
 function useRun() {
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const run = (fn: () => Promise<R>, okText: string, after?: () => void) =>
+  const run = (fn: () => Promise<R>, okText: string, after?: () => void, onFail?: () => void) =>
     start(async () => {
       const r = await fn();
       setMsg(r.ok ? { ok: true, text: okText } : { ok: false, text: r.error });
+      if (!r.ok) onFail?.();
       if (r.ok) {
         after?.();
         try {
@@ -39,22 +40,26 @@ export function LoadMyList() {
 }
 
 /** Start / finished / move / remove for one book on the list. */
-export function PlanItemActions({ id, state, month, slot }: { id: string; state: ItemState; month: number; slot: PlanSlot }) {
+export function PlanItemActions({ id, state: server, month, slot }: { id: string; state: ItemState; month: number; slot: PlanSlot }) {
   const { pending, run, note } = useRun();
   const [open, setOpen] = useState(false);
+  // optimistic: the tap shows at once; the server catches up (and wins if it disagrees)
+  const [local, setLocal] = useState<ItemState | null>(null);
+  const state = local ?? server;
   return (
     <div className="space-y-1.5">
       <div className="flex flex-wrap items-center gap-1.5">
         {(state === "none" || state === "waiting" || state === "dropped") && (
-          <button className={ghost} disabled={pending} onClick={() => run(() => startPlanned(id), "On the desk")}>
+          <button className={ghost} disabled={pending} onClick={() => (setLocal("reading"), run(() => startPlanned(id), "On the desk", undefined, () => setLocal(null)))}>
             start
           </button>
         )}
         {state !== "done" && (
-          <button className={ghost} disabled={pending} onClick={() => run(() => finishPlanned(id), "Finished — a lamp is lit")}>
+          <button className={ghost} disabled={pending} onClick={() => (setLocal("done"), run(() => finishPlanned(id), "Finished — a lamp is lit", undefined, () => setLocal(null)))}>
             finished it
           </button>
         )}
+        {state === "done" && <span className="font-mono text-[11px] text-gild">finished ✓</span>}
         <button className={`${ghost} border-transparent`} onClick={() => setOpen(!open)} aria-expanded={open}>
           {open ? "close" : "···"}
         </button>
@@ -134,5 +139,27 @@ export function TreatTick({ id, had }: { id: string; had: boolean }) {
       </button>
       {note}
     </span>
+  );
+}
+
+/** The October book fair: one tap per book bought there. */
+export function FairButtons({ left, bought }: { left: number; bought: number }) {
+  const { pending, run, note } = useRun();
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <button
+        className="rounded-xl bg-lamp px-3.5 py-2 text-xs font-bold text-night transition hover:brightness-110 active:scale-95 disabled:opacity-40"
+        disabled={pending || left < 1}
+        onClick={() => run(() => fairBought(1), "Enjoy it")}
+      >
+        I bought one
+      </button>
+      {bought > 0 && (
+        <button className={ghost} disabled={pending} onClick={() => run(() => fairBought(-1), "Taken back")}>
+          undo
+        </button>
+      )}
+      {note}
+    </div>
   );
 }

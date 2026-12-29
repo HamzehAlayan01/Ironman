@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { isISODate, todayISO } from "@/lib/dates";
+import { addDays, isISODate, todayISO } from "@/lib/dates";
 import { defaultTarget, review, type BookKind } from "@/lib/read";
 import { kindFor, MY_2027, norm, planTarget, type PlanItem, type PlanSlot } from "@/lib/readPlan";
 import { createClient, supabaseConfigured } from "@/lib/supabase/server";
@@ -223,7 +223,7 @@ export async function episodeDone(id: string, done: boolean) {
 /** Start an episode: its length is split over the next 7 days. */
 export async function startEpisode(id: string) {
   const today = todayISO();
-  return run(({ db }) => db.from("read_episodes").update({ started: today, target: defaultTarget(today, "audio") }).eq("id", uuid(id)));
+  return run(({ db }) => db.from("read_episodes").update({ started: today, target: addDays(today, 6) }).eq("id", uuid(id)));
 }
 
 /** Minutes listened today; reaching the end marks it listened. Starts the 7-day window if it wasn't running. */
@@ -242,7 +242,7 @@ export async function logEpisode(id: string, minutes: number) {
         current: now,
         today_on: today,
         today_min: (String(e.today_on) === today ? Number(e.today_min) : 0) + (now - Number(e.current)),
-        ...(e.started ? {} : { started: today, target: defaultTarget(today, "audio") }),
+        ...(e.started ? {} : { started: today, target: addDays(today, 6) }),
         ...(done ? { status: "done", done_on: today } : {}),
       })
       .eq("id", id);
@@ -372,6 +372,15 @@ export async function reorderPlan(longIds: string[], shortIds: string[]) {
     ];
     const res = await Promise.all(rows.map(({ id, ...r }) => db.from("read_plan").update(r).eq("id", id)));
     return res.find((r) => r.error) ?? res[0];
+  });
+}
+
+/** Books bought at the October book fair: +1 / −1. */
+export async function fairBought(delta: 1 | -1) {
+  return run(async ({ db, uid }) => {
+    const { data } = await db.from("read_settings").select("fair_bought").eq("user_id", uid).maybeSingle();
+    const now = Math.max(0, Math.min(500, Number(data?.fair_bought ?? 0) + (delta === 1 ? 1 : -1)));
+    return db.from("read_settings").upsert({ user_id: uid, fair_bought: now });
   });
 }
 

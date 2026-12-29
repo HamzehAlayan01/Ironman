@@ -7,11 +7,11 @@ import type { OwlGear, OwlMood } from "@/lib/readPlan";
  */
 export function Owl({ mood = "calm", gear = [], className = "h-36 w-28" }: { mood?: OwlMood; gear?: OwlGear[]; className?: string }) {
   const has = (g: OwlGear) => gear.includes(g);
-  const body = "#3b4270";
+  const body = "#4450c4";
   const eye = (cx: number) => (
     <g className="owl-eye">
       <circle cx={cx} cy={60} r={12.5} fill="#f4f1fb" />
-      <circle cx={cx + (mood === "sleepy" ? 0 : 1)} cy={61} r={8.5} fill="#f2b45c" />
+      <circle cx={cx + (mood === "sleepy" ? 0 : 1)} cy={61} r={8.5} fill="#ffb43d" />
       <circle cx={cx + (mood === "sleepy" ? 0 : 1.5)} cy={61.5} r={4.6} fill="#0f1220" />
       <circle cx={cx + 3.4} cy={57.6} r={1.7} fill="#fff" />
       {mood === "sleepy" && <path d={`M${cx - 13.5} 60 A13.5 13.5 0 0 1 ${cx + 13.5} 60 Z`} fill={body} />}
@@ -23,7 +23,7 @@ export function Owl({ mood = "calm", gear = [], className = "h-36 w-28" }: { moo
     <svg viewBox="0 0 120 150" className={className} role="img" aria-label={`the owl, ${mood}`}>
       <defs>
         <radialGradient id="owl-body" cx="50%" cy="38%" r="65%">
-          <stop offset="0" stopColor="#5b5fa8" />
+          <stop offset="0" stopColor="#7b74f0" />
           <stop offset="1" stopColor={body} />
         </radialGradient>
         <radialGradient id="owl-glow" cx="50%" cy="50%" r="50%">
@@ -52,8 +52,8 @@ export function Owl({ mood = "calm", gear = [], className = "h-36 w-28" }: { moo
         )}
         {/* body and wings */}
         <path d="M60 24 C86 24 96 46 95 74 C94 102 82 118 60 118 C38 118 26 102 25 74 C24 46 34 24 60 24 Z" fill="url(#owl-body)" />
-        <path d="M27 70 C20 84 24 104 38 113 C34 98 33 84 35 72 Z" fill="#2a2f52" />
-        <path d="M93 70 C100 84 96 104 82 113 C86 98 87 84 85 72 Z" fill="#2a2f52" />
+        <path d="M27 70 C20 84 24 104 38 113 C34 98 33 84 35 72 Z" fill="#2b3290" />
+        <path d="M93 70 C100 84 96 104 82 113 C86 98 87 84 85 72 Z" fill="#2b3290" />
         {/* belly with a few feather marks */}
         <ellipse cx="60" cy="96" rx="20" ry="19" fill="#b9a6ff" opacity="0.16" />
         <g stroke="#e9e6f4" strokeOpacity="0.28" strokeWidth="1.2" fill="none" strokeLinecap="round">
@@ -69,7 +69,7 @@ export function Owl({ mood = "calm", gear = [], className = "h-36 w-28" }: { moo
           <path d="M72 116 l-3 3 h10 l-3 -3 Z" />
         </g>
         {/* facial disc, eyes, beak */}
-        <ellipse cx="60" cy="61" rx="30" ry="21" fill="#2a2f52" opacity="0.5" />
+        <ellipse cx="60" cy="61" rx="30" ry="21" fill="#2b3290" opacity="0.5" />
         {eye(46)}
         {eye(74)}
         <path d="M56 70 L64 70 L60 78 Z" fill="#e8c77a" />

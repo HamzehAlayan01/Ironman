@@ -188,15 +188,17 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker") — he doesn'
 ## The reading room (`/read`, MVP 3 Dec 2026)
 
 - Look: **"white nights"** (his pick, 29 Dec; he disliked the old "dried wing" look): St Petersburg at 2 AM, a dusk
-  that never gets dark. Tokens `night` #0f1220 · `canal` #1a1e36 · `bridge` #3b4270 · `lamp` #f2b45c (gas-lamp amber,
-  the accent) · `lilac` #b9a6ff (progress) · `mist` #a7a9c9 · `snow` #e9e6f4 (text) · `gild` #e8c77a (milestones);
+  that never gets dark. Brighter since 29 Dec ("the colors are too dead"): `night` #0a0d26 · `canal` #151a4a · `bridge`
+  #3a46b0 · `lamp` #ffb43d (gas-lamp amber, the accent) · `lilac` #ad94ff (progress) · `mist` #a3a8e0 · `snow` #f3f0ff
+  (text) · `gild` #ffd166 (milestones) · `blush` #ff8ab3 (the pink white-night horizon); no film grain here;
   `.nights` (CSS dusk, first paint/fallback), `.r-card`, `.r-fill`, `.r-gold`, `.r-lamp(.on)` in `globals.css`;
   Fraunces serif (`font-serif`) for titles and quotes. Tabs today · 2027 · shelf · vault · listen.
 - **The canal** (`ReadCanal.tsx`, three.js, client-only via `ReadBackdrop.tsx`): looking down a canal between granite
   embankments at dusk; **36 gas lamps, one per book on the 2027 list, lit as books are finished** (nearest first,
   alternating banks), their reflections on the water; the moon at 18 books, a boat with a lantern at 24, the drawbridge
-  raised at 36. ~30 fps, paused when hidden, still frame under reduced motion; footer switch "canal: moving · still ·
-  off" (localStorage `read-bg`).
+  raised at 36. ~24 fps, skips frames while scrolling, dpr ≤ 0.85 and no antialias on phones (speed, 29 Dec), paused
+  when hidden, still frame under reduced motion; footer switch "canal: moving · still · off" (localStorage `read-bg`).
+  Charts load lazily (`ReadChartsLazy`); list buttons are optimistic.
 - **The 2027 list** (`/read/list`, `src/lib/readPlan.ts`, tested in `tests/readPlan.test.ts`; his list, 29 Dec):
   12 long books (one a month) + 24 short (two a month: 1st–15th and 16th–end) = 36, plus a 9-book bonus shelf
   (`MY_2027`, page counts approximate). Table `read_plan` (year, month 0–12, slot long/short/bonus, title, author,
@@ -210,18 +212,21 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker") — he doesn'
   month's three with pages a day; past slots "carried over · no rush"; charts (books by month, pages a week Sat–Fri);
   **milestones** dress the owl and change the canal (first book → glasses, a full month → scarf, Red Rising ×6 → red
   ribbon, Camus trio → gold sun, Dostoevsky ×9 → ushanka, 12 long → lantern, 18 → moon, 24 → boat, 36 → bridge opens +
-  gold quill). Each milestone also has a small **real-life treat** (cheap or free — a new café, a slow Saturday, a
-  sunset read, a second-hand book downtown, a hardcover at 36; his ask 29 Dec), ticked "I had it" (`read_settings.treats`).
+  gold quill). Each milestone also has a **real-life treat for his coffee corner / reading corner** (cheap but worth
+  having: bookmark → mug → V60 → beans → reading lamp → throw → gooseneck kettle → hand grinder → a small shelf; rough
+  JD prices), ticked "I had it" (`read_settings.treats`). **Book fair rule (his, 29 Dec):** every book finished in the
+  reading year earns one book at the Amman book fair in October (`fair()`, `read_settings.fair_bought` counts the ones
+  bought; "I bought one" / undo).
 - **The owl** (`Owl.tsx` SVG + `OwlSays.tsx`, lines in `src/lib/owl.ts`): an original owl on a stack of books, blinks,
   wears its earned gear; mood proud (finished a book today) · happy (read today) · sleepy (3+ quiet days) · calm. Its
   lines are its own words (no quotes put on real people); tap for the next one. On the 2027 page and Today.
 - **Forgiving on purpose (his ask):** no streak to break, no red, no money rewards. A reading day = 20 pages or 15 min;
   the week shows dots; "chapters" (every 1,000 pages) instead of levels; marks (badges); "let it go" for books that
   don't deserve the end. Past a finish date, it slides quietly ("no rush").
-- His split rule (3 Dec): a **short book over 5 work mornings** (Sun–Thu), a **long book over the Fridays/Saturdays of a
-  month** (last Fri/Sat before start + 1 month), an **audiobook or a podcast episode over 7 days** (`defaultTarget`).
-  Today's share = left at the start of today ÷ reading days to the target; past it, length ÷ slots (5/8/7) and the date
-  slides. Audiobooks are typed in hours, stored as minutes. Episodes carry `current/started/target/today_on/today_min`
+- **Three books a month (his rule since 29 Dec — the old Sun–Thu / Fri–Sat / 7-day windows are gone):** every day is a
+  reading day; a long book is spread over a month, a short book or an audiobook over two weeks (`defaultTarget`; books
+  started from the list get their slot's end). Podcast episodes keep their 7 days. Today's share = left at the start
+  of today ÷ days to the target; past it, length ÷ 30 or 15 and the date slides. Audiobooks are typed in hours, stored as minutes. Episodes carry `current/started/target/today_on/today_min`
   (started on first log or "start"). Tested in `tests/read.test.ts`.
 - **Reading year:** he started in Dec 2026, so December counts toward 2027 (`readingYear`).
 - **The candle** (`CandleGL.tsx`, three.js, loaded client-only): dark table, wax lit from the flame, shader flame,

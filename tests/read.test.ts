@@ -9,21 +9,19 @@ const book = (extra: Partial<Book> = {}): Book => ({
 let n = 0;
 const ses = (date: string, pages: number, minutes = 0, book_id = "b"): Session => ({ id: `s${n++}`, book_id, date, pages, minutes });
 
-test("work-week books are read Sun–Thu, the long book Fri/Sat", () => {
-  assert.equal(isReadingDay("2026-12-06", "week"), true); // Sun
-  assert.equal(isReadingDay("2026-12-04", "week"), false); // Fri
-  assert.equal(isReadingDay("2026-12-04", "long"), true);
-  assert.deepEqual(readingDays("2026-12-03", "2026-12-07", "week"), ["2026-12-03", "2026-12-06", "2026-12-07"]);
+test("three books a month: every day is a reading day", () => {
+  assert.equal(isReadingDay("2026-12-04", "week"), true); // Fri
+  assert.equal(isReadingDay("2026-12-06", "long"), true); // Sun
+  assert.deepEqual(readingDays("2026-12-03", "2026-12-05", "week"), ["2026-12-03", "2026-12-04", "2026-12-05"]);
 });
 
-test("default finish: short = 5 work mornings, long = the weekends of a month, audio = 7 days", () => {
-  assert.equal(defaultTarget("2026-12-06", "week", 300), "2026-12-10"); // Sun → Thu
-  assert.equal(defaultTarget("2026-12-03", "week", 300), "2026-12-09"); // Thu, Sun, Mon, Tue, Wed
-  assert.equal(defaultTarget("2026-12-04", "long", 800), "2027-01-02"); // last Fri/Sat before 4 Jan
-  assert.equal(defaultTarget("2026-12-03", "audio", 420), "2026-12-09");
+test("default finish: a long book gets a month, short books and audiobooks two weeks", () => {
+  assert.equal(defaultTarget("2026-12-06", "week", 300), "2026-12-20");
+  assert.equal(defaultTarget("2026-12-04", "long", 800), "2027-01-03");
+  assert.equal(defaultTarget("2026-12-03", "audio", 420), "2026-12-17");
 });
 
-test("an audiobook is split over its 7 days; the reading year starts in December 2026", () => {
+test("an audiobook is spread over its days; the reading year starts in December 2026", () => {
   const t = today(book({ kind: "audio", pages: 420, target: "2026-12-09" }), [], "2026-12-03");
   assert.equal(t.pages, 60); // 7 hours over 7 days
   assert.equal(readingYear("2026-12-20"), "2027");
@@ -38,14 +36,14 @@ test("today's pages spread what's left over the days to the target, and count wh
   const t = today(b, [ses("2026-12-07", 60)], "2026-12-07"); // Mon: 300 left at the start of today over Mon–Thu
   assert.equal(t.pages, 15); // 75 a day, 60 done
   assert.equal(t.finish, "2026-12-10");
-  assert.equal(today(book({ target: "2026-12-10" }), [], "2026-12-11").pages, 0); // Fri: not a work-week day
+  assert.equal(today(book({ target: "2026-12-11" }), [], "2026-12-11").pages, 300); // Friday counts too now
 });
 
 test("past the target the finish date slides quietly — never 'behind'", () => {
   const t = today(book({ current: 200, target: "2026-12-03" }), [], "2026-12-06");
   assert.equal(t.slid, true);
-  assert.equal(t.pages, 60);
-  assert.equal(t.finish, "2026-12-07"); // 100 left at 60 a day → Sun + Mon
+  assert.equal(t.pages, 20); // 300 pages ÷ 15 days
+  assert.equal(t.finish, "2026-12-10"); // 100 left at 20 a day → 5 days
 });
 
 test("rhythm: read days, pages, chapters, pages per hour", () => {

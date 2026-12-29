@@ -1,10 +1,10 @@
 import { OwlSays } from "@/components/OwlSays";
 import { PlanBoard, type BoardItem } from "@/components/PlanBoard";
-import { AddPlanned, LoadMyList, PlanItemActions, TreatTick } from "@/components/PlanForms";
-import { BooksByMonth, PagesByWeek } from "@/components/ReadCharts";
+import { AddPlanned, FairButtons, LoadMyList, PlanItemActions, TreatTick } from "@/components/PlanForms";
+import { BooksByMonth, PagesByWeek } from "@/components/ReadChartsLazy";
 import { fmtDay } from "@/lib/dates";
 import { getRead } from "@/lib/readData";
-import { byMonth, MONTHS, PACE_LINE, stateOf, weeklyPages, windowOf, type ItemState, type PlanItem } from "@/lib/readPlan";
+import { byMonth, fair, MONTHS, PACE_LINE, stateOf, weeklyPages, windowOf, type ItemState, type PlanItem } from "@/lib/readPlan";
 
 export const metadata = { title: "read · 2027" };
 
@@ -28,7 +28,7 @@ function slotWord(i: PlanItem) {
 }
 
 export default async function ReadList() {
-  const { data, list } = await getRead();
+  const { data, list, rhythm } = await getRead();
   const { progress: p, month, carried, milestones, gear, mood, lines } = list;
 
   if (!list.has) {
@@ -67,6 +67,7 @@ export default async function ReadList() {
         return { id: i.id, title: i.title, author: i.author, state: st.state, pct: st.pct };
       });
   const treats = new Set(data.settings.treats ?? []);
+  const bookFair = fair(rhythm.booksYear, data.settings.fair_bought ?? 0);
 
   return (
     <div className="space-y-4">
@@ -170,6 +171,27 @@ export default async function ReadList() {
         </div>
 
         <div className="space-y-4">
+          {/* the October book fair: every book read earns one book */}
+          <section className="r-card relative overflow-hidden p-5">
+            <div aria-hidden className="pointer-events-none absolute -right-10 -top-10 size-40 rounded-full bg-lamp/15 blur-2xl" />
+            <div className="r-label">amman book fair · october</div>
+            <p className="mt-2 flex flex-wrap items-baseline gap-x-2">
+              <span className="display text-5xl tabular-nums text-lamp">{bookFair.left}</span>
+              <span className="font-serif text-xl text-snow/80">book{bookFair.left === 1 ? "" : "s"} to buy</span>
+            </p>
+            <p className="mt-1 font-mono text-[11px] text-snow/55">
+              every book you finish earns one · {bookFair.earned} earned · {bookFair.bought} bought
+            </p>
+            <div className="mt-3 flex flex-wrap gap-1.5" aria-hidden>
+              {[...Array(Math.min(40, bookFair.earned))].map((_, i) => (
+                <span key={i} className={`h-5 w-3 rounded-[2px] ${i < bookFair.bought ? "bg-snow/15" : "bg-gradient-to-b from-lamp to-[#ff7a59]"}`} />
+              ))}
+            </div>
+            <div className="mt-4">
+              <FairButtons left={bookFair.left} bought={bookFair.bought} />
+            </div>
+          </section>
+
           <section className="r-card p-5">
             <div className="flex items-baseline justify-between">
               <div className="r-label">books by month</div>
@@ -192,7 +214,7 @@ export default async function ReadList() {
 
           {/* milestones: they dress the owl and change the canal */}
           <section className="r-card p-5">
-            <div className="r-label">milestones · rewards</div>
+            <div className="r-label">milestones · the coffee and reading corner</div>
             <ul className="mt-4 space-y-3">
               {milestones.map((m) => (
                 <li key={m.id} className="flex items-start gap-3">
@@ -220,7 +242,7 @@ export default async function ReadList() {
                     </p>
                     <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
                       <p className={`text-xs ${m.earned ? "text-lamp" : "text-snow/50"}`}>
-                        <span className="font-mono text-[10px] uppercase tracking-wider opacity-70">in real life · </span>
+                        <span className="font-mono text-[10px] uppercase tracking-wider opacity-70">for the corner · </span>
                         {m.treat}
                       </p>
                       {m.earned && <TreatTick id={m.id} had={treats.has(m.id)} />}

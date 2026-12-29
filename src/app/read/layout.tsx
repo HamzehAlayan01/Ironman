@@ -16,7 +16,7 @@ export default async function ReadLayout({ children }: { children: ReactNode }) 
       <div className="nights fixed inset-0" aria-hidden />
       <ReadBackdrop lit={list.progress.lamps} />
       {/* a veil so the cards read over the canal */}
-      <div className="pointer-events-none fixed inset-0 bg-[linear-gradient(180deg,rgb(15_18_32/0.35),rgb(15_18_32/0.15)_30%,rgb(15_18_32/0.55))]" aria-hidden />
+      <div className="pointer-events-none fixed inset-0 bg-[linear-gradient(180deg,rgb(10_13_38/0.25),transparent_30%,rgb(10_13_38/0.45))]" aria-hidden />
       <div className="grain" aria-hidden />
       <SpotifyAutoSync s={data.spotify} />
       <div className="relative z-10">

@@ -58,53 +58,41 @@ export type Episode = {
   /** Came from his Spotify playlist (remove it there, not here). */
   spotify?: boolean;
 };
-/** `treats`: milestone ids whose real-life treat he has had (ticked on the 2027 page). */
-export type ReadSettings = { podcast_goal: number; podcast_per: "week" | "month"; year_books: number; treats?: string[] };
-export const DEFAULT_READ: ReadSettings = { podcast_goal: 1, podcast_per: "week", year_books: 60, treats: [] };
+/** `treats`: milestone ids whose real-life treat he has had; `fair_bought`: books bought at the October book fair. */
+export type ReadSettings = { podcast_goal: number; podcast_per: "week" | "month"; year_books: number; treats?: string[]; fair_bought?: number };
+export const DEFAULT_READ: ReadSettings = { podcast_goal: 1, podcast_per: "week", year_books: 60, treats: [], fair_bought: 0 };
 
-/** His plan: work-week books in the early mornings Sun–Thu (~300 pages in 5 days), the long book on Fri/Sat. */
-export const KIND_LABEL: Record<BookKind, string> = { week: "work-week book", long: "weekend book", audio: "audiobook" };
 /**
- * His rule (3 Dec): a book is split over its own window — a short book over 5 work mornings, a long book over the
- * Fridays/Saturdays of a month, an audiobook or a podcast over 7 days. These are also the "slots" a book's length is
- * divided by when it slides past its date.
+ * His rule since 29 Dec: three books a month — the long one over the month, two short ones (or audiobooks) over two
+ * weeks each. Every day is a reading day; the old Sun–Thu / Fri–Sat / 7-day windows are gone.
  */
-const SPLIT: Record<BookKind, number> = { week: 5, long: 8, audio: 7 };
+export const KIND_LABEL: Record<BookKind, string> = { week: "short book", long: "long book", audio: "audiobook" };
+/** Days a book is spread over when it has no date (or slid past it): the "slots" its length is divided by. */
+const SPLIT: Record<BookKind, number> = { week: 15, long: 30, audio: 15 };
 /** A day counts as a reading day at 20 pages or 15 minutes. Anything less still counts toward the pages. */
 export const READ_DAY = { pages: 20, minutes: 15 };
 
-export function isReadingDay(d: ISODate, kind: BookKind): boolean {
-  const w = dow(d);
-  if (kind === "week") return w <= 4; // Sun–Thu
-  if (kind === "long") return w >= 5; // Fri, Sat
+/** Every day is a reading day now (kept as a function so the callers stay simple). */
+export function isReadingDay(_d: ISODate, _kind: BookKind): boolean {
   return true;
 }
 
-/** Reading days for this kind of book from `from` to `to`, both included. */
+/** Days from `from` to `to`, both included. */
 export function readingDays(from: ISODate, to: ISODate, kind: BookKind): ISODate[] {
   const out: ISODate[] = [];
   for (let d = from, i = 0; d <= to && i < 1000; d = addDays(d, 1), i++) if (isReadingDay(d, kind)) out.push(d);
   return out;
 }
 
-/** The nth reading day from `from` (1 = the first, `from` itself if it is one). */
-export function nthReadingDay(from: ISODate, n: number, kind: BookKind): ISODate {
-  let d = from;
-  let k = 0;
-  for (let i = 0; i < 1000; i++, d = addDays(d, 1)) {
-    if (isReadingDay(d, kind) && ++k >= n) return d;
-  }
-  return d;
+/** The nth day from `from` (1 = `from` itself). */
+export function nthReadingDay(from: ISODate, n: number, _kind: BookKind): ISODate {
+  return addDays(from, Math.max(1, n) - 1);
 }
 
-/** Default finish date when he starts a book: 5 work mornings, 4 weekends, or two weeks of listening. */
+/** Default finish date when he starts a book off the list: a long book gets a month, the rest two weeks. */
 export function defaultTarget(start: ISODate, kind: BookKind, _pages?: number): ISODate {
-  if (kind === "week") return nthReadingDay(start, 5, "week"); // 5 work mornings
-  if (kind === "audio") return addDays(start, 6); // 7 days
-  // the long book: the last Friday/Saturday within a month of starting
-  const end = addDays(addMonths(start, 1), -1);
-  const days = readingDays(start, end, "long");
-  return days.length >= 2 ? days[days.length - 1] : nthReadingDay(start, 8, "long");
+  if (kind === "long") return addDays(addMonths(start, 1), -1);
+  return addDays(start, 14);
 }
 
 export function addMonths(d: ISODate, n: number): ISODate {

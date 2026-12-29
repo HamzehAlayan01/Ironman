@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Book, Session } from "../src/lib/read.ts";
-import { byMonth, carried, gearOf, linkFor, milestones, monthOf, MY_2027, norm, owlMood, planTarget, progress, weeklyPages, windowOf, type PlanItem } from "../src/lib/readPlan.ts";
+import { byMonth, carried, fair, gearOf, linkFor, milestones, monthOf, MY_2027, norm, owlMood, planTarget, progress, weeklyPages, windowOf, type PlanItem } from "../src/lib/readPlan.ts";
 
 const plan: PlanItem[] = MY_2027.map((s, i) => ({ ...s, id: `p${i}`, year: 2027, book_id: null }));
 const book = (title: string, extra: Partial<Book> = {}): Book => ({
@@ -85,4 +85,9 @@ test("owl mood and weekly pages", () => {
   assert.equal(owlMood([book("X", { finished: "2027-01-10" })], [], "2027-01-10"), "proud");
   const w = weeklyPages([s("2027-01-09", 30), s("2027-01-15", 10), s("2027-01-16", 5)], "2027-01-16", 2);
   assert.deepEqual(w.map((x) => x.pages), [40, 5]); // Sat 9 – Fri 15, then Sat 16
+});
+
+test("book fair: every book finished earns one, bought ones come off", () => {
+  assert.deepEqual(fair(7, 3), { earned: 7, bought: 3, left: 4 });
+  assert.deepEqual(fair(2, 5), { earned: 2, bought: 5, left: 0 });
 });

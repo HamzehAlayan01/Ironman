@@ -20,11 +20,11 @@ const skyVert = /* glsl */ `
 const skyFrag = /* glsl */ `
   varying float vY;
   void main() {
-    vec3 glow = vec3(0.82, 0.66, 0.78);   // the pale band on the horizon
-    vec3 lav  = vec3(0.43, 0.42, 0.66);
-    vec3 dusk = vec3(0.23, 0.25, 0.45);
-    vec3 deep = vec3(0.11, 0.13, 0.26);
-    vec3 top  = vec3(0.06, 0.07, 0.13);
+    vec3 glow = vec3(1.0, 0.62, 0.76);   // the pale band on the horizon
+    vec3 lav  = vec3(0.55, 0.42, 0.88);
+    vec3 dusk = vec3(0.24, 0.24, 0.66);
+    vec3 deep = vec3(0.09, 0.11, 0.38);
+    vec3 top  = vec3(0.04, 0.05, 0.16);
     float y = vY;
     vec3 c = mix(glow, lav, smoothstep(0.0, 16.0, y));
     c = mix(c, dusk, smoothstep(14.0, 42.0, y));
@@ -48,9 +48,9 @@ const waterFrag = /* glsl */ `
   varying vec3 vW;
   void main() {
     float t = vUv.y;                                  // 0 near the camera, 1 at the far end
-    vec3 nearC = vec3(0.05, 0.06, 0.12);
-    vec3 midC  = vec3(0.17, 0.18, 0.33);
-    vec3 farC  = vec3(0.62, 0.52, 0.70);              // the horizon glow, reflected
+    vec3 nearC = vec3(0.04, 0.05, 0.17);
+    vec3 midC  = vec3(0.17, 0.18, 0.52);
+    vec3 farC  = vec3(0.92, 0.55, 0.80);              // the horizon glow, reflected
     vec3 c = mix(nearC, midC, smoothstep(0.0, 0.6, t));
     c = mix(c, farC, pow(smoothstep(0.45, 1.0, t), 1.6));
     // slow ripples: soft bands across the water, fainter far away
@@ -110,22 +110,24 @@ export default function ReadCanal({ mode, lit, onFail }: { mode: Mode; lit: numb
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const still = reduced || mode === "still";
     const n = Math.max(0, Math.min(36, Math.round(lit)));
+    // phones: lower resolution and no antialias — it's a soft backdrop, and the page should stay quick
+    const coarse = window.matchMedia("(pointer: coarse)").matches;
 
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "low-power" });
+      renderer = new THREE.WebGLRenderer({ antialias: !coarse, alpha: false, powerPreference: "low-power" });
     } catch {
       onFail();
       return;
     }
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const dpr = Math.min(window.devicePixelRatio || 1, coarse ? 0.85 : 1.25);
     renderer.setPixelRatio(dpr);
-    renderer.setClearColor(0x0f1220, 1);
+    renderer.setClearColor(0x0a0d26, 1);
     el.appendChild(renderer.domElement);
     renderer.domElement.style.cssText = "position:absolute;inset:0;width:100%;height:100%";
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.Fog(0x45466f, 24, 210);
+    scene.fog = new THREE.Fog(0x4a3f9f, 26, 220);
     const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 400);
     const r = rand(1827);
     const textures: THREE.Texture[] = [];
@@ -136,7 +138,7 @@ export default function ReadCanal({ mode, lit, onFail }: { mode: Mode; lit: numb
     scene.add(sky);
 
     // the far city: low blocks, a few domes and spires, hazy in the fog
-    const cityMat = new THREE.MeshBasicMaterial({ color: 0x1a1d36 });
+    const cityMat = new THREE.MeshBasicMaterial({ color: 0x241f6a });
     const city = new THREE.Group();
     for (let i = 0; i < 70; i++) {
       const w = 3 + r() * 7;
@@ -164,9 +166,9 @@ export default function ReadCanal({ mode, lit, onFail }: { mode: Mode; lit: numb
     scene.add(water);
 
     // granite embankments, a walkway, then the facades
-    const granite = new THREE.MeshBasicMaterial({ color: 0x232744 });
-    const walk = new THREE.MeshBasicMaterial({ color: 0x2d3152 });
-    const facade = new THREE.MeshBasicMaterial({ color: 0x171a31 });
+    const granite = new THREE.MeshBasicMaterial({ color: 0x272f78 });
+    const walk = new THREE.MeshBasicMaterial({ color: 0x323c94 });
+    const facade = new THREE.MeshBasicMaterial({ color: 0x181d5a });
     for (const side of [-1, 1]) {
       const wall = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.1, 170), granite);
       wall.position.set(side * 6.3, 0.5, -73);
@@ -197,7 +199,7 @@ export default function ReadCanal({ mode, lit, onFail }: { mode: Mode; lit: numb
     scene.add(new THREE.Points(winGeo, winMat));
 
     // 36 gas lamps: 18 a side, lit in order, nearest first, alternating banks
-    const lampTex = glowTexture("rgba(255,244,214,1)", "rgba(242,180,92,0.55)");
+    const lampTex = glowTexture("rgba(255,226,170,1)", "rgba(255,170,60,0.6)");
     const deadTex = glowTexture("rgba(167,169,201,0.5)", "rgba(80,84,130,0.15)");
     textures.push(lampTex, deadTex);
     const post = new THREE.MeshBasicMaterial({ color: 0x0c0e1b });
@@ -228,7 +230,7 @@ export default function ReadCanal({ mode, lit, onFail }: { mode: Mode; lit: numb
     }
 
     // the drawbridge across the canal; at 36 books its two leaves are raised for the night
-    const bridgeMat = new THREE.MeshBasicMaterial({ color: 0x12142a });
+    const bridgeMat = new THREE.MeshBasicMaterial({ color: 0x141850 });
     const bz = -64;
     for (const side of [-1, 1]) {
       const pier = new THREE.Mesh(new THREE.BoxGeometry(1.6, 4, 3), bridgeMat);
@@ -274,7 +276,7 @@ export default function ReadCanal({ mode, lit, onFail }: { mode: Mode; lit: numb
     // a low band of mist over the far water
     const mist = new THREE.Mesh(
       new THREE.PlaneGeometry(400, 16),
-      new THREE.MeshBasicMaterial({ color: 0xc9b7dd, transparent: true, opacity: 0.08, depthWrite: false, fog: false }),
+      new THREE.MeshBasicMaterial({ color: 0xff9ec4, transparent: true, opacity: 0.1, depthWrite: false, fog: false }),
     );
     mist.position.set(0, 5, -120);
     scene.add(mist);
@@ -310,9 +312,13 @@ export default function ReadCanal({ mode, lit, onFail }: { mode: Mode; lit: numb
 
     let raf = 0;
     let last = 0;
+    let scrolledAt = 0;
+    const onScroll = () => (scrolledAt = performance.now());
+    window.addEventListener("scroll", onScroll, { passive: true });
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
-      if (now - last < 33) return; // ~30 fps is plenty for a slow canal
+      if (now - last < 42) return; // ~24 fps is plenty for a slow canal
+      if (now - scrolledAt < 180) return; // let scrolling have the GPU
       last = now;
       frame(now);
     };
@@ -337,6 +343,7 @@ export default function ReadCanal({ mode, lit, onFail }: { mode: Mode; lit: numb
       stop();
       document.removeEventListener("visibilitychange", onVis);
       window.removeEventListener("resize", onResize);
+      window.removeEventListener("scroll", onScroll);
       scene.traverse((o) => {
         const m = o as THREE.Mesh;
         if (m.geometry) m.geometry.dispose();

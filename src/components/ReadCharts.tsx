@@ -4,7 +4,7 @@ import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis
 
 const AXIS = { stroke: "#8f92b8", fontSize: 11, tickLine: false, axisLine: false } as const;
 const TIP = {
-  contentStyle: { background: "#121630", border: "1px solid rgba(185,166,255,0.18)", borderRadius: 12, fontSize: 12, color: "#e9e6f4" },
+  contentStyle: { background: "#151a4a", border: "1px solid rgba(185,166,255,0.18)", borderRadius: 12, fontSize: 12, color: "#e9e6f4" },
   labelStyle: { color: "#e9e6f4", fontWeight: 700 },
   cursor: { fill: "rgba(185,166,255,0.06)" },
 };
@@ -18,10 +18,10 @@ export function BooksByMonth({ data, current }: { data: { name: string; planned:
         <XAxis dataKey="name" {...AXIS} interval={0} />
         <YAxis {...AXIS} allowDecimals={false} domain={[0, 3]} ticks={[0, 1, 2, 3]} />
         <Tooltip {...TIP} formatter={(v, n) => [`${v} book${v === 1 ? "" : "s"}`, n === "planned" ? "on the list" : "finished"]} />
-        <Bar dataKey="planned" barSize={14} radius={[4, 4, 0, 0]} fill="rgba(185,166,255,0.10)" isAnimationActive={false} />
+        <Bar dataKey="planned" barSize={14} radius={[4, 4, 0, 0]} fill="rgba(173,148,255,0.14)" isAnimationActive={false} />
         <Bar dataKey="done" barSize={14} radius={[4, 4, 0, 0]} animationDuration={1100}>
           {data.map((d, i) => (
-            <Cell key={d.name} fill={i + 1 === current ? "#f2b45c" : "#e8c77a"} fillOpacity={i + 1 === current ? 1 : 0.8} />
+            <Cell key={d.name} fill={i + 1 === current ? "#ffb43d" : "#ffd166"} />
           ))}
         </Bar>
       </BarChart>
@@ -40,7 +40,7 @@ export function PagesByWeek({ data }: { data: { label: string; pages: number }[]
         <Tooltip {...TIP} formatter={(v) => [`${v} pages`, "that week"]} labelFormatter={(l) => `week of ${l}`} />
         <Bar dataKey="pages" barSize={16} radius={[4, 4, 0, 0]} animationDuration={1100}>
           {data.map((d, i) => (
-            <Cell key={d.label} fill={i === data.length - 1 ? "#f2b45c" : "#b9a6ff"} fillOpacity={i === data.length - 1 ? 1 : 0.75} />
+            <Cell key={d.label} fill={i === data.length - 1 ? "#ffb43d" : "#ad94ff"} />
           ))}
         </Bar>
       </BarChart>

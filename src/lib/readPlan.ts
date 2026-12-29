@@ -189,7 +189,10 @@ export function weeklyPages(sessions: Session[], today: ISODate, n = 12) {
 // ---------------------------------------------------------------- milestones: they dress the owl and change the canal
 
 export type OwlGear = "glasses" | "scarf" | "ribbon" | "ushanka" | "sun" | "lantern" | "quill";
-/** `reward` is in the room (the owl, the canal); `treat` is a small real-life one — cheap, often free (his ask, 29 Dec). */
+/**
+ * `reward` is in the room (the owl, the canal); `treat` is a small real-life one for his coffee corner and reading
+ * corner — cheap, but worth having (his ask, 29 Dec). Prices are rough Amman estimates.
+ */
 export type Milestone = { id: string; code: string; name: string; desc: string; reward: string; treat: string; gear?: OwlGear; have: number; need: number; earned: boolean };
 
 export function milestones(items: PlanItem[], books: Book[]): Milestone[] {
@@ -205,23 +208,23 @@ export function milestones(items: PlanItem[], books: Book[]): Milestone[] {
   });
   return [
     m("first", "I", "The first lamp", "Finish a book on the list", "The owl's reading glasses",
-      "A good coffee somewhere you've never been, and an hour there with the next book", done, 1, "glasses"),
+      "A proper bookmark, leather or metal (~5 JD)", done, 1, "glasses"),
     m("month", "III", "A full month", "Finish all three books of one month", "A lilac scarf for the owl",
-      "A slow Saturday morning: no phone until noon, breakfast out, the next long book", fullMonth, 3, "scarf"),
+      "A good mug for the coffee corner (~7 JD)", fullMonth, 3, "scarf"),
     m("red", "RR", "Red Rising, all six", "Finish the whole series", "A red ribbon bookmark",
-      "A film night: the one you have been saving, popcorn included", doneOf(by("Pierce Brown")), countOf(by("Pierce Brown")) || 6, "ribbon"),
+      "A V60 pour-over dripper and filters (~10 JD)", doneOf(by("Pierce Brown")), countOf(by("Pierce Brown")) || 6, "ribbon"),
     m("camus", "CAMUS", "The absurd trio", "A Happy Death, The Plague, The Myth of Sisyphus", "A small gold sun on the owl's chest",
-      "Read the last pages outside at sunset — the Citadel or Rainbow Street", doneOf(camus), countOf(camus) || 3, "sun"),
+      "A bag of beans from a local roaster (~8 JD)", doneOf(camus), countOf(camus) || 3, "sun"),
     m("fyodor", "FMD", "Dostoevsky's nine", "Every Dostoevsky on the list", "A fur ushanka for the owl",
-      "A second-hand book from the stalls downtown, your pick, under 5 JD", doneOf(by("Dostoevsky")), countOf(by("Dostoevsky")) || 9, "ushanka"),
+      "A warm reading lamp for the corner (~15 JD)", doneOf(by("Dostoevsky")), countOf(by("Dostoevsky")) || 9, "ushanka"),
     m("long", "XII", "Twelve long ones", "Every long book of the year", "A lantern for the owl",
-      "A proper bookmark — leather or metal, something that lasts", doneOf((i) => i.slot === "long"), countOf((i) => i.slot === "long") || 12, "lantern"),
+      "A soft throw for the reading chair (~12 JD)", doneOf((i) => i.slot === "long"), countOf((i) => i.slot === "long") || 12, "lantern"),
     m("half", "18", "Halfway", "18 books on the list", "The moon rises over the canal",
-      "A whole Friday afternoon with no plans, just reading", done, 18),
+      "A gooseneck kettle for the coffee corner (~18 JD)", done, 18),
     m("boat", "24", "Two thirds", "24 books on the list", "A boat with a lantern on the canal",
-      "Take a friend for coffee and tell them about the best book so far", done, 24),
+      "A hand coffee grinder (~20 JD)", done, 24),
     m("all", "36", "The whole list", "All 36 books", "The drawbridge opens, and the owl gets a gold quill",
-      "One beautiful hardcover of your favourite book of the year, and write your top five", done, 36, "quill"),
+      "A small shelf or side table for the reading corner (~30 JD)", done, 36, "quill"),
   ];
 }
 
@@ -237,4 +240,13 @@ export function owlMood(books: Book[], sessions: Session[], today: ISODate): Owl
   const last = sessions.reduce<ISODate | null>((a, s) => (s.pages > 0 || s.minutes > 0 ? (!a || s.date > a ? s.date : a) : a), null);
   if (!last || last < addDays(today, -2)) return "sleepy";
   return "calm";
+}
+
+// ---------------------------------------------------------------- the book fair: every book read = one book bought
+
+/** Every book finished in the reading year earns one book at the Amman book fair in October (his rule, 29 Dec). */
+export function fair(booksFinished: number, bought: number) {
+  const earned = Math.max(0, booksFinished);
+  const spent = Math.max(0, bought);
+  return { earned, bought: spent, left: Math.max(0, earned - spent) };
 }

@@ -107,6 +107,7 @@ async function load(): Promise<ReadData> {
           podcast_per: st.data.podcast_per === "month" ? "month" : "week",
           year_books: n(st.data.year_books),
           treats: Array.isArray(st.data.treats) ? st.data.treats.map(String) : [],
+          fair_bought: n(st.data.fair_bought),
         }
       : DEFAULT_READ,
     books: (books.data ?? []).map(normBook),
