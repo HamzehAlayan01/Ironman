@@ -1,8 +1,8 @@
 # Hamzeh's second brain (site title: htc) — and 42k, its first room — context for AI assistants
 
 The site is an umbrella: a **home** at `/` (`src/app/page.tsx`) with a **room** (portal) per part of his life, each with
-its own look. **42k** — the cut + lifting + marathon tracker — is the first room, at `/42k` (`src/app/42k/*`). **life** is
-still planned in `SECOND-BRAIN.md` (a "soon" card on the home page). **money**, **read**, **cello** and **2027** are live rooms too (see their sections below). Call it **42k**, never "Road to 42K" (his ask, 2 Dec). Built with Claude from 1 Dec 2026; this file carries the
+its own look. **42k** — the cut + lifting + marathon tracker — is the first room, at `/42k` (`src/app/42k/*`). **money**,
+**read**, **cello**, **2027** and **life** are live rooms too (see their sections below). Call it **42k**, never "Road to 42K" (his ask, 2 Dec). Built with Claude from 1 Dec 2026; this file carries the
 context. Read it (and SECOND-BRAIN.md before adding a room) before changing anything.
 
 **Private (15 Dec):** everything is behind login except exactly `/login` and `/robots.txt` (+ `/api/calendar/*`, own
@@ -311,7 +311,7 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker") — he doesn'
 
 - **What:** his 2027 goals, their milestones, and the Saturday review (his ask, 22 Dec: "a room to track everything,
   milestones, make sure I'm on track"; MVP first, fix over time). Pairs with his Claude Doc "Who I am on 1/1/2028"
-  (journaling prompts + his first-draft list). The planned **life** room (daily sentence) is still separate.
+  (journaling prompts + his first-draft list). The **life** room (a moment a day) is separate.
 - **Look: "night almanac"** (my pick, he asked for "aesthetic of course"): the year as a star chart — midnight blue
   `abyss`/`vault`/`orbit`, gilt engraving `gilt`, `ivory` type, one `dawn` ember for "now", `haze` for quiet text
   (`@theme`, `.y-*` classes at the bottom of `globals.css`); Instrument Serif (`font-instrument`, `.y-title`) for titles;
@@ -342,6 +342,56 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker") — he doesn'
   ("load my 22 Dec list"); money goals link to jars by name. Tables `y27_goals`, `y27_milestones`, `y27_reviews`.
   Writes `src/app/2027/actions.ts`; UI `components/Y27Forms.tsx`, `Y27Dial.tsx`, `Y27Sky.tsx`, `Y27Tabs.tsx`.
   Home shows a 2027 card and a "2027 next:" line. Later ideas: the daily Storyworthy line, a timeline view, reminders.
+
+## The life room (`/life`, live 29 Dec 2026)
+
+- **What (his ask, 29 Dec — a pasted "Storyworthy room" brief):** a moment a day + a story workshop: capture → find the
+  story → shape it → keep versions → tell it out loud → library. SECOND-BRAIN.md's planned "life" room, built from
+  his brief. All prompts, coach questions and checks are written fresh in `src/lib/life.ts` — nothing copied from the
+  book.
+- **Look: "lamp-lit desk"** (my pick; brief: warm, literary, calm, private, readable, restrained): a walnut desk at night
+  (`.desk`, one warm lamp pool top right) with cream paper sheets (`.sheet`, `.sheet-dim`), ink `quill`, `pencil` greys,
+  a typewriter-ribbon red `ribbon` (the full stop, focus, the active question), `ochre` (seeds), `sprig` (told)
+  (`@theme` + the `.l-*` classes at the bottom of `globals.css`). **Literata** (`font-literata`) for everything he
+  writes and reads; Courier Prime labels. No 3D background, on purpose — nothing competes with the writing.
+- **Today** (`/life`, `?d=YYYY-MM-DD` for a missed day — never the future): one entry per day (`unique (user_id, date)`).
+  Free writing first; title optional; an optional question ("stuck? a question", `promptsFor`, steady per day, "another").
+  Details folded away: when, where, who (+ "keep these names private" → initials on lists, search skips them, the
+  themes leave them out), feelings (chips + his own), senses, tags, "is there a story here?" status, a note for next
+  time. **Autosave** (`useAutosave` in `LifeBits.tsx`): ~0.8 s after typing stops, one save in flight, flushes on
+  tab-hide/pagehide, a quiet "saved · 21:04" mark, "not saved yet — try again" on failure; a copy sits in
+  localStorage (`life-draft:<date>`) until the server confirms, offered back ("put them back") if it never got there.
+  Autosaves don't revalidate (typing stays smooth). A 14/21-day strip of days (filled = kept, dashed = blank, tap to fill
+  in), "welcome back" after 3+ quiet days, seeds waiting, one moment "from before", the calendar reminder.
+- **Statuses:** none ("just a day") · seed · progress ("still exploring") · ready · told.
+- **The workshop** (`/life/m/[id]?t=coach|shape|versions|practice`; the original stays in the left column the whole
+  time): **coach** = `COACH`, nine questions one at a time (want, obstacle, stakes, the turn, before, after, details,
+  what to leave out, why tell it), answers saved in `coach` jsonb, "still open" `gaps()` phrased as questions — **it never
+  writes or suggests content**; **shape** = five `BEATS` (orient, situation, build, turn, ending) with his own coach
+  answers shown under each ("start from my words" copies his words only), then a story version and a spoken version
+  with plain `checks()` (words, minutes at 140 wpm, long opening, long sentences, "and then" count); **versions** =
+  "keep this version" (label optional) → `life_versions`; compare = word diff (`diffWords`); **restore keeps the
+  current text as a "before restoring" version first** — nothing is ever lost; **practice** = cue (beats / spoken / no
+  notes), aim 1/2/3/5 min, timer, optional recording (MediaRecorder → private bucket `r42k/<uid>/life/<entry>/…`,
+  signed URLs), then five kind `REVIEW_QS` (yes / not yet — never a score), a note, "I told this to someone" → told.
+- **Library** (`/life/library`, `?v=seeds|themes`): client-side search + filters (status incl. "any story", tag, person,
+  feeling, place, date range — `filterEntries`), seeds board (seed → exploring → ready → told), "what keeps coming back"
+  (`themes`: counts of anything seen twice — counted, not interpreted), "download all (.md)" (his own backup, built in
+  the browser).
+- **The week** (`/life/week`, `?w=`): Sat → Fri like the other rooms; every day listed (blank days: "anything from this
+  day? +"), status chips per moment, ★ "the one from this week", a line about the week → `life_weeks`; one older moment
+  resurfaced (`resurfaceOne`: ~a year ago, else ~a month ago, else any older); earlier weeks' picks. The Today card
+  nudges it on Saturdays.
+- **Gentle on purpose:** no streak, no red, no counts of missed days, nothing pushed. Reminder = a daily .ics event he
+  downloads at a time he picks (`reminderIcs`, Asia/Amman) — it lives in his calendar, not the app. Privacy screen
+  (footer, per phone, `html[data-life-veil]`): list text blurs until tapped. Deleting a day asks twice and removes its
+  recordings. No AI and no outside services — nothing leaves Supabase.
+- Tables `life_entries`, `life_versions`, `life_tellings`, `life_weeks` (RLS own rows; the block at the end of
+  `schema.sql`). Missing tables → the room shows a "run the SQL" sheet and the home line says so. Pure rules
+  `src/lib/life.ts` (tested in `tests/life.test.ts`), data `src/lib/lifeData.ts` (demo: invented moments), writes
+  `src/app/life/actions.ts`, UI `components/LifeBits.tsx`, `LifeCapture.tsx`, `LifeWorkshop.tsx`, `LifePractice.tsx`,
+  `LifeLibrary.tsx`, `LifeWeek.tsx`. Manifest shortcut "Moment" → `/life`. Home: a live card + a "life" line.
+- Later ideas: transcription of rehearsals, a "but / therefore" check, highlights from the read room as prompts.
 
 A Secret Santa page for his friends lived at `/santa` on 15–16 Dec 2026; removed entirely at his ask (code, photos,
 tables — schema.sql now drops them). The red Santa-hat site icon and the "htc" title stayed.

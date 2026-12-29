@@ -486,3 +486,77 @@ create policy "r42k own delete" on storage.objects for delete to authenticated
 drop table if exists public.santa_sessions;
 drop table if exists public.santa_tries;
 drop table if exists public.santa;
+
+-- ---------------------------------------------------------------- the life room (29 Dec): a moment a day + story workshop
+create table if not exists public.life_entries (
+  id             uuid primary key default gen_random_uuid(),
+  user_id        uuid not null references auth.users (id) on delete cascade default auth.uid(),
+  date           date not null,
+  title          text,
+  body           text,
+  time           text,
+  place          text,
+  people         text[] not null default '{}',
+  people_private boolean not null default false,
+  emotions       text[] not null default '{}',
+  senses         text,
+  tags           text[] not null default '{}',
+  status         text not null default 'none' check (status in ('none', 'seed', 'progress', 'ready', 'told')),
+  retell         text,
+  coach          jsonb not null default '{}'::jsonb,
+  beats          jsonb not null default '{}'::jsonb,
+  story          text,
+  spoken         text,
+  created_at     timestamptz not null default now(),
+  updated_at     timestamptz not null default now(),
+  unique (user_id, date)
+);
+-- every saved version of a story (restore = a new current text; nothing is ever overwritten without a copy)
+create table if not exists public.life_versions (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null references auth.users (id) on delete cascade default auth.uid(),
+  entry_id   uuid not null references public.life_entries (id) on delete cascade,
+  label      text,
+  story      text,
+  spoken     text,
+  beats      jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+create index if not exists life_versions_entry on public.life_versions (entry_id, created_at);
+-- rehearsals: time, an optional recording in the private bucket, a kind self-review
+create table if not exists public.life_tellings (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null references auth.users (id) on delete cascade default auth.uid(),
+  entry_id   uuid not null references public.life_entries (id) on delete cascade,
+  date       date not null default current_date,
+  seconds    integer check (seconds between 0 and 7200),
+  audio      text,
+  review     jsonb not null default '{}'::jsonb,
+  note       text,
+  created_at timestamptz not null default now()
+);
+create index if not exists life_tellings_entry on public.life_tellings (entry_id, created_at);
+-- the Saturday look-back: the moment he picked from the week + a line
+create table if not exists public.life_weeks (
+  user_id uuid not null references auth.users (id) on delete cascade default auth.uid(),
+  week    date not null,
+  pick    uuid references public.life_entries (id) on delete set null,
+  note    text,
+  primary key (user_id, week)
+);
+grant select, insert, update, delete on public.life_entries, public.life_versions, public.life_tellings, public.life_weeks to authenticated;
+grant all on public.life_entries, public.life_versions, public.life_tellings, public.life_weeks to service_role;
+alter table public.life_entries  enable row level security;
+alter table public.life_versions enable row level security;
+alter table public.life_tellings enable row level security;
+alter table public.life_weeks    enable row level security;
+do $$
+declare t text;
+begin
+  foreach t in array array['life_entries', 'life_versions', 'life_tellings', 'life_weeks'] loop
+    execute format('drop policy if exists "own rows" on public.%I', t);
+    execute format(
+      'create policy "own rows" on public.%I for all to authenticated
+         using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id)', t);
+  end loop;
+end $$;

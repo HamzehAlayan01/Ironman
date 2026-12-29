@@ -75,6 +75,18 @@
           "type": "image/png"
         }
       ]
+    },
+    {
+      "name": "One moment from today",
+      "short_name": "Moment",
+      "url": "/life",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }

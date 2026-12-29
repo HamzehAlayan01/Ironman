@@ -9,6 +9,7 @@ import { getCello } from "@/lib/celloData";
 import { cardPool, nextUp, session } from "@/lib/cello/path";
 import { KEY, planFor } from "@/lib/plan";
 import { getY27 } from "@/lib/y27Data";
+import { getLife } from "@/lib/lifeData";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,10 @@ export const dynamic = "force-dynamic";
  * (SECOND-BRAIN.md). Each room keeps its own look — the house is the dark fog.
  */
 export default async function Home() {
-  const [{ data, game }, money, read, cello, y27] = await Promise.all([getApp(), getMoney(), getRead(), getCello(), getY27()]);
+  const [{ data, game }, money, read, cello, y27, life] = await Promise.all([getApp(), getMoney(), getRead(), getCello(), getY27(), getLife()]);
+  const lifeToday = life.entries.find((e) => e.date === life.today) ?? null;
+  const lifeLast = life.entries[0] ?? null;
+  const lifeSeeds = life.entries.filter((e) => e.status === "seed" || e.status === "progress" || e.status === "ready").length;
   const y27Next = y27.next[0] ?? null;
   const heardSet = new Set([...cello.heard.values()].filter((h) => h.heard_on).map((h) => h.lecture_id));
   const celloNext = nextUp(heardSet);
@@ -88,7 +92,13 @@ export default async function Home() {
               </span>
               {y27.year.phase === "before" ? <span className="text-mute"> · {y27.year.left} days to go</span> : null}
             </li>
-            <li className="text-mute/70">life — room not built yet</li>
+            <li>
+              <span className="text-mute">life </span>
+              <span className="text-white">
+                {life.missing ? "run the life SQL to open the room" : lifeToday ? `today's moment is kept${lifeToday.title ? ` — ${lifeToday.title}` : ""}` : "nothing kept yet today — one sentence is enough"}
+              </span>
+              {lifeSeeds ? <span className="text-mute"> · {lifeSeeds} story seeds</span> : null}
+            </li>
           </ul>
         </section>
 
@@ -176,12 +186,27 @@ export default async function Home() {
               </span>
             </Link>
 
-            {/* Life — paper and typewriter */}
-            <Room name="life" line="one sentence a day · stories worth telling" className="paper !text-[#111]" dark>
-              <span className="font-mono text-sm">
-                <span className="text-black/50">2 dec — </span>moved arms to wednesday.
+            {/* Life — "lamp-lit desk" (29 Dec): walnut at night, a cream sheet, ink, a ribbon-red full stop — live */}
+            <Link
+              href="/life"
+              className="group relative flex min-h-52 flex-col justify-between overflow-hidden rounded-2xl border border-[#f4eddf]/15 bg-[radial-gradient(70%_60%_at_90%_0%,rgba(255,190,110,.2),transparent_70%),repeating-linear-gradient(91deg,rgba(255,255,255,.015)_0_2px,transparent_2px_9px),linear-gradient(170deg,#221a12,#0f0b08)] p-5 transition hover:-translate-y-0.5 hover:border-[#f4eddf]/35"
+            >
+              <span className="flex items-start justify-between">
+                <span className="font-literata text-5xl font-semibold tracking-tight text-[#f4eddf]">
+                  life<span className="text-[#a8382a]">.</span>
+                </span>
+                <span className="rounded-full border border-[#f4eddf]/25 px-2.5 py-1 font-mono text-[11px] text-[#f4eddf]/70">open</span>
               </span>
-            </Room>
+              <span className="mt-6 space-y-2">
+                <span className="sheet block rotate-[-0.6deg] px-3 py-2 font-literata text-[14px] leading-snug !text-[#2a231c] transition group-hover:rotate-0">
+                  {lifeToday ? (lifeToday.title ?? (lifeToday.body ?? "").slice(0, 90)) : lifeLast ? "today's page is still blank." : "one moment a day. a sentence is enough."}
+                </span>
+                <span className="flex items-center justify-between font-mono text-[11px] text-[#f4eddf]/50">
+                  <span>{life.entries.length ? `${life.entries.length} moments · ${lifeSeeds} seeds` : "a moment a day · stories worth telling"}</span>
+                  <span className="transition group-hover:text-[#f4eddf]">enter →</span>
+                </span>
+              </span>
+            </Link>
 
             {/* Cello — "burnt wood" (his ask, 14 Dec): char, walnut, amber, brass staff lines — live */}
             <Link
@@ -244,24 +269,6 @@ export default async function Home() {
           </div>
         </section>
       </main>
-    </div>
-  );
-}
-
-function Room({ name, line, className, dark, children }: { name: string; line: string; className: string; dark?: boolean; children: React.ReactNode }) {
-  return (
-    <div aria-disabled className={`relative flex min-h-52 flex-col justify-between overflow-hidden rounded-2xl border p-5 opacity-80 ${className}`}>
-      <span className="flex items-start justify-between">
-        <span className={`display text-5xl ${dark ? "text-[#111]" : "text-white"}`}>
-          {name}
-          <span className={dark ? "text-black/40" : "text-white/40"}>.</span>
-        </span>
-        <span className={`rounded-full border px-2.5 py-1 font-mono text-[11px] ${dark ? "border-black/20 text-black/55" : "border-white/15 text-white/55"}`}>soon</span>
-      </span>
-      <span className="mt-6 space-y-2">
-        <span className="block">{children}</span>
-        <span className={`block font-mono text-[11px] ${dark ? "text-black/55" : "text-white/50"}`}>{line}</span>
-      </span>
     </div>
   );
 }

@@ -13,7 +13,7 @@ the other rooms are ideas.
 | --- | --- | --- |
 | **42k** (live) | training, diet, habits, PRs, calendar planner | dark fog, the night road |
 | **read** (live) | books, audiobooks, podcasts, the highlights vault | "dried wing": crimson, wine, taupe, parchment (his pick, 3 Dec) |
-| **life** | one sentence a day + the stories worth telling | paper and typewriter |
+| **life** (live) | a moment a day + the story workshop | "lamp-lit desk": walnut at night, cream paper, ink, ribbon red (29 Dec) |
 | **cello** (live) | the Greenberg listening path, cards, quizzes, ear; practice later | "burnt wood": char, walnut, amber, brass (his ask, 14 Dec) |
 | **money** (live) | payday jars, the weekly casual limit, goals, the car check | "autumn ride": bottle green, rust leaves, wicker tan, cream, a little chrome (his pick, 3 Dec) |
 
@@ -97,3 +97,4 @@ Saturday money check-in.
 3. ✅ **cello** — knowledge side live 14 Dec 2026 (Greenberg path, cards, quizzes, 10 ideas); the practice side after the marathon.
 4. ✅ **money** — moved up on his ask; live 3 Dec 2026.
 5. ✅ **2027** — goals, milestones and the Saturday review, MVP live 22 Dec 2026 ("night almanac" star chart).
+6. ✅ **life** — moments, the story coach, shaping, versions, rehearsal, library, the Saturday look-back; live 29 Dec 2026.
