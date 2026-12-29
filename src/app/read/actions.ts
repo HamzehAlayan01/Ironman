@@ -359,6 +359,34 @@ export async function movePlanned(id: string, month: number, slot?: PlanSlot) {
   });
 }
 
+/**
+ * Drag and drop: the long books in reading order take January → December, the short books two a month (1st–15th, then
+ * 16th–end). Dragging a book between the two lists makes it long or short.
+ */
+export async function reorderPlan(longIds: string[], shortIds: string[]) {
+  return run(async ({ db }) => {
+    if (longIds.length + shortIds.length > 80) throw new Error("Too many books");
+    const rows = [
+      ...longIds.map((id, i) => ({ id: uuid(id), slot: "long", month: Math.min(12, i + 1), sort: 0 })),
+      ...shortIds.map((id, i) => ({ id: uuid(id), slot: "short", month: Math.min(12, Math.floor(i / 2) + 1), sort: i % 2 })),
+    ];
+    const res = await Promise.all(rows.map(({ id, ...r }) => db.from("read_plan").update(r).eq("id", id)));
+    return res.find((r) => r.error) ?? res[0];
+  });
+}
+
+/** Tick (or untick) a milestone's real-life treat. */
+export async function setTreat(id: string, had: boolean) {
+  return run(async ({ db, uid }) => {
+    if (!/^[a-z]{2,12}$/.test(id)) throw new Error("Bad milestone");
+    const { data } = await db.from("read_settings").select("treats").eq("user_id", uid).maybeSingle();
+    const now = new Set<string>(Array.isArray(data?.treats) ? data.treats.map(String) : []);
+    if (had) now.add(id);
+    else now.delete(id);
+    return db.from("read_settings").upsert({ user_id: uid, treats: [...now] });
+  });
+}
+
 export async function removePlanned(id: string) {
   return run(({ db }) => db.from("read_plan").delete().eq("id", uuid(id)));
 }

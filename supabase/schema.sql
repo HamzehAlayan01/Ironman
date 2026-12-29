@@ -260,6 +260,8 @@ create table if not exists public.read_plan (
   created_at timestamptz not null default now()
 );
 create index if not exists read_plan_user_year on public.read_plan (user_id, year);
+-- milestones' real-life treats he has had (29 Dec)
+alter table public.read_settings add column if not exists treats text[] not null default '{}';
 
 alter table public.read_books add column if not exists spotify_id text;
 create unique index if not exists read_books_spotify on public.read_books (user_id, spotify_id);

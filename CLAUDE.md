@@ -203,11 +203,15 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker") — he doesn'
   pages, book_id, sort); "load my 29 Dec list" seeds it once and sets `year_books` = 36. A plan item is done when its
   book (linked by id, else by normalised title) is finished. Start from the list → a shelf book due at its slot's end;
   "finished it" marks it done without logging pages; move to another month / swap long↔short / take off the list.
+  **Drag and drop** (`PlanBoard.tsx`, @dnd-kit, touch via a grip handle; his ask 29 Dec): two lists — long books take
+  Jan → Dec in order, short books two a month; dragging across makes a book long or short; `reorderPlan` rewrites
+  month/slot/sort. March's long book is Morning Star; The Book of Five Rings is a short one (his call, 29 Dec).
   Pace = done vs the windows elapsed (kind words: ahead · on pace · a little behind · behind; never red); this
   month's three with pages a day; past slots "carried over · no rush"; charts (books by month, pages a week Sat–Fri);
   **milestones** dress the owl and change the canal (first book → glasses, a full month → scarf, Red Rising ×6 → red
   ribbon, Camus trio → gold sun, Dostoevsky ×9 → ushanka, 12 long → lantern, 18 → moon, 24 → boat, 36 → bridge opens +
-  gold quill). No money rewards here (the room stays forgiving).
+  gold quill). Each milestone also has a small **real-life treat** (cheap or free — a new café, a slow Saturday, a
+  sunset read, a second-hand book downtown, a hardcover at 36; his ask 29 Dec), ticked "I had it" (`read_settings.treats`).
 - **The owl** (`Owl.tsx` SVG + `OwlSays.tsx`, lines in `src/lib/owl.ts`): an original owl on a stack of books, blinks,
   wears its earned gear; mood proud (finished a book today) · happy (read today) · sleepy (3+ quiet days) · calm. Its
   lines are its own words (no quotes put on real people); tap for the next one. On the 2027 page and Today.

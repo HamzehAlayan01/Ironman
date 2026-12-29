@@ -102,7 +102,12 @@ async function load(): Promise<ReadData> {
     plan: (plan.data ?? []).map(normPlan),
     planMissing: !!plan.error,
     settings: st.data
-      ? { podcast_goal: n(st.data.podcast_goal), podcast_per: st.data.podcast_per === "month" ? "month" : "week", year_books: n(st.data.year_books) }
+      ? {
+          podcast_goal: n(st.data.podcast_goal),
+          podcast_per: st.data.podcast_per === "month" ? "month" : "week",
+          year_books: n(st.data.year_books),
+          treats: Array.isArray(st.data.treats) ? st.data.treats.map(String) : [],
+        }
       : DEFAULT_READ,
     books: (books.data ?? []).map(normBook),
     sessions: (sessions.data ?? []).map((r) => ({ id: String(r.id), book_id: String(r.book_id), date: String(r.date).slice(0, 10), pages: n(r.pages), minutes: n(r.minutes) })),

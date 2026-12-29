@@ -58,8 +58,9 @@ export type Episode = {
   /** Came from his Spotify playlist (remove it there, not here). */
   spotify?: boolean;
 };
-export type ReadSettings = { podcast_goal: number; podcast_per: "week" | "month"; year_books: number };
-export const DEFAULT_READ: ReadSettings = { podcast_goal: 1, podcast_per: "week", year_books: 60 };
+/** `treats`: milestone ids whose real-life treat he has had (ticked on the 2027 page). */
+export type ReadSettings = { podcast_goal: number; podcast_per: "week" | "month"; year_books: number; treats?: string[] };
+export const DEFAULT_READ: ReadSettings = { podcast_goal: 1, podcast_per: "week", year_books: 60, treats: [] };
 
 /** His plan: work-week books in the early mornings Sun–Thu (~300 pages in 5 days), the long book on Fri/Sat. */
 export const KIND_LABEL: Record<BookKind, string> = { week: "work-week book", long: "weekend book", audio: "audiobook" };

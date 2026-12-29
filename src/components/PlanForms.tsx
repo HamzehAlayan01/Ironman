@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { addPlanned, finishPlanned, loadMy2027, movePlanned, removePlanned, startPlanned } from "@/app/read/actions";
+import { addPlanned, finishPlanned, loadMy2027, movePlanned, removePlanned, setTreat, startPlanned } from "@/app/read/actions";
 import { MONTHS, type ItemState, type PlanSlot } from "@/lib/readPlan";
 import { rBtn, rInput } from "./ReadForms";
 
@@ -117,5 +117,22 @@ export function AddPlanned({ month }: { month: number }) {
         {note}
       </div>
     </form>
+  );
+}
+
+/** A milestone's real-life treat: tick it once you've had it. */
+export function TreatTick({ id, had }: { id: string; had: boolean }) {
+  const { pending, run, note } = useRun();
+  return (
+    <span className="inline-flex items-center gap-2">
+      <button
+        className={`rounded-full border px-2.5 py-1 font-mono text-[10px] transition disabled:opacity-50 ${had ? "border-gild/50 bg-gild/15 text-gild" : "border-lamp/50 text-lamp hover:bg-lamp/10"}`}
+        disabled={pending}
+        onClick={() => run(() => setTreat(id, !had), had ? "Unticked" : "Enjoy it")}
+      >
+        {had ? "had it ✓" : "I had it"}
+      </button>
+      {note}
+    </span>
   );
 }

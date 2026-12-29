@@ -31,7 +31,7 @@ const X = (sort: number, title: string, author: string, pages: number): PlanSeed
 export const MY_2027: PlanSeed[] = [
   L(1, "The Count of Monte Cristo", "Alexandre Dumas", 1276), S(1, 0, "Red Rising", "Pierce Brown", 382), S(1, 1, "White Nights", "Fyodor Dostoevsky", 80),
   L(2, "Blood Meridian", "Cormac McCarthy", 351), S(2, 0, "Golden Son", "Pierce Brown", 442), S(2, 1, "The Death of Ivan Ilych", "Leo Tolstoy", 96),
-  L(3, "The Book of Five Rings", "Miyamoto Musashi", 110), S(3, 0, "Morning Star", "Pierce Brown", 518), S(3, 1, "Notes from Underground", "Fyodor Dostoevsky", 136),
+  L(3, "Morning Star", "Pierce Brown", 518), S(3, 0, "The Book of Five Rings", "Miyamoto Musashi", 110), S(3, 1, "Notes from Underground", "Fyodor Dostoevsky", 136),
   L(4, "Antifragile", "Nassim Nicholas Taleb", 519), S(4, 0, "Iron Gold", "Pierce Brown", 600), S(4, 1, "The Gambler", "Fyodor Dostoevsky", 176),
   L(5, "Anna Karenina", "Leo Tolstoy", 864), S(5, 0, "Dark Age", "Pierce Brown", 757), S(5, 1, "Candide", "Voltaire", 129),
   L(6, "Nexus", "Yuval Noah Harari", 528), S(6, 0, "Light Bringer", "Pierce Brown", 680), S(6, 1, "Web Performance Engineering", null, 300),
@@ -189,7 +189,8 @@ export function weeklyPages(sessions: Session[], today: ISODate, n = 12) {
 // ---------------------------------------------------------------- milestones: they dress the owl and change the canal
 
 export type OwlGear = "glasses" | "scarf" | "ribbon" | "ushanka" | "sun" | "lantern" | "quill";
-export type Milestone = { id: string; code: string; name: string; desc: string; reward: string; gear?: OwlGear; have: number; need: number; earned: boolean };
+/** `reward` is in the room (the owl, the canal); `treat` is a small real-life one — cheap, often free (his ask, 29 Dec). */
+export type Milestone = { id: string; code: string; name: string; desc: string; reward: string; treat: string; gear?: OwlGear; have: number; need: number; earned: boolean };
 
 export function milestones(items: PlanItem[], books: Book[]): Milestone[] {
   const states = main(items).map((i) => ({ item: i, ...stateOf(i, books) }));
@@ -199,19 +200,28 @@ export function milestones(items: PlanItem[], books: Book[]): Milestone[] {
   const fullMonth = Math.max(0, ...[...Array(12)].map((_, k) => doneOf((i) => i.month === k + 1)));
   const by = (a: string) => (i: PlanItem) => (i.author ?? "").includes(a);
   const camus = by("Camus");
-  const m = (id: string, code: string, name: string, desc: string, reward: string, have: number, need: number, gear?: OwlGear): Milestone => ({
-    id, code, name, desc, reward, gear, have: Math.min(have, need), need, earned: need > 0 && have >= need,
+  const m = (id: string, code: string, name: string, desc: string, reward: string, treat: string, have: number, need: number, gear?: OwlGear): Milestone => ({
+    id, code, name, desc, reward, treat, gear, have: Math.min(have, need), need, earned: need > 0 && have >= need,
   });
   return [
-    m("first", "I", "The first lamp", "Finish a book on the list", "The owl's reading glasses", done, 1, "glasses"),
-    m("month", "III", "A full month", "Finish all three books of one month", "A lilac scarf for the owl", fullMonth, 3, "scarf"),
-    m("red", "RR", "Red Rising, all six", "Finish the whole series", "A red ribbon bookmark", doneOf(by("Pierce Brown")), countOf(by("Pierce Brown")) || 6, "ribbon"),
-    m("camus", "CAMUS", "The absurd trio", "A Happy Death, The Plague, The Myth of Sisyphus", "A small gold sun on the owl's chest", doneOf(camus), countOf(camus) || 3, "sun"),
-    m("fyodor", "FMD", "Dostoevsky's nine", "Every Dostoevsky on the list", "A fur ushanka for the owl", doneOf(by("Dostoevsky")), countOf(by("Dostoevsky")) || 9, "ushanka"),
-    m("long", "XII", "Twelve long ones", "Every long book of the year", "A lantern for the owl", doneOf((i) => i.slot === "long"), countOf((i) => i.slot === "long") || 12, "lantern"),
-    m("half", "18", "Halfway", "18 books on the list", "The moon rises over the canal", done, 18),
-    m("boat", "24", "Two thirds", "24 books on the list", "A boat with a lantern on the canal", done, 24),
-    m("all", "36", "The whole list", "All 36 books", "The drawbridge opens, and the owl gets a gold quill", done, 36, "quill"),
+    m("first", "I", "The first lamp", "Finish a book on the list", "The owl's reading glasses",
+      "A good coffee somewhere you've never been, and an hour there with the next book", done, 1, "glasses"),
+    m("month", "III", "A full month", "Finish all three books of one month", "A lilac scarf for the owl",
+      "A slow Saturday morning: no phone until noon, breakfast out, the next long book", fullMonth, 3, "scarf"),
+    m("red", "RR", "Red Rising, all six", "Finish the whole series", "A red ribbon bookmark",
+      "A film night: the one you have been saving, popcorn included", doneOf(by("Pierce Brown")), countOf(by("Pierce Brown")) || 6, "ribbon"),
+    m("camus", "CAMUS", "The absurd trio", "A Happy Death, The Plague, The Myth of Sisyphus", "A small gold sun on the owl's chest",
+      "Read the last pages outside at sunset — the Citadel or Rainbow Street", doneOf(camus), countOf(camus) || 3, "sun"),
+    m("fyodor", "FMD", "Dostoevsky's nine", "Every Dostoevsky on the list", "A fur ushanka for the owl",
+      "A second-hand book from the stalls downtown, your pick, under 5 JD", doneOf(by("Dostoevsky")), countOf(by("Dostoevsky")) || 9, "ushanka"),
+    m("long", "XII", "Twelve long ones", "Every long book of the year", "A lantern for the owl",
+      "A proper bookmark — leather or metal, something that lasts", doneOf((i) => i.slot === "long"), countOf((i) => i.slot === "long") || 12, "lantern"),
+    m("half", "18", "Halfway", "18 books on the list", "The moon rises over the canal",
+      "A whole Friday afternoon with no plans, just reading", done, 18),
+    m("boat", "24", "Two thirds", "24 books on the list", "A boat with a lantern on the canal",
+      "Take a friend for coffee and tell them about the best book so far", done, 24),
+    m("all", "36", "The whole list", "All 36 books", "The drawbridge opens, and the owl gets a gold quill",
+      "One beautiful hardcover of your favourite book of the year, and write your top five", done, 36, "quill"),
   ];
 }
 

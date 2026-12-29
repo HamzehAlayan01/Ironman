@@ -1,5 +1,6 @@
 import { OwlSays } from "@/components/OwlSays";
-import { AddPlanned, LoadMyList, PlanItemActions } from "@/components/PlanForms";
+import { PlanBoard, type BoardItem } from "@/components/PlanBoard";
+import { AddPlanned, LoadMyList, PlanItemActions, TreatTick } from "@/components/PlanForms";
 import { BooksByMonth, PagesByWeek } from "@/components/ReadCharts";
 import { fmtDay } from "@/lib/dates";
 import { getRead } from "@/lib/readData";
@@ -57,6 +58,15 @@ export default async function ReadList() {
   const weeks = weeklyPages(data.sessions, data.today, 12);
   const bonus = plan.filter((i) => i.slot === "bonus");
   const pct = (x: number) => `${Math.min(100, (x / Math.max(1, p.total)) * 100)}%`;
+  const board = (slot: "long" | "short"): BoardItem[] =>
+    plan
+      .filter((i) => i.slot === slot)
+      .sort((a, b) => a.month - b.month || a.sort - b.sort)
+      .map((i) => {
+        const st = stateOf(i, data.books);
+        return { id: i.id, title: i.title, author: i.author, state: st.state, pct: st.pct };
+      });
+  const treats = new Set(data.settings.treats ?? []);
 
   return (
     <div className="space-y-4">
@@ -153,51 +163,9 @@ export default async function ReadList() {
             </section>
           )}
 
-          {/* the whole year, month by month */}
+          {/* the reading order: drag and drop */}
           <section className="r-card p-5">
-            <div className="r-label">the year</div>
-            <div className="mt-3 divide-y divide-lilac/10">
-              {MONTHS.map((name, k) => {
-                const its = plan.filter((i) => i.month === k + 1).sort((a, b) => (a.slot === b.slot ? a.sort - b.sort : a.slot === "long" ? -1 : 1));
-                const doneN = its.filter((i) => stateOf(i, data.books).state === "done").length;
-                const isNow = k + 1 === month.month;
-                return (
-                  <details key={name} open={isNow} className="group py-2.5">
-                    <summary className="flex cursor-pointer list-none items-center gap-3">
-                      <span className={`w-24 shrink-0 font-mono text-xs ${isNow ? "font-bold text-lamp" : "text-snow/60"}`}>{name}</span>
-                      <span className="flex gap-1.5">
-                        {its.map((i) => (
-                          <span key={i.id} className={`r-lamp ${stateOf(i, data.books).state === "done" ? "on" : ""}`} />
-                        ))}
-                      </span>
-                      <span className="min-w-0 flex-1 truncate font-serif text-sm italic text-snow/70">{its.find((i) => i.slot === "long")?.title ?? ""}</span>
-                      <span className="font-mono text-[11px] tabular-nums text-snow/40">
-                        {doneN}/{its.length}
-                      </span>
-                    </summary>
-                    <ul className="mt-3 space-y-3 border-l border-lilac/10 pl-3">
-                      {its.map((i) => {
-                        const s = stateOf(i, data.books);
-                        return (
-                          <li key={i.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                            <div className="min-w-0">
-                              <span className={`font-serif text-base ${s.state === "done" ? "text-gild" : "text-snow"}`}>{i.title}</span>
-                              <span className="block font-mono text-[11px] text-snow/45">
-                                {i.author ? `${i.author} · ` : ""}
-                                {slotWord(i)} · {STATE_WORD[s.state]}
-                                {s.state === "reading" ? ` ${Math.round(s.pct * 100)}%` : ""}
-                              </span>
-                            </div>
-                            <PlanItemActions id={i.id} state={s.state} month={i.month} slot={i.slot} />
-                          </li>
-                        );
-                      })}
-                      {its.length === 0 && <li className="font-mono text-[11px] text-snow/40">nothing planned</li>}
-                    </ul>
-                  </details>
-                );
-              })}
-            </div>
+            <PlanBoard long={board("long")} short={board("short")} now={month.month} />
           </section>
         </div>
 
@@ -247,9 +215,16 @@ export default async function ReadList() {
                       <div className={`${m.earned ? "r-gold" : "r-fill"} h-full rounded-full`} style={{ width: `${(m.have / m.need) * 100}%` }} />
                     </div>
                     <p className={`mt-1 text-xs ${m.earned ? "text-gild" : "text-lilac/70"}`}>
-                      {m.earned ? "earned: " : "reward: "}
+                      {m.earned ? "earned: " : "in the room: "}
                       {m.reward}
                     </p>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <p className={`text-xs ${m.earned ? "text-lamp" : "text-snow/50"}`}>
+                        <span className="font-mono text-[10px] uppercase tracking-wider opacity-70">in real life · </span>
+                        {m.treat}
+                      </p>
+                      {m.earned && <TreatTick id={m.id} had={treats.has(m.id)} />}
+                    </div>
                   </div>
                 </li>
               ))}
