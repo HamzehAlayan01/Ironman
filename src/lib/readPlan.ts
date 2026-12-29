@@ -220,9 +220,9 @@ export function milestones(items: PlanItem[], books: Book[]): Milestone[] {
     m("long", "XII", "Twelve long ones", "Every long book of the year", "A lantern for the owl",
       "A soft throw for the reading chair (~12 JD)", doneOf((i) => i.slot === "long"), countOf((i) => i.slot === "long") || 12, "lantern"),
     m("half", "18", "Halfway", "18 books on the list", "The moon rises over the canal",
-      "A gooseneck kettle for the coffee corner (~18 JD)", done, 18),
+      "A Kindle or PocketBook e-reader (~100–150 JD; a basic Kindle or a PocketBook Verse sits at the low end) — earned halfway, so it carries the second half of the list", done, 18),
     m("boat", "24", "Two thirds", "24 books on the list", "A boat with a lantern on the canal",
-      "A hand coffee grinder (~20 JD)", done, 24),
+      "A hand coffee grinder and a gooseneck kettle (~38 JD)", done, 24),
     m("all", "36", "The whole list", "All 36 books", "The drawbridge opens, and the owl gets a gold quill",
       "A small shelf or side table for the reading corner (~30 JD)", done, 36, "quill"),
   ];

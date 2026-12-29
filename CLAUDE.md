@@ -213,8 +213,8 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker") — he doesn'
   **milestones** dress the owl and change the canal (first book → glasses, a full month → scarf, Red Rising ×6 → red
   ribbon, Camus trio → gold sun, Dostoevsky ×9 → ushanka, 12 long → lantern, 18 → moon, 24 → boat, 36 → bridge opens +
   gold quill). Each milestone also has a **real-life treat for his coffee corner / reading corner** (cheap but worth
-  having: bookmark → mug → V60 → beans → reading lamp → throw → gooseneck kettle → hand grinder → a small shelf; rough
-  JD prices), ticked "I had it" (`read_settings.treats`). **Book fair rule (his, 29 Dec):** every book finished in the
+  having: bookmark → mug → V60 → beans → reading lamp → throw → **a Kindle or PocketBook e-reader at 18 books** (his ask,
+  29 Dec; ~100–150 JD) → hand grinder + gooseneck kettle → a small shelf; rough JD prices), ticked "I had it" (`read_settings.treats`). **Book fair rule (his, 29 Dec):** every book finished in the
   reading year earns one book at the Amman book fair in October (`fair()`, `read_settings.fair_bought` counts the ones
   bought; "I bought one" / undo).
 - **The owl** (`Owl.tsx` SVG + `OwlSays.tsx`, lines in `src/lib/owl.ts`): an original owl on a stack of books, blinks,
