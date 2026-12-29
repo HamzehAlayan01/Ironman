@@ -148,31 +148,30 @@ export default async function Home() {
               </span>
             </Link>
 
-            {/* Read — "dried wing" (his pick, 3 Dec): crimson, wine, taupe, parchment — live */}
+            {/* Read — "white nights" (his pick, 29 Dec): a canal at dusk, one lamp per finished book — live */}
             <Link
               href="/read"
-              className="group relative flex min-h-52 flex-col justify-between overflow-hidden rounded-2xl border border-[#8a2c3a]/35 bg-[radial-gradient(80%_60%_at_0%_0%,rgba(138,44,58,.35),transparent_70%),linear-gradient(165deg,#1d0f13,#120a0c)] p-5 transition hover:-translate-y-0.5 hover:border-[#8a2c3a]/70"
+              className="group relative flex min-h-52 flex-col justify-between overflow-hidden rounded-2xl border border-[#b9a6ff]/25 bg-[radial-gradient(90%_45%_at_50%_75%,rgba(201,167,199,.22),transparent_70%),linear-gradient(180deg,#0f1220,#2a2f52_62%,#121630_63%,#0c0f1d)] p-5 transition hover:-translate-y-0.5 hover:border-[#b9a6ff]/50"
             >
-              <svg aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 400 220" preserveAspectRatio="none">
-                <g fill="none" stroke="#c7a5aa" strokeOpacity="0.08">
-                  {[0, 1, 2, 3, 4, 5, 6].map((i) => (
-                    <path key={i} d={`M-10,-10 Q${120 + i * 18},${30 + i * 10} ${420},${20 + i * 32}`} />
-                  ))}
-                </g>
+              <svg aria-hidden className="pointer-events-none absolute inset-x-0 top-[44%] h-3 w-full" viewBox="0 0 400 12" preserveAspectRatio="none">
+                {/* lamps along the bank, lit for the books finished on the 2027 list */}
+                {[...Array(12)].map((_, i) => (
+                  <circle key={i} cx={20 + i * 33} cy={6} r="2.6" fill={i < Math.round(((read.list.progress.lamps || 0) / 36) * 12) ? "#f2b45c" : "#a7a9c9"} fillOpacity={i < Math.round(((read.list.progress.lamps || 0) / 36) * 12) ? 1 : 0.25} />
+                ))}
               </svg>
               <span className="relative flex items-start justify-between">
-                <span className="display text-5xl text-parch">
-                  read<span className="text-crimson">.</span>
+                <span className="display text-5xl text-snow">
+                  read<span className="text-lamp">.</span>
                 </span>
-                <span className="rounded-full border border-crimson/50 px-2.5 py-1 font-mono text-[11px] text-rose">open</span>
+                <span className="rounded-full border border-lamp/50 px-2.5 py-1 font-mono text-[11px] text-lilac">open</span>
               </span>
               <span className="relative mt-6 space-y-2">
-                <span className="block truncate font-serif text-lg italic text-parch/90">{book ? book.book.title : "the desk is empty"}</span>
-                <span className="flex items-center justify-between font-mono text-[11px] text-parch/50">
+                <span className="block truncate font-serif text-lg italic text-snow/90">{book ? book.book.title : "the desk is empty"}</span>
+                <span className="flex items-center justify-between font-mono text-[11px] text-snow/50">
                   <span>
-                    {read.rhythm.booksYear} books this year · chapter {read.rhythm.chapter.roman}
+                    {read.list.has ? `${read.list.progress.done} of ${read.list.progress.total} on the 2027 list` : `${read.rhythm.booksYear} books this year`} · chapter {read.rhythm.chapter.roman}
                   </span>
-                  <span className="transition group-hover:text-parch">enter →</span>
+                  <span className="transition group-hover:text-snow">enter →</span>
                 </span>
               </span>
             </Link>

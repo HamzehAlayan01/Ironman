@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 
 const TABS = [
   { href: "/read", label: "today" },
+  { href: "/read/list", label: "2027" },
   { href: "/read/shelf", label: "shelf" },
   { href: "/read/vault", label: "vault" },
   { href: "/read/listen", label: "listen" },
@@ -16,13 +17,13 @@ export function ReadTabs() {
   const [active, setActive] = useState(path);
   useEffect(() => setActive(path), [path]);
   return (
-    <nav className="flex gap-1 rounded-full border border-rose/10 bg-black/25 p-1 font-mono text-xs">
+    <nav className="flex gap-1 rounded-full border border-lilac/10 bg-black/25 p-1 font-mono text-xs">
       {TABS.map((t) => (
         <Link
           key={t.href}
           href={t.href}
           onClick={() => setActive(t.href)}
-          className={`rounded-full px-2.5 py-1.5 transition sm:px-3 ${active === t.href ? "bg-parch font-bold text-dusk" : "text-parch/60 hover:text-parch"}`}
+          className={`rounded-full px-2.5 py-1.5 transition sm:px-3 ${active === t.href ? "bg-snow font-bold text-night" : "text-snow/60 hover:text-snow"}`}
         >
           {t.label}
         </Link>

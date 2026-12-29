@@ -19,7 +19,7 @@ export default async function Vault({ searchParams }: { searchParams: Promise<{ 
     const q = p.toString();
     return `/read/vault${q ? `?${q}` : ""}`;
   };
-  const chip = (on: boolean) => `rounded-full border px-3 py-1 font-mono text-[11px] transition ${on ? "border-crimson bg-crimson text-parch" : "border-rose/15 text-parch/60 hover:border-rose/40"}`;
+  const chip = (on: boolean) => `rounded-full border px-3 py-1 font-mono text-[11px] transition ${on ? "border-lamp bg-lamp font-bold text-night" : "border-lilac/15 text-snow/60 hover:border-lilac/40"}`;
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1.4fr]">
@@ -30,10 +30,10 @@ export default async function Vault({ searchParams }: { searchParams: Promise<{ 
         </section>
         <section className="r-card p-5">
           <div className="r-label">the vault</div>
-          <p className="mt-2 font-mono text-xs text-parch/60">
+          <p className="mt-2 font-mono text-xs text-snow/60">
             {highlights.length} kept · {on42k} on 42k&apos;s quote card · three come back each day on today.
           </p>
-          <p className="mt-2 font-mono text-[11px] text-parch/40">Tip: long-press the app icon → “new highlight” jumps straight here.</p>
+          <p className="mt-2 font-mono text-[11px] text-snow/40">Tip: long-press the app icon → “new highlight” jumps straight here.</p>
         </section>
       </div>
 
@@ -67,23 +67,23 @@ export default async function Vault({ searchParams }: { searchParams: Promise<{ 
               <li key={h.id} className="r-card p-5">
                 <div className="flex items-baseline justify-between gap-3">
                   <span className="r-label">{h.kind}</span>
-                  <span className="font-mono text-[10px] text-parch/35">{h.created}</span>
+                  <span className="font-mono text-[10px] text-snow/35">{h.created}</span>
                 </div>
-                <p className="mt-2 font-serif text-xl leading-snug text-parch" dir="auto">
+                <p className="mt-2 font-serif text-xl leading-snug text-snow" dir="auto">
                   {h.kind === "thought" || h.kind === "note" ? h.text : `“${h.text}”`}
                 </p>
-                <p className="mt-1.5 font-mono text-[11px] text-parch/45">
+                <p className="mt-1.5 font-mono text-[11px] text-snow/45">
                   {b ? `${b.title}${b.author ? ` — ${b.author}` : ""}` : "no book"}
                   {h.page ? ` · p. ${h.page}` : ""}
                 </p>
-                {h.thought && <p className="mt-2 border-l-2 border-crimson/40 pl-3 text-sm text-rose/80">{h.thought}</p>}
+                {h.thought && <p className="mt-2 border-l-2 border-lamp/40 pl-3 text-sm text-lilac/80">{h.thought}</p>}
                 <div className="mt-3">
                   <HighlightActions id={h.id} to42k={h.to_42k} />
                 </div>
               </li>
             );
           })}
-          {list.length === 0 && <li className="r-card p-5 font-serif italic text-parch/60">Nothing here yet. The first line you keep goes here.</li>}
+          {list.length === 0 && <li className="r-card p-5 font-serif italic text-snow/60">Nothing here yet. The first line you keep goes here.</li>}
         </ul>
       </div>
     </div>

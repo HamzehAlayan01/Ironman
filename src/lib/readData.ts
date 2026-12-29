@@ -17,6 +17,8 @@ import {
   type ReadSettings,
   type Session,
 } from "./read";
+import { owlLines } from "./owl";
+import { carried, gearOf, milestones, monthOf, MY_2027, owlMood, progress, windowOf, type PlanItem } from "./readPlan";
 import { createClient, supabaseConfigured } from "./supabase/server";
 
 export type SpotifyStatus = {
@@ -28,7 +30,19 @@ export type SpotifyStatus = {
   synced_at: string | null;
   note: string | null;
 };
-export type ReadData = { demo: boolean; today: ISODate; settings: ReadSettings; books: Book[]; sessions: Session[]; highlights: Highlight[]; episodes: Episode[]; spotify: SpotifyStatus };
+export type ReadData = {
+  demo: boolean;
+  today: ISODate;
+  settings: ReadSettings;
+  books: Book[];
+  sessions: Session[];
+  highlights: Highlight[];
+  episodes: Episode[];
+  spotify: SpotifyStatus;
+  /** The 2027 list; `planMissing` = the read_plan table isn't there yet (the SQL hasn't been run). */
+  plan: PlanItem[];
+  planMissing: boolean;
+};
 
 const n = (v: unknown) => (v == null || v === "" ? 0 : Number(v));
 const s = (v: unknown) => (v == null || v === "" ? null : String(v));
@@ -54,22 +68,39 @@ export function normBook(r: Record<string, unknown>): Book {
   };
 }
 
+export function normPlan(r: Record<string, unknown>): PlanItem {
+  return {
+    id: String(r.id),
+    year: n(r.year) || 2027,
+    month: n(r.month),
+    slot: (["long", "short", "bonus"].includes(String(r.slot)) ? r.slot : "short") as PlanItem["slot"],
+    title: String(r.title),
+    author: s(r.author),
+    pages: n(r.pages) || 300,
+    book_id: s(r.book_id),
+    sort: n(r.sort),
+  };
+}
+
 async function load(): Promise<ReadData> {
   if (!supabaseConfigured()) return demoRead();
   const db = await createClient();
-  const [st, books, sessions, highlights, episodes, sp] = await Promise.all([
+  const [st, books, sessions, highlights, episodes, sp, plan] = await Promise.all([
     db.from("read_settings").select("*").maybeSingle(),
     db.from("read_books").select("*").order("sort").order("created_at"),
     db.from("read_sessions").select("id,book_id,date,pages,minutes").order("date").order("created_at"),
     db.from("read_highlights").select("*").order("created_at", { ascending: false }),
     db.from("read_episodes").select("*").order("position", { nullsFirst: false }).order("created_at"),
     db.from("spotify_links").select("display_name,podcast_playlist,podcast_playlist_name,audiobook_playlist,audiobook_playlist_name,synced_at,sync_note").maybeSingle(),
+    db.from("read_plan").select("*").order("year").order("month").order("slot").order("sort"),
   ]);
   const err = st.error ?? books.error ?? sessions.error ?? highlights.error ?? episodes.error;
   if (err) throw new Error(`Database error: ${err.message}. Did you run supabase/schema.sql?`);
   return {
     demo: false,
     today: todayISO(),
+    plan: (plan.data ?? []).map(normPlan),
+    planMissing: !!plan.error,
     settings: st.data
       ? { podcast_goal: n(st.data.podcast_goal), podcast_per: st.data.podcast_per === "month" ? "month" : "week", year_books: n(st.data.year_books) }
       : DEFAULT_READ,
@@ -123,8 +154,20 @@ export const getRead = cache(async () => {
   const reading = books.filter((b) => b.status === "reading").map((b) => ({ book: b, today: todayFor(b, sessions, today) }));
   const marks = badges(books, sessions, highlights, episodes);
   const r = rhythm(books, sessions, today);
+  const ms = milestones(data.plan, books);
+  const mood = owlMood(books, sessions, today);
   return {
     data,
+    list: {
+      has: data.plan.length > 0,
+      progress: progress(data.plan, books, today),
+      month: monthOf(data.plan, books, today),
+      carried: carried(data.plan, books, today),
+      milestones: ms,
+      gear: gearOf(ms),
+      mood,
+      lines: owlLines(mood, today),
+    },
     reading,
     rhythm: r,
     badges: marks,
@@ -195,8 +238,24 @@ export function demoRead(): ReadData {
     E("e2", "Long Form", "The craft of drafts", "queue", null, true, 16, addDays(today, -2)),
     E("e3", "Field Notes", "Walking cities", "queue", null),
   ];
+  // his real 2027 list, with progress up to DEMO_TODAY: past windows finished (one left over), this month under way
+  const plan: PlanItem[] = MY_2027.map((p, k) => ({ ...p, id: `p${k}`, year: 2027, book_id: null }));
+  let skipped = false;
+  for (const p of plan) {
+    const w = windowOf(p);
+    if (!w || w.start > today) continue;
+    const id = `pb-${p.id}`;
+    const kind: BookKind = p.slot === "long" ? "long" : "week";
+    if (w.end < today) {
+      if (!skipped && p.month >= 3) {
+        skipped = true;
+        books.push(B(id, p.title, p.author ?? "", p.pages, kind, "reading", { current: Math.round(p.pages * 0.4), started: w.start, target: w.end }));
+      } else books.push(B(id, p.title, p.author ?? "", p.pages, kind, "done", { current: p.pages, started: w.start, finished: w.end }));
+    } else books.push(B(id, p.title, p.author ?? "", p.pages, kind, "reading", { current: Math.round(p.pages * 0.35), started: w.start, target: w.end }));
+    p.book_id = id;
+  }
   return {
-    demo: true, today, settings: DEFAULT_READ, books, sessions, highlights, episodes,
+    demo: true, today, settings: { ...DEFAULT_READ, year_books: 36 }, books, sessions, highlights, episodes, plan, planMissing: false,
     spotify: { configured: false, linked: false, name: null, podcast: null, audiobook: null, synced_at: null, note: null },
   };
 }

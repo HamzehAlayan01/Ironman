@@ -1,0 +1,121 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { addPlanned, finishPlanned, loadMy2027, movePlanned, removePlanned, startPlanned } from "@/app/read/actions";
+import { MONTHS, type ItemState, type PlanSlot } from "@/lib/readPlan";
+import { rBtn, rInput } from "./ReadForms";
+
+type R = { ok: true } | { ok: false; error: string };
+const ghost = "rounded-lg border border-lilac/15 px-2.5 py-1.5 font-mono text-[11px] text-snow/75 transition hover:border-lilac/40 hover:text-snow disabled:opacity-50";
+
+function useRun() {
+  const [pending, start] = useTransition();
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const run = (fn: () => Promise<R>, okText: string, after?: () => void) =>
+    start(async () => {
+      const r = await fn();
+      setMsg(r.ok ? { ok: true, text: okText } : { ok: false, text: r.error });
+      if (r.ok) {
+        after?.();
+        try {
+          navigator.vibrate?.(12);
+        } catch {}
+      }
+    });
+  const note = msg && <p className={`font-mono text-[11px] ${msg.ok ? "text-gild" : "text-lilac"}`}>{msg.text}</p>;
+  return { pending, run, note };
+}
+
+export function LoadMyList() {
+  const { pending, run, note } = useRun();
+  return (
+    <div className="space-y-2">
+      <button className={rBtn} disabled={pending} onClick={() => run(loadMy2027, "36 books on the list. The first lamp is waiting.")}>
+        {pending ? "loading…" : "load my 29 Dec list"}
+      </button>
+      {note}
+    </div>
+  );
+}
+
+/** Start / finished / move / remove for one book on the list. */
+export function PlanItemActions({ id, state, month, slot }: { id: string; state: ItemState; month: number; slot: PlanSlot }) {
+  const { pending, run, note } = useRun();
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="space-y-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
+        {(state === "none" || state === "waiting" || state === "dropped") && (
+          <button className={ghost} disabled={pending} onClick={() => run(() => startPlanned(id), "On the desk")}>
+            start
+          </button>
+        )}
+        {state !== "done" && (
+          <button className={ghost} disabled={pending} onClick={() => run(() => finishPlanned(id), "Finished — a lamp is lit")}>
+            finished it
+          </button>
+        )}
+        <button className={`${ghost} border-transparent`} onClick={() => setOpen(!open)} aria-expanded={open}>
+          {open ? "close" : "···"}
+        </button>
+      </div>
+      {open && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <select
+            aria-label="move to month"
+            className="rounded-lg border border-lilac/15 bg-night px-2 py-1.5 font-mono text-[11px] text-snow"
+            defaultValue={month}
+            disabled={pending}
+            onChange={(e) => run(() => movePlanned(id, Number(e.target.value)), "Moved")}
+          >
+            {MONTHS.map((m, k) => (
+              <option key={m} value={k + 1}>
+                {m}
+              </option>
+            ))}
+            <option value={0}>bonus shelf</option>
+          </select>
+          {month > 0 && (
+            <button className={ghost} disabled={pending} onClick={() => run(() => movePlanned(id, month, slot === "long" ? "short" : "long"), "Swapped")}>
+              make it {slot === "long" ? "a short" : "the long"} one
+            </button>
+          )}
+          <button className={ghost} disabled={pending} onClick={() => run(() => removePlanned(id), "Off the list")}>
+            take off the list
+          </button>
+        </div>
+      )}
+      {note}
+    </div>
+  );
+}
+
+export function AddPlanned({ month }: { month: number }) {
+  const { pending, run, note } = useRun();
+  const [k, setK] = useState(0);
+  return (
+    <form key={k} action={(fd) => run(() => addPlanned(fd), "On the list", () => setK(k + 1))} className="grid grid-cols-6 gap-2">
+      <input name="title" required placeholder="title" className={`${rInput} col-span-6 sm:col-span-3`} />
+      <input name="author" placeholder="author" className={`${rInput} col-span-4 sm:col-span-2`} />
+      <input name="pages" inputMode="numeric" placeholder="pages" className={`${rInput} col-span-2 sm:col-span-1`} />
+      <select name="month" defaultValue={month} className={`${rInput} col-span-3`}>
+        {MONTHS.map((m, i) => (
+          <option key={m} value={i + 1}>
+            {m}
+          </option>
+        ))}
+        <option value={0}>bonus shelf</option>
+      </select>
+      <select name="slot" defaultValue="short" className={`${rInput} col-span-3`}>
+        <option value="short">short (two weeks)</option>
+        <option value="long">long (the month)</option>
+      </select>
+      <div className="col-span-6 flex items-center gap-3">
+        <button className={rBtn} disabled={pending}>
+          add to the list
+        </button>
+        {note}
+      </div>
+    </form>
+  );
+}

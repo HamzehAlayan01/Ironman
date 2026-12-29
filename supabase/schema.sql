@@ -245,6 +245,22 @@ create table if not exists public.spotify_links (
 alter table public.read_episodes add column if not exists spotify_id text;
 alter table public.read_episodes add column if not exists position integer;
 create unique index if not exists read_episodes_spotify on public.read_episodes (user_id, spotify_id);
+-- the 2027 reading list (29 Dec): a plan item per book, linked to read_books once started
+create table if not exists public.read_plan (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  year       smallint not null default 2027,
+  month      smallint not null default 0 check (month between 0 and 12),
+  slot       text not null default 'short' check (slot in ('long', 'short', 'bonus')),
+  title      text not null,
+  author     text,
+  pages      integer not null default 300 check (pages > 0),
+  book_id    uuid references public.read_books (id) on delete set null,
+  sort       integer not null default 0,
+  created_at timestamptz not null default now()
+);
+create index if not exists read_plan_user_year on public.read_plan (user_id, year);
+
 alter table public.read_books add column if not exists spotify_id text;
 create unique index if not exists read_books_spotify on public.read_books (user_id, spotify_id);
 
@@ -384,7 +400,7 @@ create table if not exists public.y27_reviews (
 grant select, insert, update, delete on
   public.daily_logs, public.strength_logs, public.checkins, public.settings, public.reward_claims, public.photos, public.schedule,
   public.money_settings, public.money_lines, public.money_jars, public.money_moves,
-  public.read_settings, public.read_books, public.read_sessions, public.read_highlights, public.read_episodes,
+  public.read_settings, public.read_books, public.read_sessions, public.read_highlights, public.read_episodes, public.read_plan,
   public.spotify_links,
   public.cello_lectures, public.cello_cards, public.cello_mycards, public.cello_stamps, public.cello_compares, public.cello_tellings, public.cello_maps, public.cello_ear,
   public.y27_goals, public.y27_milestones, public.y27_reviews
@@ -392,7 +408,7 @@ grant select, insert, update, delete on
 grant all on
   public.daily_logs, public.strength_logs, public.checkins, public.settings, public.reward_claims, public.photos, public.schedule,
   public.money_settings, public.money_lines, public.money_jars, public.money_moves,
-  public.read_settings, public.read_books, public.read_sessions, public.read_highlights, public.read_episodes,
+  public.read_settings, public.read_books, public.read_sessions, public.read_highlights, public.read_episodes, public.read_plan,
   public.spotify_links,
   public.cello_lectures, public.cello_cards, public.cello_mycards, public.cello_stamps, public.cello_compares, public.cello_tellings, public.cello_maps, public.cello_ear,
   public.y27_goals, public.y27_milestones, public.y27_reviews
@@ -414,6 +430,7 @@ alter table public.read_books      enable row level security;
 alter table public.read_sessions   enable row level security;
 alter table public.read_highlights enable row level security;
 alter table public.read_episodes   enable row level security;
+alter table public.read_plan       enable row level security;
 alter table public.cello_lectures enable row level security;
 alter table public.cello_cards enable row level security;
 alter table public.cello_mycards enable row level security;
@@ -432,7 +449,7 @@ declare t text;
 begin
   foreach t in array array['daily_logs', 'strength_logs', 'checkins', 'settings', 'reward_claims', 'photos', 'schedule',
                          'money_settings', 'money_lines', 'money_jars', 'money_moves',
-                         'read_settings', 'read_books', 'read_sessions', 'read_highlights', 'read_episodes',
+                         'read_settings', 'read_books', 'read_sessions', 'read_highlights', 'read_episodes', 'read_plan',
                          'spotify_links',
                          'cello_lectures', 'cello_cards', 'cello_mycards', 'cello_stamps', 'cello_compares', 'cello_tellings',
                          'cello_maps', 'cello_ear', 'y27_goals', 'y27_milestones', 'y27_reviews'] loop

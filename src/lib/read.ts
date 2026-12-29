@@ -303,10 +303,10 @@ export function hash(s: string): number {
   return h >>> 0;
 }
 
-const SPINES = ["#5a1c2a", "#8a2c3a", "#6b4440", "#a38c72", "#4a1622", "#7a3a46", "#c7a5aa", "#3a2226", "#b9bdb5"];
+const SPINES = ["#2a2f52", "#3b4270", "#5b5fa8", "#b9a6ff", "#1d2a44", "#6b4f7a", "#e8c77a", "#22263f", "#a7a9c9"];
 /** A spine's colour (from the title) and thickness (from the page count). */
 export function spine(b: Pick<Book, "title" | "pages" | "kind">) {
   const color = SPINES[hash(b.title) % SPINES.length];
   const pages = b.kind === "audio" ? b.pages * 0.8 : b.pages;
-  return { color, width: Math.round(Math.min(56, Math.max(14, pages / 12))), light: ["#a38c72", "#c7a5aa", "#b9bdb5"].includes(color) };
+  return { color, width: Math.round(Math.min(56, Math.max(14, pages / 12))), light: ["#b9a6ff", "#e8c77a", "#a7a9c9"].includes(color) };
 }

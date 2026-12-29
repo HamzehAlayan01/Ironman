@@ -11,8 +11,8 @@ export function Cover({ book, className = "h-28 w-[4.5rem]" }: { book: Pick<Book
       className={`${className} flex shrink-0 flex-col justify-between rounded-sm p-1.5 shadow-[0_10px_24px_-10px_rgba(0,0,0,.9)]`}
       style={{ background: `linear-gradient(90deg, rgba(0,0,0,.25), transparent 12%), ${s.color}` }}
     >
-      <span className={`line-clamp-4 font-serif text-[10px] leading-tight ${s.light ? "text-dusk" : "text-parch"}`}>{book.title}</span>
-      <span className={`truncate font-mono text-[8px] ${s.light ? "text-dusk/60" : "text-parch/60"}`}>{book.author}</span>
+      <span className={`line-clamp-4 font-serif text-[10px] leading-tight ${s.light ? "text-night" : "text-snow"}`}>{book.title}</span>
+      <span className={`truncate font-mono text-[8px] ${s.light ? "text-night/60" : "text-snow/60"}`}>{book.author}</span>
     </span>
   );
 }
@@ -27,12 +27,12 @@ export function Spine({ book }: { book: Pick<Book, "title" | "author" | "pages" 
       style={{ width: s.width, background: s.color }}
     >
       <span
-        className={`whitespace-nowrap font-serif text-[10px] ${s.light ? "text-dusk/80" : "text-parch/80"}`}
+        className={`whitespace-nowrap font-serif text-[10px] ${s.light ? "text-night/80" : "text-snow/80"}`}
         style={{ writingMode: "vertical-rl", transform: "rotate(180deg)", maxHeight: "9.5rem", overflow: "hidden", textOverflow: "ellipsis" }}
       >
         {book.title}
       </span>
-      {book.kind === "audio" && <span className="absolute bottom-1 left-1/2 size-1.5 -translate-x-1/2 rounded-full bg-parch/50" />}
+      {book.kind === "audio" && <span className="absolute bottom-1 left-1/2 size-1.5 -translate-x-1/2 rounded-full bg-snow/50" />}
     </span>
   );
 }

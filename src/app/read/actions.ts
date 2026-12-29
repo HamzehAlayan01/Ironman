@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { isISODate, todayISO } from "@/lib/dates";
 import { defaultTarget, review, type BookKind } from "@/lib/read";
+import { kindFor, MY_2027, norm, planTarget, type PlanItem, type PlanSlot } from "@/lib/readPlan";
 import { createClient, supabaseConfigured } from "@/lib/supabase/server";
 
 type Result = { ok: true } | { ok: false; error: string };
@@ -264,6 +265,118 @@ export async function saveReadSettings(form: FormData) {
       year_books: int(form.get("year_books"), 0, 500),
     };
     return run(({ db, uid }) => db.from("read_settings").upsert({ user_id: uid, ...row }));
+  });
+}
+
+// ------------------------------------------------------------------ the 2027 list
+
+const SLOTS: PlanSlot[] = ["long", "short", "bonus"];
+const NO_TABLE = "The 2027 list needs its table — run the read_plan part of supabase/schema.sql in Supabase.";
+
+/** Loads his 29 Dec list into an empty year, links books already on the shelf by title, and sets the goal to 36. */
+export async function loadMy2027() {
+  return run(async ({ db, uid }) => {
+    const { count, error } = await db.from("read_plan").select("id", { count: "exact", head: true }).eq("year", 2027);
+    if (error) throw new Error(NO_TABLE);
+    if ((count ?? 0) > 0) throw new Error("The 2027 list is already loaded.");
+    const { data: books } = await db.from("read_books").select("id,title,status");
+    const byTitle = new Map((books ?? []).filter((b) => b.status !== "dropped").map((b) => [norm(String(b.title)), String(b.id)]));
+    const rows = MY_2027.map((p) => ({ ...p, user_id: uid, year: 2027, book_id: byTitle.get(norm(p.title)) ?? null }));
+    const ins = await db.from("read_plan").insert(rows);
+    if (ins.error) return ins;
+    return db.from("read_settings").upsert({ user_id: uid, year_books: 36 });
+  });
+}
+
+async function planRow(c: C, id: string): Promise<PlanItem> {
+  const { data, error } = await c.db.from("read_plan").select("*").eq("id", uuid(id)).single();
+  if (error || !data) throw new Error("That book isn't on the list any more.");
+  return { ...(data as PlanItem), month: Number(data.month), pages: Number(data.pages), sort: Number(data.sort), year: Number(data.year) };
+}
+
+/** The shelf book behind a plan item: linked, or found by title, or made now. Links it either way. */
+async function ensureBook(c: C, p: PlanItem, start: boolean): Promise<{ id: string; status: string; pages: number }> {
+  if (p.book_id) {
+    const { data } = await c.db.from("read_books").select("id,status,pages").eq("id", p.book_id).maybeSingle();
+    if (data) return { id: String(data.id), status: String(data.status), pages: Number(data.pages) };
+  }
+  const { data: all } = await c.db.from("read_books").select("id,title,status,pages");
+  const same = (all ?? []).find((b) => norm(String(b.title)) === norm(p.title) && b.status !== "dropped");
+  let found = same ? { id: String(same.id), status: String(same.status), pages: Number(same.pages) } : null;
+  if (!found) {
+    const today = todayISO();
+    const { data, error } = await c.db
+      .from("read_books")
+      .insert({
+        user_id: c.uid, title: p.title, author: p.author, pages: p.pages, kind: kindFor(p.slot),
+        status: start ? "reading" : "queue", started: start ? today : null, target: start ? planTarget(p, today) : null,
+      })
+      .select("id,status,pages")
+      .single();
+    if (error) throw new Error(error.message);
+    found = { id: String(data.id), status: String(data.status), pages: Number(data.pages) };
+  }
+  await c.db.from("read_plan").update({ book_id: found.id }).eq("id", p.id);
+  return found;
+}
+
+/** Start a book from the list: on the desk today, due at the end of its slot. */
+export async function startPlanned(id: string) {
+  return run(async (c) => {
+    const p = await planRow(c, id);
+    const b = await ensureBook(c, p, true);
+    if (b.status === "reading" || b.status === "done") return;
+    const today = todayISO();
+    return c.db.from("read_books").update({ status: "reading", started: today, target: planTarget(p, today) }).eq("id", b.id);
+  });
+}
+
+/** Mark a list book finished (read elsewhere, or on paper without logging): the lamp lights today. */
+export async function finishPlanned(id: string) {
+  return run(async (c) => {
+    const p = await planRow(c, id);
+    const b = await ensureBook(c, p, false);
+    if (b.status === "done") return;
+    const today = todayISO();
+    return c.db.from("read_books").update({ status: "done", current: b.pages, finished: today }).eq("id", b.id);
+  });
+}
+
+/** Move a book to another month (and slot), or onto the bonus shelf (month 0). */
+export async function movePlanned(id: string, month: number, slot?: PlanSlot) {
+  return run(async (c) => {
+    const p = await planRow(c, id);
+    const m = int(month, 0, 12);
+    const sl = slot && SLOTS.includes(slot) ? slot : m === 0 ? "bonus" : p.slot === "bonus" ? "short" : p.slot;
+    // a short book takes the free half of its new month
+    let sort = p.sort;
+    if (sl === "short") {
+      const { data } = await c.db.from("read_plan").select("sort").eq("year", p.year).eq("month", m).eq("slot", "short").neq("id", p.id);
+      const used = new Set((data ?? []).map((r) => Number(r.sort) % 2));
+      sort = used.has(0) && !used.has(1) ? 1 : 0;
+    }
+    return c.db.from("read_plan").update({ month: m, slot: m === 0 ? "bonus" : sl, sort }).eq("id", p.id);
+  });
+}
+
+export async function removePlanned(id: string) {
+  return run(({ db }) => db.from("read_plan").delete().eq("id", uuid(id)));
+}
+
+export async function addPlanned(form: FormData) {
+  return safe(async () => {
+    const month = int(form.get("month"), 0, 12);
+    const slot = (SLOTS.includes(form.get("slot") as PlanSlot) ? form.get("slot") : "short") as PlanSlot;
+    const row = {
+      year: 2027,
+      month,
+      slot: month === 0 ? "bonus" : slot,
+      title: text(form.get("title"), 200) ?? "Untitled",
+      author: text(form.get("author"), 120),
+      pages: int(form.get("pages") || 300, 1, 20000),
+      sort: Number(form.get("sort") ?? 0) === 1 ? 1 : 0,
+    };
+    return run(({ db, uid }) => db.from("read_plan").insert({ ...row, user_id: uid }));
   });
 }
 

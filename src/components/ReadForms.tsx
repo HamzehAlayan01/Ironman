@@ -54,11 +54,11 @@ function UnlitCandle({ theme }: { theme: string }) {
 }
 
 export const rInput =
-  "w-full rounded-xl border border-rose/10 bg-black/25 px-3 py-2.5 text-base font-semibold text-parch outline-none placeholder:text-parch/30 focus:border-crimson/70";
-export const rBtn = "rounded-xl bg-parch px-4 py-2.5 text-sm font-bold text-dusk transition hover:bg-rose active:scale-95 disabled:opacity-50";
-const ghost = "rounded-xl border border-rose/15 px-3 py-2 text-xs font-bold text-parch/80 transition hover:border-rose/40 hover:text-parch disabled:opacity-50";
+  "w-full rounded-xl border border-lilac/10 bg-black/25 px-3 py-2.5 text-base font-semibold text-snow outline-none placeholder:text-snow/30 focus:border-lamp/70";
+export const rBtn = "rounded-xl bg-snow px-4 py-2.5 text-sm font-bold text-night transition hover:bg-lilac active:scale-95 disabled:opacity-50";
+const ghost = "rounded-xl border border-lilac/15 px-3 py-2 text-xs font-bold text-snow/80 transition hover:border-lilac/40 hover:text-snow disabled:opacity-50";
 const chip = (on: boolean) =>
-  `rounded-full border px-3 py-1.5 font-mono text-xs transition active:scale-95 ${on ? "border-crimson bg-crimson text-parch" : "border-rose/15 text-parch/70 hover:border-rose/40"}`;
+  `rounded-full border px-3 py-1.5 font-mono text-xs transition active:scale-95 ${on ? "border-lamp bg-lamp font-bold text-night" : "border-lilac/15 text-snow/70 hover:border-lilac/40"}`;
 
 type R = { ok: true } | { ok: false; error: string };
 
@@ -77,7 +77,7 @@ function useAction() {
       }
     });
   }
-  const note = msg && <p className={`font-mono text-xs ${msg.ok ? "text-sage" : "text-rose"}`}>{msg.text}</p>;
+  const note = msg && <p className={`font-mono text-xs ${msg.ok ? "text-gild" : "text-lilac"}`}>{msg.text}</p>;
   return { pending, run, note };
 }
 
@@ -150,9 +150,9 @@ export function LogReading({ book }: { book: Book }) {
           yesterday
         </button>
       </div>
-      <p className="font-mono text-[11px] tabular-nums text-parch/50">
+      <p className="font-mono text-[11px] tabular-nums text-snow/50">
         {unitWord} {shown} of {book.pages}
-        {msg && <span className={msg.ok ? "text-sage" : "text-rose"}> · {msg.text}</span>}
+        {msg && <span className={msg.ok ? "text-gild" : "text-lilac"}> · {msg.text}</span>}
       </p>
     </div>
   );
@@ -164,11 +164,11 @@ export function FinishCard({ book }: { book: Pick<Book, "id" | "title" | "author
   const [idea, setIdea] = useState(book.takeaway ?? "");
   const [change, setChange] = useState(book.change ?? "");
   return (
-    <div className="space-y-3 rounded-xl border border-crimson/40 bg-wine/30 p-4">
-      <p className="display text-4xl text-parch">
-        finished<span className="text-crimson">.</span>
+    <div className="space-y-3 rounded-xl border border-lamp/40 bg-bridge/30 p-4">
+      <p className="display text-4xl text-snow">
+        finished<span className="text-lamp">.</span>
       </p>
-      <p className="font-serif text-lg italic text-parch/85">{book.title}</p>
+      <p className="font-serif text-lg italic text-snow/85">{book.title}</p>
       <label className="block space-y-1">
         <span className="r-label">one idea worth keeping</span>
         <input className={rInput} value={idea} onChange={(e) => setIdea(e.target.value)} maxLength={280} />
@@ -252,14 +252,14 @@ export function Candle({ book, themes = [] }: { book: Book; themes?: CandleTheme
     setStopAt(null);
     setPage("");
   };
-  if (other) return <p className="font-mono text-[11px] text-parch/40">the candle is lit on another book</p>;
+  if (other) return <p className="font-mono text-[11px] text-snow/40">the candle is lit on another book</p>;
   return (
     <div className="flex items-end gap-4">
-      <div className="relative h-44 w-28 shrink-0 overflow-hidden rounded-xl bg-[radial-gradient(70%_60%_at_50%_45%,#24100f_0%,#0c0607_80%)]">
+      <div className="relative h-44 w-28 shrink-0 overflow-hidden rounded-xl bg-[radial-gradient(70%_60%_at_50%_45%,#1c2140_0%,#080a14_80%)]">
         {mine || picking ? <CandleGL theme={theme} lit={!!mine && !stopAt} burn={mine ? burn : 0} /> : <UnlitCandle theme={theme} />}
         {themes.length > 1 && (
           <button
-            className="absolute bottom-1.5 right-1.5 rounded-full bg-black/50 px-2 py-0.5 font-mono text-[9px] text-parch/60 hover:text-parch"
+            className="absolute bottom-1.5 right-1.5 rounded-full bg-black/50 px-2 py-0.5 font-mono text-[9px] text-snow/60 hover:text-snow"
             onClick={() => setPicking(!picking)}
             aria-label="change the candle"
           >
@@ -275,7 +275,7 @@ export function Candle({ book, themes = [] }: { book: Book; themes?: CandleTheme
                 <button
                   disabled={!x.unlocked}
                   onClick={() => choose(x.id)}
-                  className={`w-full rounded-lg px-2 py-1 text-left text-xs transition ${x.id === theme ? "bg-crimson/30 text-parch" : x.unlocked ? "text-parch/80 hover:bg-parch/5" : "text-parch/35"}`}
+                  className={`w-full rounded-lg px-2 py-1 text-left text-xs transition ${x.id === theme ? "bg-lamp/30 text-snow" : x.unlocked ? "text-snow/80 hover:bg-snow/5" : "text-snow/35"}`}
                   title={x.how}
                 >
                   {x.unlocked ? x.name : `◌ ${x.name} — ${x.how}`}
@@ -291,7 +291,7 @@ export function Candle({ book, themes = [] }: { book: Book; themes?: CandleTheme
         )}
         {mine && !stopAt && (
           <>
-            <div className="font-mono text-2xl tabular-nums text-parch">
+            <div className="font-mono text-2xl tabular-nums text-snow">
               {mins}:{String(secs).padStart(2, "0")}
             </div>
             <button className={ghost} onClick={() => setStopAt(Date.now())}>
@@ -309,7 +309,7 @@ export function Candle({ book, themes = [] }: { book: Book; themes?: CandleTheme
               run(() => logReading(book.id, p > book.current ? { page: Math.min(p, book.pages), minutes } : { pages: 0, minutes }), `${minutes} min logged`, clear);
             }}
           >
-            <p className="font-mono text-xs text-parch/60">{Math.max(1, Math.round(elapsed / 60000))} minutes. Where did you get to?</p>
+            <p className="font-mono text-xs text-snow/60">{Math.max(1, Math.round(elapsed / 60000))} minutes. Where did you get to?</p>
             <div className="flex gap-2">
               <input
                 className={`${rInput} !py-2 tabular-nums`}
@@ -322,7 +322,7 @@ export function Candle({ book, themes = [] }: { book: Book; themes?: CandleTheme
                 save
               </button>
             </div>
-            <button type="button" className="font-mono text-[11px] text-parch/40 hover:text-parch" onClick={clear}>
+            <button type="button" className="font-mono text-[11px] text-snow/40 hover:text-snow" onClick={clear}>
               discard
             </button>
           </form>
@@ -380,11 +380,11 @@ function Scanner({ onIsbn, onClose }: { onIsbn: (isbn: string) => void; onClose:
   }, [onIsbn]);
   return (
     <div className="space-y-2">
-      <div className="relative overflow-hidden rounded-xl border border-rose/15 bg-black">
+      <div className="relative overflow-hidden rounded-xl border border-lilac/15 bg-black">
         <video ref={video} className="h-48 w-full object-cover" muted playsInline />
-        <span aria-hidden className="absolute inset-x-8 top-1/2 h-px bg-crimson shadow-[0_0_12px_#8a2c3a]" />
+        <span aria-hidden className="absolute inset-x-8 top-1/2 h-px bg-lamp shadow-[0_0_12px_#f2b45c]" />
       </div>
-      {err && <p className="font-mono text-xs text-rose">{err}</p>}
+      {err && <p className="font-mono text-xs text-lilac">{err}</p>}
       <button type="button" className={ghost} onClick={onClose}>
         close camera
       </button>
@@ -452,19 +452,19 @@ export function AddBook() {
       )}
       {results && (
         <ul className="max-h-80 space-y-1 overflow-y-auto">
-          {results.length === 0 && <li className="font-mono text-xs text-parch/50">Nothing found — fill it in below.</li>}
+          {results.length === 0 && <li className="font-mono text-xs text-snow/50">Nothing found — fill it in below.</li>}
           {results.map((b, i) => (
             <li key={i}>
-              <button className="flex w-full items-center gap-3 rounded-lg p-1.5 text-left transition hover:bg-parch/5" onClick={() => pick(b)}>
+              <button className="flex w-full items-center gap-3 rounded-lg p-1.5 text-left transition hover:bg-snow/5" onClick={() => pick(b)}>
                 {b.cover ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={b.cover} alt="" className="h-12 w-8 shrink-0 rounded-sm object-cover" />
                 ) : (
-                  <span className="h-12 w-8 shrink-0 rounded-sm bg-wine" />
+                  <span className="h-12 w-8 shrink-0 rounded-sm bg-bridge" />
                 )}
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-serif text-sm text-parch">{b.title}</span>
-                  <span className="block truncate font-mono text-[11px] text-parch/50">
+                  <span className="block truncate font-serif text-sm text-snow">{b.title}</span>
+                  <span className="block truncate font-mono text-[11px] text-snow/50">
                     {b.author ?? "—"} · {b.pages ? `${b.pages} p` : "pages ?"}
                   </span>
                 </span>
@@ -520,8 +520,8 @@ export function AddBook() {
             </button>
           ))}
         </div>
-        <label className="col-span-4 flex items-center gap-2 text-sm text-parch/80">
-          <input type="checkbox" name="start" checked={f.start} onChange={(e) => setF({ ...f, start: e.target.checked })} className="size-4 accent-[#8a2c3a]" />
+        <label className="col-span-4 flex items-center gap-2 text-sm text-snow/80">
+          <input type="checkbox" name="start" checked={f.start} onChange={(e) => setF({ ...f, start: e.target.checked })} className="size-4 accent-[#f2b45c]" />
           start it now
         </label>
         <button className={`${rBtn} col-span-2`} disabled={pending || !f.title || !f.pages}>
@@ -604,7 +604,7 @@ export function DrawBook({ pile }: { pile: Pick<Book, "id" | "title" | "author" 
     const from = others.length ? others : list;
     setPick(from.length ? from[Math.floor(Math.random() * from.length)] : null);
   };
-  if (!pile.length) return <p className="font-mono text-xs text-parch/50">The pile is empty — add a book.</p>;
+  if (!pile.length) return <p className="font-mono text-xs text-snow/50">The pile is empty — add a book.</p>;
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
@@ -616,10 +616,10 @@ export function DrawBook({ pile }: { pile: Pick<Book, "id" | "title" | "author" 
         </button>
       </div>
       {pick && (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-crimson/30 bg-wine/20 p-3">
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-lamp/30 bg-bridge/20 p-3">
           <span className="min-w-0">
-            <span className="block truncate font-serif text-lg italic text-parch">{pick.title}</span>
-            <span className="font-mono text-[11px] text-parch/50">
+            <span className="block truncate font-serif text-lg italic text-snow">{pick.title}</span>
+            <span className="font-mono text-[11px] text-snow/50">
               {pick.author ?? "—"} · {pick.pages} p
             </span>
           </span>
@@ -673,8 +673,8 @@ export function HighlightForm({ books, defaultBook }: { books: Pick<Book, "id" |
         <input name="page" className={`${rInput} col-span-2`} placeholder="page" inputMode="numeric" />
       </div>
       {kind !== "thought" && <input name="thought" className={rInput} placeholder="your thought on it (optional)" maxLength={1000} />}
-      <label className="flex items-center gap-2 text-sm text-parch/80">
-        <input type="checkbox" name="to_42k" checked={to42k} onChange={(e) => setTo42k(e.target.checked)} className="size-4 accent-[#8a2c3a]" />
+      <label className="flex items-center gap-2 text-sm text-snow/80">
+        <input type="checkbox" name="to_42k" checked={to42k} onChange={(e) => setTo42k(e.target.checked)} className="size-4 accent-[#f2b45c]" />
         also use it as a 42k quote card
       </label>
       <div className="flex items-center justify-end gap-3">
@@ -690,7 +690,7 @@ export function HighlightForm({ books, defaultBook }: { books: Pick<Book, "id" |
 export function ReviewButtons({ id, interval }: { id: string; interval: number }) {
   const { pending, run } = useAction();
   const [done, setDone] = useState<string | null>(null);
-  if (done) return <span className="font-mono text-[11px] text-parch/40">{done}</span>;
+  if (done) return <span className="font-mono text-[11px] text-snow/40">{done}</span>;
   return (
     <span className="flex gap-2">
       <button className={ghost} disabled={pending} onClick={() => run(() => reviewHighlight(id, interval, false), "", () => setDone("back tomorrow"))}>
@@ -708,7 +708,7 @@ export function HighlightActions({ id, to42k }: { id: string; to42k: boolean }) 
   const [sure, setSure] = useState(false);
   return (
     <span className="flex flex-wrap items-center gap-2">
-      <button className={`${ghost} ${to42k ? "!border-crimson/60 !text-rose" : ""}`} disabled={pending} onClick={() => run(() => toggle42k(id, !to42k), to42k ? "Off the quote card" : "On the quote card")}>
+      <button className={`${ghost} ${to42k ? "!border-lamp/60 !text-lilac" : ""}`} disabled={pending} onClick={() => run(() => toggle42k(id, !to42k), to42k ? "Off the quote card" : "On the quote card")}>
         {to42k ? "on 42k ✓" : "use on 42k"}
       </button>
       <button className={ghost} disabled={pending} onClick={() => (sure ? run(() => deleteHighlight(id), "Deleted") : setSure(true))}>
@@ -757,28 +757,28 @@ export function PodcastFinder() {
           {busy ? "…" : "find"}
         </button>
       </form>
-      <label className="flex items-center gap-2 text-sm text-parch/80">
-        <input type="checkbox" checked={forRun} onChange={(e) => setForRun(e.target.checked)} className="size-4 accent-[#8a2c3a]" />
+      <label className="flex items-center gap-2 text-sm text-snow/80">
+        <input type="checkbox" checked={forRun} onChange={(e) => setForRun(e.target.checked)} className="size-4 accent-[#f2b45c]" />
         save it for a long run
       </label>
       {shows && !eps && (
         <ul className="max-h-80 space-y-1 overflow-y-auto">
-          {shows.length === 0 && <li className="font-mono text-xs text-parch/50">Nothing found — add it by hand below.</li>}
+          {shows.length === 0 && <li className="font-mono text-xs text-snow/50">Nothing found — add it by hand below.</li>}
           {shows.map((s) => (
             <li key={s.id}>
               <button
-                className="flex w-full items-center gap-3 rounded-lg p-1.5 text-left transition hover:bg-parch/5"
+                className="flex w-full items-center gap-3 rounded-lg p-1.5 text-left transition hover:bg-snow/5"
                 onClick={async () => setEps(((await get(`show=${s.id}`)) as { episodes?: FoundEpisode[] }).episodes ?? [])}
               >
                 {s.cover ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={s.cover} alt="" className="size-10 shrink-0 rounded-md object-cover" />
                 ) : (
-                  <span className="size-10 shrink-0 rounded-md bg-wine" />
+                  <span className="size-10 shrink-0 rounded-md bg-bridge" />
                 )}
                 <span className="min-w-0">
-                  <span className="block truncate text-sm text-parch">{s.name}</span>
-                  <span className="block truncate font-mono text-[11px] text-parch/50">{s.publisher}</span>
+                  <span className="block truncate text-sm text-snow">{s.name}</span>
+                  <span className="block truncate font-mono text-[11px] text-snow/50">{s.publisher}</span>
                 </span>
               </button>
             </li>
@@ -787,15 +787,15 @@ export function PodcastFinder() {
       )}
       {eps && (
         <div className="space-y-2">
-          <button className="font-mono text-[11px] text-parch/50 hover:text-parch" onClick={() => setEps(null)}>
+          <button className="font-mono text-[11px] text-snow/50 hover:text-snow" onClick={() => setEps(null)}>
             ← shows
           </button>
           <ul className="max-h-96 space-y-1 overflow-y-auto">
             {eps.map((e, i) => (
               <li key={i} className="flex items-center gap-3 rounded-lg p-1.5">
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm text-parch">{e.title}</span>
-                  <span className="block font-mono text-[11px] text-parch/45">
+                  <span className="block truncate text-sm text-snow">{e.title}</span>
+                  <span className="block font-mono text-[11px] text-snow/45">
                     {e.date ?? ""} {e.minutes ? `· ${e.minutes} min` : ""}
                   </span>
                 </span>
@@ -808,7 +808,7 @@ export function PodcastFinder() {
         </div>
       )}
       <details>
-        <summary className="cursor-pointer list-none font-mono text-[11px] text-parch/50 hover:text-parch">+ add by hand</summary>
+        <summary className="cursor-pointer list-none font-mono text-[11px] text-snow/50 hover:text-snow">+ add by hand</summary>
         <form
           className="mt-2 grid grid-cols-6 gap-2"
           onSubmit={(e) => {
@@ -839,16 +839,16 @@ export function EpisodeActions({ e }: { e: { id: string; show: string | null; ti
       <a className={ghost} href={e.url && e.url.includes("spotify.com") ? e.url : spotifySearch(e.show, e.title)} target="_blank" rel="noreferrer">
         Spotify
       </a>
-      <button className={`${ghost} ${e.status === "done" ? "!border-sage/50 !text-sage" : ""}`} disabled={pending} onClick={() => run(() => episodeDone(e.id, e.status !== "done"))}>
+      <button className={`${ghost} ${e.status === "done" ? "!border-gild/50 !text-gild" : ""}`} disabled={pending} onClick={() => run(() => episodeDone(e.id, e.status !== "done"))}>
         {e.status === "done" ? "listened ✓" : "listened"}
       </button>
       {e.status === "queue" && (
-        <button className={`${ghost} ${e.for_run ? "!border-crimson/60 !text-rose" : ""}`} disabled={pending} onClick={() => run(() => episodeForRun(e.id, !e.for_run))}>
+        <button className={`${ghost} ${e.for_run ? "!border-lamp/60 !text-lilac" : ""}`} disabled={pending} onClick={() => run(() => episodeForRun(e.id, !e.for_run))}>
           {e.for_run ? "for a run ✓" : "for a run"}
         </button>
       )}
       {e.spotify ? (
-        <span className="font-mono text-[10px] text-parch/35" title="Remove it from the playlist in Spotify">
+        <span className="font-mono text-[10px] text-snow/35" title="Remove it from the playlist in Spotify">
           from your playlist
         </span>
       ) : (
@@ -912,7 +912,7 @@ export function EpisodeLog({ id, started, minutes, spotify }: { id: string; star
   if (spotify)
     return (
       <details className="group space-y-1.5">
-        <summary className="cursor-pointer list-none font-mono text-[11px] text-parch/50 hover:text-parch/80">
+        <summary className="cursor-pointer list-none font-mono text-[11px] text-snow/50 hover:text-snow/80">
           tracks itself from Spotify · <span className="underline decoration-dotted underline-offset-2">log by hand</span>
         </summary>
         <div className="pt-1.5">{buttons}</div>

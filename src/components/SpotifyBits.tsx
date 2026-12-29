@@ -6,7 +6,7 @@ import { disconnectSpotify, setSpotifyPlaylists } from "@/app/read/actions";
 import type { SpotifyStatus } from "@/lib/readData";
 import { rBtn, rInput } from "./ReadForms";
 
-const ghost = "rounded-xl border border-rose/15 px-3 py-2 text-xs font-bold text-parch/80 transition hover:border-rose/40 hover:text-parch disabled:opacity-50";
+const ghost = "rounded-xl border border-lilac/15 px-3 py-2 text-xs font-bold text-snow/80 transition hover:border-lilac/40 hover:text-snow disabled:opacity-50";
 const STALE = 10 * 60 * 1000;
 const ONCE = "read.spotify.synced"; // one background sync per app open, at most every 10 minutes
 
@@ -67,12 +67,12 @@ export function SpotifyPanel({ s, error }: { s: SpotifyStatus; error: string | n
 
   if (!s.configured)
     return (
-      <div className="space-y-2 text-sm text-parch/80">
+      <div className="space-y-2 text-sm text-snow/80">
         <p>Spotify needs a one-time setup on your side (5 minutes):</p>
-        <ol className="list-decimal space-y-1 pl-5 font-mono text-[11px] leading-relaxed text-parch/60">
+        <ol className="list-decimal space-y-1 pl-5 font-mono text-[11px] leading-relaxed text-snow/60">
           <li>developer.spotify.com → Dashboard → Create app. Tick “Web API”.</li>
           <li>
-            Redirect URI, exactly: <span className="select-all break-all text-parch">{origin || "<your app>"}/api/spotify/callback</span>
+            Redirect URI, exactly: <span className="select-all break-all text-snow">{origin || "<your app>"}/api/spotify/callback</span>
           </li>
           <li>In the app's User Management, add the email of your Spotify account.</li>
           <li>Copy the Client ID and Client secret into Vercel → Settings → Environment Variables as SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET, then redeploy.</li>
@@ -83,7 +83,7 @@ export function SpotifyPanel({ s, error }: { s: SpotifyStatus; error: string | n
   if (!s.linked)
     return (
       <div className="space-y-2">
-        <p className="text-sm text-parch/80">Link two playlists: one is your podcast queue, the other holds your audiobooks.</p>
+        <p className="text-sm text-snow/80">Link two playlists: one is your podcast queue, the other holds your audiobooks.</p>
         <a href="/api/spotify/login" className={`${rBtn} inline-block`}>
           connect Spotify
         </a>
@@ -101,12 +101,12 @@ export function SpotifyPanel({ s, error }: { s: SpotifyStatus; error: string | n
 
   return (
     <div className="space-y-3">
-      <p className="font-mono text-[11px] text-parch/50">
+      <p className="font-mono text-[11px] text-snow/50">
         connected{s.name ? ` as ${s.name}` : ""}
         {s.synced_at ? ` · synced ${new Date(s.synced_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Amman" })}` : ""}
         {s.note ? ` · ${s.note}` : ""}
       </p>
-      {(error || listErr) && <p className="font-mono text-xs text-rose">{error ?? listErr}</p>}
+      {(error || listErr) && <p className="font-mono text-xs text-lilac">{error ?? listErr}</p>}
       <label className="block space-y-1">
         <span className="r-label">podcast queue</span>
         <select className={rInput} value={podcast} onChange={(e) => setPodcast(e.target.value)}>
@@ -157,8 +157,8 @@ export function SpotifyPanel({ s, error }: { s: SpotifyStatus; error: string | n
           </button>
         </span>
       </div>
-      {msg && <p className={`font-mono text-xs ${msg.ok ? "text-sage" : "text-rose"}`}>{msg.text}</p>}
-      <p className="font-mono text-[10px] leading-relaxed text-parch/40">
+      {msg && <p className={`font-mono text-xs ${msg.ok ? "text-gild" : "text-lilac"}`}>{msg.text}</p>}
+      <p className="font-mono text-[10px] leading-relaxed text-snow/40">
         Add or remove episodes in Spotify and the queue follows. Where you stopped in Spotify moves your minutes forward. Audiobooks land on the pile
         (or on the desk once you&apos;ve started one) and count as reading.
       </p>

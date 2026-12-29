@@ -187,10 +187,30 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker") — he doesn'
 
 ## The reading room (`/read`, MVP 3 Dec 2026)
 
-- Look: **"dried wing"** (his pick, a grasshopper-wing palette, darker): dusk `#120a0c`, velvet, wine, crimson
-  `#8a2c3a`, rose, taupe, parchment, sage (`@theme` + `.wing`, `.r-card`, `.r-fill`, candle in `globals.css`); faint
-  wing-vein SVG in `src/app/read/layout.tsx`; Fraunces serif (`font-serif`) for titles and quotes. Tabs today · shelf ·
-  vault · listen.
+- Look: **"white nights"** (his pick, 29 Dec; he disliked the old "dried wing" look): St Petersburg at 2 AM, a dusk
+  that never gets dark. Tokens `night` #0f1220 · `canal` #1a1e36 · `bridge` #3b4270 · `lamp` #f2b45c (gas-lamp amber,
+  the accent) · `lilac` #b9a6ff (progress) · `mist` #a7a9c9 · `snow` #e9e6f4 (text) · `gild` #e8c77a (milestones);
+  `.nights` (CSS dusk, first paint/fallback), `.r-card`, `.r-fill`, `.r-gold`, `.r-lamp(.on)` in `globals.css`;
+  Fraunces serif (`font-serif`) for titles and quotes. Tabs today · 2027 · shelf · vault · listen.
+- **The canal** (`ReadCanal.tsx`, three.js, client-only via `ReadBackdrop.tsx`): looking down a canal between granite
+  embankments at dusk; **36 gas lamps, one per book on the 2027 list, lit as books are finished** (nearest first,
+  alternating banks), their reflections on the water; the moon at 18 books, a boat with a lantern at 24, the drawbridge
+  raised at 36. ~30 fps, paused when hidden, still frame under reduced motion; footer switch "canal: moving · still ·
+  off" (localStorage `read-bg`).
+- **The 2027 list** (`/read/list`, `src/lib/readPlan.ts`, tested in `tests/readPlan.test.ts`; his list, 29 Dec):
+  12 long books (one a month) + 24 short (two a month: 1st–15th and 16th–end) = 36, plus a 9-book bonus shelf
+  (`MY_2027`, page counts approximate). Table `read_plan` (year, month 0–12, slot long/short/bonus, title, author,
+  pages, book_id, sort); "load my 29 Dec list" seeds it once and sets `year_books` = 36. A plan item is done when its
+  book (linked by id, else by normalised title) is finished. Start from the list → a shelf book due at its slot's end;
+  "finished it" marks it done without logging pages; move to another month / swap long↔short / take off the list.
+  Pace = done vs the windows elapsed (kind words: ahead · on pace · a little behind · behind; never red); this
+  month's three with pages a day; past slots "carried over · no rush"; charts (books by month, pages a week Sat–Fri);
+  **milestones** dress the owl and change the canal (first book → glasses, a full month → scarf, Red Rising ×6 → red
+  ribbon, Camus trio → gold sun, Dostoevsky ×9 → ushanka, 12 long → lantern, 18 → moon, 24 → boat, 36 → bridge opens +
+  gold quill). No money rewards here (the room stays forgiving).
+- **The owl** (`Owl.tsx` SVG + `OwlSays.tsx`, lines in `src/lib/owl.ts`): an original owl on a stack of books, blinks,
+  wears its earned gear; mood proud (finished a book today) · happy (read today) · sleepy (3+ quiet days) · calm. Its
+  lines are its own words (no quotes put on real people); tap for the next one. On the 2027 page and Today.
 - **Forgiving on purpose (his ask):** no streak to break, no red, no money rewards. A reading day = 20 pages or 15 min;
   the week shows dots; "chapters" (every 1,000 pages) instead of levels; marks (badges); "let it go" for books that
   don't deserve the end. Past a finish date, it slides quietly ("no rush").
@@ -203,7 +223,7 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker") — he doesn'
 - **The candle** (`CandleGL.tsx`, three.js, loaded client-only): dark table, wax lit from the flame, shader flame,
   burns down over an hour; ~30 fps only while lit, still frame under reduced motion. Timer state in localStorage.
   Themes unlocked by reading, never bought (`candleThemes`): beeswax (start) · crimson taper (first book) · ghost flame
-  (100-page day) · black wax (2,000 pages) · fanous (10 Ramadan reading days) · last ember (5 books in a month).
+  (100-page day) · black wax (2,000 pages) · fanous (10 Ramadan reading days) · last ember (5 books in a month). The candle and its themes stayed through the white-nights renovation.
   Chosen theme in localStorage. Idea for later (his): Strava-like shared reading sessions with friends.
 - Tables `read_settings`, `read_books`, `read_sessions`, `read_highlights` (spaced resurfacing: keep ×2.5, again → 1 day;
   3 a day on Today), `read_episodes` (podcast queue, "for a run" ones come up on Fridays). Writes in
