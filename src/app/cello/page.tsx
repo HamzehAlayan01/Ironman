@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { MarkHeard } from "@/components/CelloForms";
+import { CelloHero } from "@/components/CelloHero";
 import { getCello } from "@/lib/celloData";
 import { ALL_LECTURES, cardPool, COURSES, eraProgress, lecture, nextUp, PATH, session, weekDots } from "@/lib/cello/path";
 import { CELLO_THREAD, piece } from "@/lib/cello/pieces";
@@ -20,6 +21,7 @@ export default async function CelloPath() {
 
   return (
     <>
+      <CelloHero heard={heard.size} total={total} />
       <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         {/* next up */}
         <section className="c-card p-5 md:p-7">

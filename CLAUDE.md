@@ -342,14 +342,23 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker") — he doesn'
 - **Look: "burnt wood"** (his ask: classy burnt wooden; he doesn't like the read room's look): char / soot / walnut /
   varnish / amber / brass / bone (`@theme`), `.wood` grain + burnt vignette, `.c-card`, `.c-btn`, `.c-ghost`,
   `.c-input`, flip cards; Cormorant Garamond (italic "cello." titles); faint brass staff lines in the layout.
-- **The strings** (`CelloStrings.tsx`, three.js, client-only via `CelloBackdrop.tsx`; his ask 14 Dec: cello/music,
-  very aesthetic): four strings (C G D A) cross the empty band above the title — close at the nut (left), spread at the
-  bridge (right). A phantom player bows them in a slow phrase; a bowed string blurs into the lens shape of a real
-  vibrating string, glows, and sheds rosin dust near the bow; a faint lamp pool follows the bow. Right answers
-  (quiz, cards good/easy, ear, name that piece) pluck a string, a passport stamp strums all four (`lib/cello/pluck.ts`,
-  window event). ~30 fps, paused when hidden, still frame under reduced motion; footer switch moving · still · off
-  (localStorage `cello-bg`). The CSS `.wood` stays underneath as the fallback. Triangles are DoubleSide (wound
-  backwards otherwise culled).
+- **The cello** (`CelloScene.tsx` + `lib/cello/model.ts`, three.js, client-only via `CelloBackdrop.tsx`; 30 Dec, his
+  "go" after the MotionSites 3D skill — its methods, not its templates; replaced the old floating strings): a real cello
+  **built in code, no model file, no paid tools** — arched spruce top (purfling, f-holes, rosin haze drawn into a canvas
+  texture), flamed maple ribs/back, ebony fingerboard floating on the string line (`stringZ`), neck, pegbox, spiral
+  scroll, pegs, maple bridge with heart + kidneys, tailpiece + fine tuners, endpin, four strings. Lit like a product
+  shot: a baked studio environment (warm softbox above, side panel, amber strip behind) for the clearcoat varnish, a
+  lamp key + amber rim, ACES tone mapping, a soft amber glow behind so dark wood never sits on dark wood.
+  **One eased scroll value drives it**: on the path page it sits large in the hero (`CelloHero`, `[data-cello-stage]`:
+  diagonal on desktop beside the caption, upright-diagonal above it on phones) and moves with it; scrolling on, the
+  camera pushes in and **travels down the strings from the nut to the bridge** while exposure drops (cards stay
+  readable). Other cello pages open on the dim close-up. **It answers:** leans toward the mouse, drag in the hero turns
+  it (eases back), a tap on a string plucks it **with sound** (`lib/cello/sound.ts`, Karplus–Strong pizzicato, no
+  samples), and the C G D A buttons under it do the same for keyboard/screen readers. The phantom bow still plays its
+  slow phrase (vibrating-string ribbons + rosin dust); right answers elsewhere pluck silently (`pluck(i, sound?)`).
+  Sturdy: dpr ≤ 1.6 (1.3 phones) and lowered when frames are slow, ~30 fps on phones when idle, paused when hidden,
+  compiled then faded in, reduced motion / "still" = no idle motion, draws only on change; a lost GPU context leaves the
+  CSS `.wood`. Footer switch "cello: moving · still · off" (localStorage `cello-bg`).
 - **Forgiving, like read:** week dots, no streak, no red; never touches 42k's score, streak or green day.
 - Tables `cello_lectures`, `cello_cards`, `cello_mycards`, `cello_stamps`, `cello_compares`, `cello_tellings`,
   `cello_maps`, `cello_ear`. Data `src/lib/celloData.ts` (demo: first 12 lectures heard). Writes

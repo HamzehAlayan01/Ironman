@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 
-const CelloStrings = dynamic(() => import("./CelloStrings"), { ssr: false });
+const CelloScene = dynamic(() => import("./CelloScene"), { ssr: false });
 
 type Pref = "on" | "still" | "off";
 const KEY = "cello-bg";
@@ -18,7 +18,7 @@ function read(): Pref {
   }
 }
 
-/** The strings behind the cello room (the CSS wood stays underneath as the fallback). */
+/** The 3D cello behind the cello room (the CSS wood stays underneath as the fallback). */
 export function CelloBackdrop() {
   const [pref, setPref] = useState<Pref | null>(null);
   useEffect(() => {
@@ -28,7 +28,7 @@ export function CelloBackdrop() {
     return () => window.removeEventListener(EVENT, on);
   }, []);
   if (!pref || pref === "off") return null;
-  return <CelloStrings mode={pref} />;
+  return <CelloScene mode={pref} />;
 }
 
 /** moving · still · off — per phone, like 42k's background switch. */
@@ -44,7 +44,7 @@ export function CelloBgToggle() {
   };
   return (
     <div className="flex items-center justify-center gap-1 text-[11px] text-bone/40">
-      <span className="mr-1">strings</span>
+      <span className="mr-1">cello</span>
       {(["on", "still", "off"] as const).map((p) => (
         <button key={p} onClick={() => set(p)} className={`rounded-full px-2 py-0.5 transition ${pref === p ? "bg-brass/15 text-bone/80" : "hover:text-bone/70"}`}>
           {p === "on" ? "moving" : p}
