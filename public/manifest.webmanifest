@@ -2,7 +2,7 @@
   "name": "42k",
   "short_name": "42k",
   "description": "Cut, lift and run to the marathon.",
-  "start_url": "/42k",
+  "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#06080b",
@@ -29,33 +29,21 @@
   ],
   "shortcuts": [
     {
-      "name": "Log pages",
-      "short_name": "Log pages",
-      "url": "/read",
-      "icons": [
-        {
-          "src": "/icons/icon-192.png",
-          "sizes": "192x192",
-          "type": "image/png"
-        }
-      ]
-    },
-    {
-      "name": "New highlight",
-      "short_name": "Highlight",
-      "url": "/read/vault#new",
-      "icons": [
-        {
-          "src": "/icons/icon-192.png",
-          "sizes": "192x192",
-          "type": "image/png"
-        }
-      ]
-    },
-    {
       "name": "42k today",
       "short_name": "42k",
       "url": "/42k",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Log pages",
+      "short_name": "Log pages",
+      "url": "/read",
       "icons": [
         {
           "src": "/icons/icon-192.png",
@@ -80,6 +68,30 @@
       "name": "One moment from today",
       "short_name": "Moment",
       "url": "/life",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "New highlight",
+      "short_name": "Highlight",
+      "url": "/read/vault#new",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Saturday \u2014 the week in ten minutes",
+      "short_name": "Saturday",
+      "url": "/saturday",
       "icons": [
         {
           "src": "/icons/icon-192.png",

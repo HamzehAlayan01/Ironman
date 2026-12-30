@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { RoomSwitch } from "@/components/RoomSwitch";
 import type { ReactNode } from "react";
 import { LifeTabs, VeilToggle } from "@/components/LifeBits";
 import { getLife } from "@/lib/lifeData";
@@ -22,9 +22,7 @@ export default async function LifeLayout({ children }: { children: ReactNode }) 
         )}
         <header className="mx-auto flex w-full max-w-[1180px] flex-wrap items-end justify-between gap-3 px-4 pt-6 md:px-8 md:pt-10">
           <div>
-            <Link href="/" className="font-mono text-[11px] text-sheet/50 transition hover:text-sheet">
-              ← all rooms
-            </Link>
+            <RoomSwitch className="font-mono text-[11px] text-sheet/50" />
             <h1 className="reveal mt-2 font-literata text-6xl font-semibold tracking-tight text-sheet md:text-7xl">
               life<span className="text-ribbon">.</span>
             </h1>

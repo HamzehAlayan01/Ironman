@@ -77,7 +77,7 @@ export default async function LifeToday({ searchParams }: { searchParams: Promis
           <p className="mt-1 font-literata text-[16px] text-quill">
             {thisWeek ? `${thisWeek} moment${thisWeek > 1 ? "s" : ""} kept so far.` : "A fresh week."} {entries.length > 0 && <span className="text-pencil">{entries.length} in all.</span>}
           </p>
-          <Link href="/life/week" className={`mt-3 inline-block ${saturday ? "l-btn" : "l-ghost"}`}>
+          <Link href={saturday ? "/saturday#life" : "/life/week"} className={`mt-3 inline-block ${saturday ? "l-btn" : "l-ghost"}`}>
             {saturday ? "it's saturday — look back at the week →" : "look back at the week"}
           </Link>
         </div>

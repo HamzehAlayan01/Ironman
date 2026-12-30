@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { RoomSwitch } from "@/components/RoomSwitch";
 import type { ReactNode } from "react";
 import { CelloBackdrop, CelloBgToggle } from "@/components/CelloBackdrop";
 import { CelloTabs } from "@/components/CelloTabs";
@@ -35,9 +35,7 @@ export default async function CelloLayout({ children }: { children: ReactNode })
         <header className="relative mx-auto flex w-full max-w-[1480px] flex-wrap items-end justify-between gap-3 px-4 pt-6 md:px-8 md:pt-10">
           <Staff />
           <div className="relative">
-            <Link href="/" className="text-[12px] tracking-wide text-bone/50 transition hover:text-bone">
-              ← all rooms
-            </Link>
+            <RoomSwitch className="text-[12px] tracking-wide text-bone/50" />
             <h1 className="reveal c-title mt-1 text-6xl italic text-bone md:text-7xl">
               cello<span className="not-italic text-amber">.</span>
             </h1>

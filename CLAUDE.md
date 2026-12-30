@@ -11,8 +11,10 @@ password, sign-in only; sign-ups off in Supabase). Domain: htc-h.vercel.app. Sec
 HSTS, noindex) + robots disallow all. Every server action checks the session; data is RLS "own rows".
 
 Shared across rooms: login (`/login`, middleware), Supabase project, `/api/*`, root layout (fonts, PWA). Old 42k URLs
-(`/progress`, `/train`, …) redirect to `/42k/…` (`next.config.ts`). The installed PWA starts at `/42k` (his daily
-driver) until more rooms exist. New rooms: their own route + layout + look, their own tables, and they never affect
+(`/progress`, `/train`, …) redirect to `/42k/…` (`next.config.ts`). The installed PWA starts at **home `/`** (since 30 Dec;
+manifest shortcuts: 42k, log pages, spend, moment, highlight, saturday). **Room switcher** (`RoomSwitch.tsx`, 30 Dec):
+"⇄ rooms" next to "← all rooms" in every room's layout (and a grid icon on 42k's phone bar) opens a bottom sheet of all
+rooms; Saturday glows on Saturdays. Home on phones is a 2-column grid (42k full width), with a "saturday." banner Sat–Mon. New rooms: their own route + layout + look, their own tables, and they never affect
 42k's green day or streak.
 
 ## The athlete and the plan (source of truth for `src/lib/plan.ts`)
@@ -159,6 +161,16 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker") — he doesn'
   the slipped habit (≥ 3 misses, with an if-then fix) → change nothing. Answers live in `settings.reviews` (jsonb);
   a yes's `kcal` is the total change, applied **from the next day** via `planWith`/`kcalDeltaFor` (scoring, Today,
   QuickLog, prep) — history is never re-scored. Rest days never under 2,000.
+
+## Saturday (`/saturday`, 30 Dec 2026)
+
+- **One ritual instead of four (his yes, 30 Dec):** the Sat → Fri week that just ended, in five steps on one page —
+  body (42k's `ReviewCard` check-in) → money (bank last week's leftover, payday transfer, extra income splits) → read
+  (reading days, books finished, list pace, due lessons via `LessonReview`, next week's pages a day) → life (`WeekReview`
+  for the ended week + one moment "from before") → 2027 (the other road + `ReviewForm`). Each step is the room's own
+  component in the room's own colours (`.autumn`, `.nights`, `.desk`, `.y-sky` bands); nothing new is stored, every step
+  saves through its room's actions. Sticky step nav with ticks and a 0–5 bar; dawn sky (`.sat-sky`). Works any day.
+  The life Today card's Saturday button opens `/saturday#life`.
 
 ## The money room (`/money`, live 3 Dec 2026)
 

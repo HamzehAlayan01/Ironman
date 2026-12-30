@@ -807,3 +807,20 @@ html[data-life-veil="on"] .l-veil:hover, html[data-life-veil="on"] .l-veil:focus
 @media (prefers-reduced-motion: reduce) {
   .ri-flame, .ri-wave path, .ri-page, .ri-rays, .r-hero-cover, .r-hero-cover::after, .r-rise, .r-grow, .r-head { animation: none !important; }
 }
+
+/* ---------------------------------------------------------------- saturday (30 Dec): the week in ten minutes */
+.sat-sky {
+  background:
+    radial-gradient(90% 45% at 50% -8%, rgb(255 179 107 / 0.30), transparent 70%),
+    radial-gradient(60% 35% at 85% 0%, rgb(255 138 179 / 0.18), transparent 70%),
+    linear-gradient(180deg, #1a1426 0%, #0d0d18 38%, #07080d 100%);
+}
+.sat-step { animation: r-rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.sat-step:nth-child(2) { animation-delay: 0.08s; }
+.sat-step:nth-child(3) { animation-delay: 0.16s; }
+.sat-step:nth-child(4) { animation-delay: 0.24s; }
+.sat-step:nth-child(5) { animation-delay: 0.32s; }
+.sat-step.autumn, .sat-step.nights, .sat-step.desk, .sat-step.y-sky { position: relative; inset: auto; }
+@keyframes room-sheet { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.room-sheet { animation: room-sheet 0.28s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@media (prefers-reduced-motion: reduce) { .sat-step, .room-sheet { animation: none !important; } }

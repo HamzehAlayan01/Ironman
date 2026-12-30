@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { RoomSwitch } from "@/components/RoomSwitch";
 import type { ReactNode } from "react";
 import { Backdrop } from "@/components/Backdrop";
 import { BottomNav, SideNav } from "@/components/BottomNav";
@@ -52,9 +52,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             </div>
             <SideToggle />
           </div>
-          <Link href="/" className="side-full -mt-4 font-mono text-[11px] text-mute transition hover:text-white">
-            ← all rooms
-          </Link>
+          <RoomSwitch className="side-full -mt-4 font-mono text-[11px] text-mute" />
           <div className="side-full">
             <StatusBlock game={game} />
           </div>

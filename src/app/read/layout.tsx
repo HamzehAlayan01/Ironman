@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { RoomSwitch } from "@/components/RoomSwitch";
 import type { ReactNode } from "react";
 import { ReadBackdrop, ReadBgToggle } from "@/components/ReadBackdrop";
 import { ReadTabs } from "@/components/ReadTabs";
@@ -27,9 +27,7 @@ export default async function ReadLayout({ children }: { children: ReactNode }) 
         )}
         <header className="mx-auto flex w-full max-w-[1480px] flex-wrap items-end justify-between gap-3 px-4 pt-6 md:px-8 md:pt-10">
           <div>
-            <Link href="/" className="font-mono text-[11px] text-snow/50 transition hover:text-snow">
-              ← all rooms
-            </Link>
+            <RoomSwitch className="font-mono text-[11px] text-snow/50" />
             <h1 className="reveal display mt-2 text-6xl text-snow md:text-7xl">
               read<span className="text-lamp">.</span>
             </h1>

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { RoomSwitch } from "@/components/RoomSwitch";
 import type { ReactNode } from "react";
 import { MoneyTabs } from "@/components/MoneyTabs";
 import { getMoney } from "@/lib/moneyData";
@@ -37,9 +37,7 @@ export default async function MoneyLayout({ children }: { children: ReactNode })
         )}
         <header className="mx-auto flex w-full max-w-[1480px] items-end justify-between gap-4 px-4 pt-6 md:px-8 md:pt-10">
           <div>
-            <Link href="/" className="font-mono text-[11px] text-cream/50 transition hover:text-cream">
-              ← all rooms
-            </Link>
+            <RoomSwitch className="font-mono text-[11px] text-cream/50" />
             <h1 className="reveal display mt-2 text-6xl text-cream md:text-7xl">
               money<span className="text-rust">.</span>
             </h1>

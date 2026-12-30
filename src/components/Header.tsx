@@ -1,4 +1,5 @@
 import type { Game } from "@/lib/game";
+import { RoomSwitch } from "@/components/RoomSwitch";
 import { diffDays } from "@/lib/dates";
 import { KEY } from "@/lib/plan";
 import { MoreLink } from "./BottomNav";
@@ -13,6 +14,7 @@ export function Header({ game }: { game: Game }) {
     <header className="sticky top-0 z-20 border-b border-white/5 bg-ink/75 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-md md:px-6 lg:hidden">
       <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
         <div className="flex items-center gap-3">
+          <RoomSwitch variant="icon" />
           <div className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 text-lg font-black text-white">
             {level.level}
           </div>

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { RoomSwitch } from "@/components/RoomSwitch";
 import type { ReactNode } from "react";
 import { Y27Backdrop, Y27BgToggle } from "@/components/Y27Backdrop";
 import { Y27Tabs } from "@/components/Y27Tabs";
@@ -23,9 +23,7 @@ export default async function Y27Layout({ children }: { children: ReactNode }) {
         )}
         <header className="mx-auto flex w-full max-w-[1280px] flex-wrap items-end justify-between gap-3 px-4 pt-6 md:px-8 md:pt-10">
           <div>
-            <Link href="/" className="font-mono text-[11px] text-ivory/50 transition hover:text-ivory">
-              ← all rooms
-            </Link>
+            <RoomSwitch className="font-mono text-[11px] text-ivory/50" />
             <h1 className="reveal y-title mt-2 text-7xl text-ivory md:text-8xl">
               2027<span className="text-gilt">.</span>
             </h1>
