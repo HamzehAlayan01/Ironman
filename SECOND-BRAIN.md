@@ -14,7 +14,7 @@ the other rooms are ideas.
 | **42k** (live) | training, diet, habits, PRs, calendar planner | dark fog, the night road |
 | **read** (live) | books, audiobooks, podcasts, the highlights vault | "dried wing": crimson, wine, taupe, parchment (his pick, 3 Dec) |
 | **life** (live) | a moment a day + the story workshop | "lamp-lit desk": walnut at night, cream paper, ink, ribbon red (29 Dec) |
-| **cello** (live) | the Greenberg listening path, cards, quizzes, ear; practice later | "burnt wood": char, walnut, amber, brass (his ask, 14 Dec) |
+| **cello** (live) | the Greenberg listening path, cards, quizzes, ear; practice later | "oxblood" dark academia: oxblood, ink, candle gilt, handwritten manuscripts (his pick, 30 Dec) |
 | **money** (live) | payday jars, the weekly casual limit, goals, the car check | "autumn ride": bottle green, rust leaves, wicker tan, cream, a little chrome (his pick, 3 Dec) |
 
 ## The home page (`/`)

@@ -35,14 +35,16 @@
   --color-snow: #f3f0ff;
   --color-gild: #ffd166;
   --color-blush: #ff8ab3;
-  /* the cello room: "burnt wood" — charred walnut, cello varnish, amber and brass (his pick, 14 Dec) */
-  --color-char: #0c0806;
-  --color-soot: #16100b;
-  --color-walnut: #2a1a10;
-  --color-varnish: #8a4520;
-  --color-amber: #d6913f;
-  --color-brass: #c4a46c;
-  --color-bone: #efe4cf;
+  /* the cello room: "oxblood" dark academia (his pick, 30 Dec) — ink, oxblood, candle gilt, bone; old names kept */
+  --color-char: #0d0806;
+  --color-soot: #160e0a;
+  --color-walnut: #241510;
+  --color-varnish: #6e1a1c;
+  --color-amber: #c9a35b;
+  --color-brass: #a8864a;
+  --color-bone: #f3eada;
+  --color-oxblood: #4a0f12;
+  --color-gilt: #c9a35b;
   --color-ash: #9e8d79;
   /* the 2027 room: "night almanac" — a star chart in midnight blue, gilt lines, ivory type, one dawn ember for "now" (22 Dec) */
   --color-abyss: #04060c;
@@ -666,71 +668,219 @@ input[type="date"] {
 @media (prefers-reduced-motion: reduce) { .r-fill { animation: none !important; } }
 
 
-/* ---------------------------------------------------------------- the cello room: "burnt wood" (his pick, 14 Dec)
-   Charred walnut with a faint grain, burnt edges, a varnish glow from below, brass staff lines. Only under /cello. */
-.wood {
-  background-color: var(--color-char);
-  background-image:
-    radial-gradient(120% 70% at 50% 115%, rgb(138 69 32 / 0.28), transparent 60%),
-    radial-gradient(90% 60% at 15% -10%, rgb(214 145 63 / 0.10), transparent 60%),
-    radial-gradient(140% 120% at 50% 50%, transparent 55%, rgb(0 0 0 / 0.75) 100%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2400' height='900'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.0035 0.11' numOctaves='3' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.55 0 0 0 0 0.32 0 0 0 0 0.16 0 0 0 0.55 -0.12'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
-  background-size: auto, auto, auto, 2400px 900px;
+/* ---------------------------------------------------------------- the cello room: "oxblood" (his pick, 30 Dec)
+   Renaissance / dark academia after the Renaissance Film method (not its look): an oxblood hero with a huge fitted
+   title, then ink and candlelight with gilt — a folio, a deck of parchment cards, the eras as framed paintings, laurel
+   medallions, a printed programme with wax seals, an oxblood closing. Handwritten manuscripts hang around the room
+   (Manuscript.tsx). Only under /cello. Old token names (amber, brass, char…) are re-pointed in @theme. */
+.cello { background: var(--color-char); color: var(--color-bone); --pad: clamp(18px, 2.4vw, 40px); }
+.cello .c-serif { font-family: var(--font-instrument); font-weight: 400; }
+.c-body { font-family: var(--font-garamond); font-weight: 500; }
+.c-candle { position: fixed; inset: 0; pointer-events: none; z-index: 1;
+  background: radial-gradient(560px circle at var(--mx, 72%) var(--my, 30%), rgb(255 170 80 / calc(0.09 + var(--flare, 0) * 0.1)), transparent 62%);
+  transition: background 0.25s; }
+.c-vignette { position: fixed; inset: 0; pointer-events: none; z-index: 1; background: radial-gradient(140% 110% at 50% 40%, transparent 55%, rgb(0 0 0 / 0.55)); }
+
+/* header: an ellipse mark, caps tabs, a Rooms pill — sits over the oxblood */
+.c-hd { position: absolute; inset: 0 0 auto 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px var(--pad); }
+.c-mark { font: 400 21px/1 var(--font-instrument); border: 1px solid currentColor; border-radius: 50%; padding: 6px 17px 8px; white-space: nowrap; }
+.c-mark em { font-style: italic; }
+.c-tabs { display: flex; gap: clamp(14px, 2vw, 30px); font: 600 11px/1 var(--font-sans); letter-spacing: 0.18em; text-transform: uppercase; }
+.c-tabs a { opacity: 0.72; padding: 6px 0; border-bottom: 1px solid transparent; transition: opacity 0.2s, border-color 0.2s; white-space: nowrap; }
+.c-tabs a:hover { opacity: 1; }
+.c-tabs a.on { opacity: 1; border-color: currentColor; }
+.c-pill { display: flex; align-items: stretch; border: 1px solid currentColor; border-radius: 999px; font-size: 13px; transition: background 0.25s, color 0.25s; }
+.c-pill > span { padding: 7px 16px; }
+.c-pill > i { border-left: 1px solid currentColor; display: grid; place-items: center; padding: 0 11px; }
+.c-pill:hover { background: var(--color-bone); color: var(--color-char); }
+.c-tabrow { display: none; }
+@media (max-width: 860px) {
+  .c-hd .c-tabs { display: none; }
+  .c-tabrow { display: flex; position: absolute; left: 0; right: 0; top: 64px; z-index: 30; overflow-x: auto; padding: 0 var(--pad); scrollbar-width: none; }
+  .c-tabrow::-webkit-scrollbar { display: none; }
 }
-.c-card {
-  border-radius: 1rem;
-  border: 1px solid rgb(196 164 108 / 0.14);
-  background: linear-gradient(180deg, rgb(42 26 16 / 0.82), rgb(18 12 8 / 0.9));
-  box-shadow: inset 0 1px 0 rgb(239 228 207 / 0.05), 0 24px 50px -30px rgb(0 0 0 / 0.9);
+
+/* the oxblood: velvet, a candle from the upper left, a dark edge */
+.c-ox { position: relative; overflow: hidden; background-color: var(--color-oxblood);
+  background-image: radial-gradient(90% 70% at 18% 12%, rgb(140 40 36 / 0.55), transparent 62%),
+    radial-gradient(120% 90% at 50% 45%, transparent 48%, rgb(18 2 3 / 0.6)),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='v'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.012 0.4' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0.1 0 0 0 0 0 0 0 0 0 0 0 0 0 0.28 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23v)'/%3E%3C/svg%3E"); }
+.c-hero { min-height: max(640px, 100svh); }
+.c-head { min-height: clamp(360px, 54svh, 560px); }
+.c-lede { position: absolute; left: var(--pad); top: 104px; max-width: 330px; font-size: 15px; line-height: 1.5; opacity: 0; animation: c-fade 0.9s 0.5s forwards; z-index: 3; }
+.c-lede b { font-weight: 600; }
+.c-lede em { font-family: var(--font-instrument); font-size: 1.15em; }
+.c-cue { position: absolute; right: var(--pad); bottom: 30vh; font-size: 13px; text-align: center; opacity: 0; animation: c-fade 0.9s 0.9s forwards; z-index: 3; }
+.c-cue i { display: block; margin: 8px auto 0; width: 1px; height: 44px; background: currentColor; transform-origin: top; animation: c-cue 2.4s infinite; }
+@keyframes c-cue { 0%, 100% { transform: scaleY(0.25); } 50% { transform: scaleY(1); } }
+@keyframes c-fade { to { opacity: 1; } }
+.c-fit { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 0 calc(var(--pad) * 0.6); text-align: center; white-space: nowrap; overflow: hidden;
+  font: 400 var(--fs, 18vw)/0.86 var(--font-instrument); letter-spacing: -0.02em; }
+.c-fit > span { display: inline-block; transform: translateY(105%); animation: c-rise 1.15s cubic-bezier(0.16, 0.8, 0.2, 1) 0.1s forwards; padding-bottom: 0.04em; }
+.c-fit em { font-style: italic; }
+@keyframes c-rise { to { transform: none; } }
+/* the painting in the hero: a manuscript hung on the oxblood */
+.c-hang { position: absolute; z-index: 1; right: clamp(16px, 7vw, 140px); top: clamp(110px, 16vh, 170px); width: min(46vw, 640px); }
+.c-hang-sm { width: min(34vw, 470px); top: clamp(96px, 13vh, 130px); }
+@media (max-width: 860px) {
+  .c-lede { top: 104px; max-width: 30ch; }
+  .c-cue { display: none; }
+  .c-hang { left: var(--pad); right: var(--pad); width: auto; top: max(220px, 30svh); }
+  .c-fit { text-align: left; }
+  .c-hang.c-hang-sm { left: auto; right: var(--pad); width: 70vw; top: 212px; }
+  .c-hang-sm .ms-label { display: none; }
 }
-.c-label {
-  font-family: var(--font-sans);
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: rgb(196 164 108 / 0.75);
-}
-.c-title { font-family: var(--font-garamond); font-weight: 600; letter-spacing: -0.01em; line-height: 1.05; font-variant-numeric: lining-nums; }
-.c-track { background: rgb(239 228 207 / 0.07); }
-.c-fill { background: linear-gradient(90deg, var(--color-varnish), var(--color-amber) 70%, var(--color-brass)); }
-.c-btn {
-  border-radius: 9999px;
-  background: var(--color-amber);
-  color: var(--color-char);
-  font-weight: 700;
-  padding: 0.55rem 1.1rem;
-  font-size: 0.875rem;
-  transition: filter 0.15s;
-}
-.c-btn:hover { filter: brightness(1.08); }
+
+/* sections on ink */
+.c-sec { position: relative; z-index: 2; padding: clamp(64px, 9vw, 140px) var(--pad); }
+.c-sec.tight { padding-top: clamp(40px, 5vw, 72px); padding-bottom: clamp(40px, 5vw, 72px); }
+.c-eyebrow { font: 600 11.5px/1.3 var(--font-sans); letter-spacing: 0.2em; text-transform: uppercase; color: var(--color-gilt); }
+.c-h2 { font: 400 clamp(40px, 6.2vw, 100px)/0.98 var(--font-instrument); letter-spacing: -0.015em; margin-top: 18px; }
+.c-h2 em, .c-h3 em { font-style: italic; color: var(--color-gilt); }
+.c-h3 { font: 400 clamp(28px, 3vw, 44px)/1.02 var(--font-instrument); letter-spacing: -0.01em; }
+.c-rule { height: 1px; background: linear-gradient(90deg, var(--color-brass), rgb(201 163 91 / 0.12)); margin: 26px 0; }
+.c-js .c-rv { opacity: 0; transform: translateY(26px); transition: opacity 1s, transform 1s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.c-js .c-rv.in { opacity: 1; transform: none; }
+
+/* folio */
+.c-folio { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 90px); align-items: start; margin-top: 44px; }
+.c-drop { float: left; width: clamp(86px, 8.5vw, 124px); aspect-ratio: 1; margin: 6px 20px 4px 0; border: 1px solid var(--color-gilt); position: relative; display: grid; place-items: center;
+  background: radial-gradient(circle, rgb(110 26 28 / 0.9), rgb(50 8 10 / 0.95)); box-shadow: inset 0 0 0 5px var(--color-char), inset 0 0 0 6px var(--color-brass); }
+.c-drop span { font: 400 clamp(66px, 6.6vw, 96px)/1 var(--font-instrument); color: var(--color-gilt); transform: translateY(4%); }
+.c-drop svg { position: absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); opacity: 0.5; }
+.c-prose { font: 500 clamp(19px, 1.6vw, 24px)/1.5 var(--font-garamond); color: rgb(243 234 218 / 0.88); }
+.c-prose p + p { margin-top: 0.8em; }
+.c-meta { display: flex; gap: 28px; flex-wrap: wrap; margin-top: 26px; }
+.c-meta > div { min-width: 110px; }
+.c-meta .v { font: 400 30px/1.1 var(--font-instrument); margin-top: 8px; }
+.c-meta .v em { font-style: italic; color: var(--color-gilt); }
+.c-margin { border-left: 1px solid rgb(201 163 91 / 0.35); padding-left: 24px; font: italic 500 19px/1.5 var(--font-garamond); color: rgb(243 234 218 / 0.62); }
+.c-margin .q { margin-top: 16px; }
+.c-margin .q b { font: 600 10.5px/1 var(--font-sans); letter-spacing: 0.16em; color: var(--color-gilt); display: block; margin-bottom: 6px; font-style: normal; }
+
+/* the deck of parchment cards */
+.c-deckrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: clamp(32px, 5vw, 90px); align-items: center; margin-top: 30px; }
+.c-deck { position: relative; height: 360px; display: block; }
+.c-pc { position: absolute; left: 50%; top: 50%; width: 220px; height: 310px; margin: -155px 0 0 -110px; background: #efe3c8; color: #2a1a10; border-radius: 5px;
+  box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.9), inset 0 0 0 1px rgb(80 50 20 / 0.25); padding: 22px; display: flex; flex-direction: column; justify-content: space-between;
+  transform: rotate(var(--r)) translate(var(--x), var(--y)); transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.c-pc::before { content: ""; position: absolute; inset: 8px; border: 1px solid rgb(120 80 30 / 0.35); border-radius: 3px; pointer-events: none; }
+.c-pc .k { font: 600 10px/1 var(--font-sans); letter-spacing: 0.18em; color: #8a3a1b; text-transform: uppercase; }
+.c-pc .t { font: 400 26px/1.1 var(--font-instrument); }
+.c-pc .n { font: italic 500 15px/1.3 var(--font-garamond); color: #5a3d22; }
+.c-deck:hover .c-pc { transform: rotate(calc(var(--r) * 2.2)) translate(calc(var(--x) * 3.2), var(--y)); }
+.c-big { font: 400 clamp(104px, 13vw, 210px)/0.8 var(--font-instrument); }
+.c-big em { font-style: italic; color: var(--color-gilt); }
+
+/* the eras as paintings in gilt frames */
+.c-gallery { display: flex; gap: 26px; overflow-x: auto; padding: 36px var(--pad) 30px; margin: 0 calc(var(--pad) * -1); scroll-snap-type: x mandatory; scrollbar-width: none; }
+.c-gallery::-webkit-scrollbar { display: none; }
+.c-frame { flex: 0 0 clamp(262px, 25vw, 370px); scroll-snap-align: start; position: relative; padding: 13px;
+  background: linear-gradient(135deg, #6b5025, #c9a35b 30%, #7a5a2a 55%, #d8b76c 80%, #6b5025); box-shadow: 0 30px 50px -30px rgb(0 0 0 / 0.95); }
+.c-frame > .in { background: radial-gradient(120% 90% at 30% 20%, #2a1810, #120a06); height: 100%; padding: 24px 22px; min-height: 360px; display: flex; flex-direction: column;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.6), inset 0 0 40px rgb(0 0 0 / 0.6); }
+.c-frame .rn { font: 400 50px/1 var(--font-instrument); color: var(--color-gilt); opacity: 0.9; }
+.c-frame .nm { font: 400 32px/1 var(--font-instrument); margin-top: 10px; }
+.c-frame .sp { color: rgb(243 234 218 / 0.6); font: italic 500 18px/1.3 var(--font-garamond); margin-top: 6px; }
+.c-frame .ds { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 22px; }
+.c-frame .ds a { width: 15px; height: 15px; border-radius: 50%; border: 1px solid rgb(201 163 91 / 0.6); transition: transform 0.2s; }
+.c-frame .ds a:hover { transform: scale(1.35); }
+.c-frame .ds a.h { background: var(--color-gilt); border-color: var(--color-gilt); }
+.c-frame .ds a.q { box-shadow: 0 0 0 2px var(--color-char), 0 0 0 3px rgb(243 234 218 / 0.7); }
+.c-frame .ds a.n { outline: 1px solid var(--color-bone); outline-offset: 2px; animation: c-breathe 2.4s ease-in-out infinite; }
+@keyframes c-breathe { 50% { outline-offset: 4px; outline-color: rgb(243 234 218 / 0.35); } }
+.c-frame .cm { margin-top: 14px; font: 500 16.5px/1.4 var(--font-garamond); color: rgb(243 234 218 / 0.72); }
+.c-frame.dim > .in { filter: saturate(0.6) brightness(0.8); }
+
+/* composers: laurel medallions */
+.c-meds { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 30px 18px; margin-top: 46px; }
+.c-med { text-align: center; }
+.c-med svg { width: 136px; height: 136px; display: block; margin: 0 auto; }
+.c-med .mono { font: 400 36px/1 var(--font-instrument); fill: var(--color-gilt); }
+.c-med .wreath { stroke: var(--color-gilt); fill: none; stroke-width: 1.1; }
+.c-med .leaf { fill: var(--color-brass); }
+.c-med .nm { font: 400 21px/1.1 var(--font-instrument); margin-top: 8px; }
+.c-med .yr { font: 600 9.5px/1.3 var(--font-sans); letter-spacing: 0.14em; color: rgb(243 234 218 / 0.55); margin-top: 7px; text-transform: uppercase; }
+.c-med .kn { font: italic 500 14.5px/1.35 var(--font-garamond); color: rgb(243 234 218 / 0.6); margin-top: 6px; }
+@media (max-width: 640px) { .c-meds { grid-template-columns: repeat(3, 1fr); gap: 22px 8px; } .c-med svg { width: 96px; height: 96px; } .c-med .kn { display: none; } .c-med .nm { font-size: 18px; } }
+.c-med.locked { opacity: 0.34; }
+.c-med.locked .mono { fill: var(--color-bone); }
+.c-js .c-med .draw { stroke-dasharray: 420; stroke-dashoffset: 420; transition: stroke-dashoffset 2.2s cubic-bezier(0.6, 0, 0.2, 1); }
+.c-js .c-meds.in .c-med .draw { stroke-dashoffset: 0; }
+
+/* the printed programme with wax seals */
+.c-prog { max-width: 980px; margin: 46px auto 0; background: #efe3c8; color: #24160d; padding: clamp(30px, 5vw, 70px); position: relative; box-shadow: 0 40px 80px -40px rgb(0 0 0 / 0.9); }
+.c-prog::before { content: ""; position: absolute; inset: 12px; border: 1px solid rgb(110 70 25 / 0.45); pointer-events: none; }
+.c-prog::after { content: ""; position: absolute; inset: 18px; border: 1px solid rgb(110 70 25 / 0.25); pointer-events: none; }
+.c-prog .ttl { text-align: center; font: 400 clamp(38px, 5vw, 70px)/1 var(--font-instrument); letter-spacing: 0.04em; }
+.c-prog .sub { text-align: center; font: italic 500 19px/1.3 var(--font-garamond); color: #6b4a2a; margin-top: 10px; }
+.c-prog .era { font: 600 11px/1 var(--font-sans); letter-spacing: 0.22em; color: #8a3a1b; margin: 34px 0 12px; text-align: center; text-transform: uppercase; }
+.c-prog .row { display: flex; align-items: baseline; gap: 10px; font: 500 20px/1.5 var(--font-garamond); padding: 2px 0; }
+.c-prog .row .pc { white-space: nowrap; }
+.c-prog .row .dots { flex: 1; border-bottom: 1px dotted rgb(60 35 15 / 0.5); transform: translateY(-6px); min-width: 12px; }
+.c-prog .row .cp { font-variant: small-caps; letter-spacing: 0.06em; white-space: nowrap; }
+.c-seal { width: 22px; height: 22px; flex: 0 0 22px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #c2443a, #7a1610 70%); box-shadow: 0 1px 0 rgb(0 0 0 / 0.3);
+  display: grid; place-items: center; color: #f3d9b0; font: 400 11px/1 var(--font-instrument); }
+.c-seal.no { background: none; border: 1px dashed rgb(110 70 25 / 0.4); box-shadow: none; }
+@media (max-width: 760px) { .c-folio, .c-deckrow { grid-template-columns: 1fr; } .c-prog .row { font-size: 17px; } .c-prog .row .pc { white-space: normal; } }
+
+/* closing */
+.c-close { padding: clamp(110px, 15vw, 230px) var(--pad) 64px; z-index: 2; }
+.c-close .c-h2 { max-width: 17ch; }
+.c-notes { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(22px, 3vw, 56px); margin-top: clamp(56px, 8vw, 110px); border-top: 1px solid currentColor; padding-top: 20px; }
+.c-notes h3 { font: 400 clamp(24px, 2.2vw, 34px)/1.1 var(--font-instrument); margin: 10px 0 8px; }
+.c-notes p { max-width: 34ch; font-size: 15px; opacity: 0.88; }
+@media (max-width: 760px) { .c-notes { grid-template-columns: 1fr; } }
+
+/* handwritten manuscripts (Manuscript.tsx) */
+.ms { margin: 0; transform: rotate(var(--tilt, 0deg)); }
+.ms svg { display: block; width: 100%; height: auto; }
+.ms-pinned .ms-sheet { position: relative; filter: drop-shadow(0 22px 26px rgb(0 0 0 / 0.55)) drop-shadow(0 2px 2px rgb(0 0 0 / 0.4)); }
+.ms-pinned .ms-sheet::before { content: ""; position: absolute; z-index: 2; top: -7px; left: 50%; width: 13px; height: 13px; margin-left: -6px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #e7c98a, #8e6e35 70%); box-shadow: 0 3px 4px rgb(0 0 0 / 0.5); }
+.ms-framed .ms-sheet { padding: clamp(10px, 1.3vw, 16px); background: linear-gradient(135deg, #6b5025, #c9a35b 30%, #7a5a2a 55%, #d8b76c 80%, #6b5025);
+  box-shadow: 0 34px 60px -26px rgb(0 0 0 / 0.95), inset 0 0 0 1px rgb(255 230 170 / 0.3); }
+.ms-framed .ms-sheet > svg { box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.5); outline: 6px solid #1b0f09; outline-offset: -1px; }
+.ms-label { margin-top: 12px; font: italic 500 13.5px/1.35 var(--font-garamond); color: rgb(243 234 218 / 0.6); max-width: 46ch; }
+.c-ox .ms-label { color: rgb(243 234 218 / 0.72); }
+.c-js .ms .ms-line { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.c-js .ms .ms-dot { opacity: 0; }
+.c-js .ms.in .ms-line { animation: ms-write 1.3s cubic-bezier(0.5, 0, 0.3, 1) forwards; }
+.c-js .ms.in .ms-dot { animation: ms-blot 0.5s ease-out forwards; }
+@keyframes ms-write { to { stroke-dashoffset: 0; } }
+@keyframes ms-blot { from { opacity: 0; } to { opacity: 1; } }
+
+/* shared pieces the cello components use */
+.c-card { border-radius: 3px; border: 1px solid rgb(201 163 91 / 0.18); background: linear-gradient(180deg, rgb(36 21 16 / 0.8), rgb(16 9 6 / 0.92));
+  box-shadow: inset 0 0 0 4px rgb(13 8 6 / 0.6), inset 0 0 0 5px rgb(201 163 91 / 0.07), 0 26px 50px -30px rgb(0 0 0 / 0.9); }
+.c-label { font-family: var(--font-sans); font-size: 10.5px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: rgb(201 163 91 / 0.85); }
+.c-title { font-family: var(--font-instrument); font-weight: 400; letter-spacing: -0.01em; line-height: 1.02; font-variant-numeric: lining-nums; }
+.c-track { background: rgb(243 234 218 / 0.08); }
+.c-fill { background: linear-gradient(90deg, #6e1a1c, var(--color-gilt) 75%, #e2c789); }
+.c-btn { border-radius: 9999px; background: var(--color-bone); color: var(--color-char); font-weight: 600; padding: 0.6rem 1.2rem; font-size: 0.875rem; border: 1px solid var(--color-bone);
+  transition: background 0.2s, border-color 0.2s; }
+.c-btn:hover { background: var(--color-gilt); border-color: var(--color-gilt); }
 .c-btn:disabled { opacity: 0.5; }
-.c-ghost {
-  border-radius: 9999px;
-  border: 1px solid rgb(196 164 108 / 0.25);
-  color: rgb(239 228 207 / 0.85);
-  padding: 0.45rem 0.95rem;
-  font-size: 0.8125rem;
-  transition: background 0.15s;
-}
-.c-ghost:hover { background: rgb(196 164 108 / 0.1); }
-.c-input {
-  width: 100%;
-  border-radius: 0.75rem;
-  border: 1px solid rgb(196 164 108 / 0.18);
-  background: rgb(0 0 0 / 0.3);
-  padding: 0.55rem 0.8rem;
-  font-size: 0.9rem;
-  color: var(--color-bone);
-}
-.c-input::placeholder { color: rgb(158 141 121 / 0.7); }
-.c-input:focus { outline: none; border-color: rgb(214 145 63 / 0.6); }
+.c-ghost { border-radius: 9999px; border: 1px solid rgb(243 234 218 / 0.35); color: rgb(243 234 218 / 0.88); padding: 0.5rem 1rem; font-size: 0.8125rem; transition: background 0.2s, color 0.2s, border-color 0.2s; }
+.c-ghost:hover { background: var(--color-gilt); border-color: var(--color-gilt); color: var(--color-char); }
+.c-input { width: 100%; border-radius: 3px; border: 1px solid rgb(201 163 91 / 0.22); background: rgb(0 0 0 / 0.3); padding: 0.55rem 0.8rem; font-size: 0.9rem; color: var(--color-bone); }
+.c-input::placeholder { color: rgb(243 234 218 / 0.35); }
+.c-input:focus { outline: none; border-color: rgb(201 163 91 / 0.7); }
 .c-flip { perspective: 1200px; }
 .c-flip-inner { transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); transform-style: preserve-3d; }
 .c-flip-inner.is-flipped { transform: rotateY(180deg); }
 .c-face { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .c-back { transform: rotateY(180deg); }
-@media (prefers-reduced-motion: reduce) { .c-flip-inner { transition: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .c-flip-inner, .c-pc, .c-frame .ds a { transition: none; }
+  .c-fit > span, .c-lede, .c-cue { animation: none; transform: none; opacity: 1; }
+  .c-cue i, .c-frame .ds a.n { animation: none; }
+  .c-js .c-rv { opacity: 1; transform: none; transition: none; }
+  .c-js .ms .ms-line, .c-js .ms.in .ms-line { stroke-dashoffset: 0; animation: none; }
+  .c-js .ms .ms-dot, .c-js .ms.in .ms-dot { opacity: 1; animation: none; }
+  .c-js .c-med .draw { stroke-dashoffset: 0; transition: none; }
+}
+
 
 
 /* ---------------------------------------------------------------- the 2027 room: "night almanac" (22 Dec)

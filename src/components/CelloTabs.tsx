@@ -12,21 +12,16 @@ const TABS = [
   { href: "/cello/ear", label: "ear" },
 ];
 
-/** Lights up on tap, before the page arrives; scrolls sideways on a phone. */
-export function CelloTabs() {
+/** Spaced capitals, underlined when on; lights up on tap, before the page arrives. */
+export function CelloTabs({ className = "" }: { className?: string }) {
   const path = usePathname();
   const [active, setActive] = useState(path);
   useEffect(() => setActive(path), [path]);
   const on = (href: string) => (href === "/cello" ? active === "/cello" || active.startsWith("/cello/l/") : active.startsWith(href));
   return (
-    <nav className="-mx-1 flex max-w-full gap-1 overflow-x-auto rounded-full border border-brass/15 bg-black/30 p-1 text-[13px] [scrollbar-width:none]">
+    <nav className={`c-tabs ${className}`}>
       {TABS.map((t) => (
-        <Link
-          key={t.href}
-          href={t.href}
-          onClick={() => setActive(t.href)}
-          className={`shrink-0 rounded-full px-3 py-1.5 font-medium tracking-wide transition ${on(t.href) ? "bg-amber text-char" : "text-bone/60 hover:text-bone"}`}
-        >
+        <Link key={t.href} href={t.href} onClick={() => setActive(t.href)} className={on(t.href) ? "on" : ""}>
           {t.label}
         </Link>
       ))}

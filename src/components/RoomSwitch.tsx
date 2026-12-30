@@ -12,7 +12,7 @@ const ROOMS = [
   { href: "/money", name: "money", line: "the week, the jars, payday", color: "#d9773d" },
   { href: "/read", name: "read", line: "the shelf, the 2027 list, the vault", color: "#3f8a64" },
   { href: "/life", name: "life", line: "a moment a day, stories", color: "#a8382a" },
-  { href: "/cello", name: "cello", line: "lectures, cards, the ear", color: "#c8873a" },
+  { href: "/cello", name: "cello", line: "lectures, cards, the ear", color: "#c9a35b" },
   { href: "/2027", name: "2027", line: "goals, milestones, reviews", color: "#d8b46a" },
 ];
 
@@ -22,7 +22,7 @@ const roomOf = (path: string) => (path === "/" ? "/" : ROOMS.find((r) => r.href 
  * `link`: "← all rooms · ⇄" (home link + switcher) for room headers. `icon`: a square button (the 42k phone bar).
  * Colour comes from the room it sits in (currentColor); the sheet itself is neutral so it reads over any room.
  */
-export function RoomSwitch({ variant = "link", className = "" }: { variant?: "link" | "icon" | "burger"; className?: string }) {
+export function RoomSwitch({ variant = "link", className = "" }: { variant?: "link" | "icon" | "burger" | "pill"; className?: string }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const here = roomOf(path);
@@ -37,7 +37,16 @@ export function RoomSwitch({ variant = "link", className = "" }: { variant?: "li
 
   return (
     <>
-      {variant === "burger" ? (
+      {variant === "pill" ? (
+        <button type="button" onClick={() => setOpen(true)} aria-label="switch room" className={`c-pill ${className}`}>
+          <span>Rooms</span>
+          <i>
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden>
+              <path d="M2 10L10 2M4 2h6v6" />
+            </svg>
+          </i>
+        </button>
+      ) : variant === "burger" ? (
         <button type="button" onClick={() => setOpen(true)} aria-label="switch room" className={`grid h-9 w-9 place-items-center ${className}`}>
           <span className="p-burger" />
         </button>

@@ -10,6 +10,7 @@ import "@fontsource/noto-kufi-arabic/arabic-700.css";
 import "@fontsource/noto-kufi-arabic/arabic-900.css";
 import "@fontsource-variable/fraunces";
 import "@fontsource/cormorant-garamond/500.css";
+import "@fontsource/cormorant-garamond/500-italic.css";
 import "@fontsource/cormorant-garamond/600.css";
 import "@fontsource/cormorant-garamond/600-italic.css";
 import "@fontsource/instrument-serif/latin-400.css";

@@ -224,26 +224,26 @@ export default async function Home() {
               </span>
             </Link>
 
-            {/* Cello — "burnt wood" (his ask, 14 Dec): char, walnut, amber, brass staff lines — live */}
+            {/* Cello — "oxblood" (his pick, 30 Dec): oxblood velvet, gilt hairline, a faint hand-ruled staff — live */}
             <Link
               href="/cello"
-              className="group relative flex min-h-40 flex-col justify-between overflow-hidden rounded-2xl md:min-h-52 border border-[#c4a46c]/25 bg-[radial-gradient(70%_60%_at_15%_0%,rgba(200,135,58,.22),transparent_70%),repeating-linear-gradient(92deg,rgba(0,0,0,.18)_0_2px,transparent_2px_7px),linear-gradient(165deg,#2a170d,#0e0806)] p-5 transition hover:-translate-y-0.5 hover:border-[#c8873a]/60"
+              className="group relative flex min-h-40 flex-col justify-between overflow-hidden rounded-2xl md:min-h-52 border border-[#c9a35b]/30 bg-[radial-gradient(80%_70%_at_15%_0%,rgba(140,40,36,.6),transparent_70%),linear-gradient(165deg,#4a0f12,#1c0507)] p-5 transition hover:-translate-y-0.5 hover:border-[#c9a35b]/70"
             >
               <svg aria-hidden className="pointer-events-none absolute inset-x-0 top-6 h-16 w-full" viewBox="0 0 400 64" preserveAspectRatio="none">
-                <g stroke="#c4a46c" strokeOpacity="0.14">
+                <g stroke="#f3eada" strokeOpacity="0.12">
                   {[8, 20, 32, 44, 56].map((y) => (
                     <line key={y} x1="0" x2="400" y1={y} y2={y} />
                   ))}
                 </g>
               </svg>
               <span className="relative flex items-start justify-between">
-                <span className="c-title text-4xl italic text-[#ece0cc] md:text-5xl">
-                  cello<span className="not-italic text-[#c8873a]">.</span>
+                <span className="c-title text-4xl text-[#f3eada] md:text-5xl">
+                  Violon<em>cel</em>lo<span className="text-[#c9a35b]">.</span>
                 </span>
               </span>
               <span className="relative mt-4 space-y-1.5 md:mt-6 md:space-y-2">
-                <span className="block truncate font-garamond text-base italic text-[#ece0cc]/90 md:text-lg">{celloNext ? celloNext.title : "all 120 heard"}</span>
-                <span className="flex items-center justify-between gap-2 font-mono text-[10px] md:text-[11px] text-[#ece0cc]/50">
+                <span className="block truncate font-garamond text-base italic text-[#f3eada]/90 md:text-lg">{celloNext ? celloNext.title : "all 120 heard"}</span>
+                <span className="flex items-center justify-between gap-2 font-mono text-[10px] md:text-[11px] text-[#f3eada]/55">
                   <span>
                     {heardSet.size}/120 lectures · {celloCards} cards today
                   </span>

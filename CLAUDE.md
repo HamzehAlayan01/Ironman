@@ -354,17 +354,26 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker") — he doesn'
 - **Spotify:** the existing sync also reads audiobook chapters; a Greenberg course (matched by title, `courseFor`)
   marks lectures heard when a chapter is fully / ≥ 90 % played (`heardFromChapters`). Needs the courses in his
   audiobook playlist or saved audiobooks. Scopes now include `user-read-playback-state` + `user-modify-playback-state`.
-- **Look: "burnt wood"** (his ask: classy burnt wooden; he doesn't like the read room's look): char / soot / walnut /
-  varnish / amber / brass / bone (`@theme`), `.wood` grain + burnt vignette, `.c-card`, `.c-btn`, `.c-ghost`,
-  `.c-input`, flip cards; Cormorant Garamond (italic "cello." titles); faint brass staff lines in the layout.
-- **The strings** (`CelloStrings.tsx`, three.js, client-only via `CelloBackdrop.tsx`; his ask 14 Dec: cello/music,
-  very aesthetic): four strings (C G D A) cross the empty band above the title — close at the nut (left), spread at the
-  bridge (right). A phantom player bows them in a slow phrase; a bowed string blurs into the lens shape of a real
-  vibrating string, glows, and sheds rosin dust near the bow; a faint lamp pool follows the bow. Right answers
-  (quiz, cards good/easy, ear, name that piece) pluck a string, a passport stamp strums all four (`lib/cello/pluck.ts`,
-  window event). ~30 fps, paused when hidden, still frame under reduced motion; footer switch moving · still · off
-  (localStorage `cello-bg`). The CSS `.wood` stays underneath as the fallback. Triangles are DoubleSide (wound
-  backwards otherwise culled).
+- **Look: "oxblood" dark academia** (his ask 30 Dec: "the most renaissance dark academia" — he disliked burnt wood;
+  Renaissance Film's *method* from the MotionSites skill, not its look; **oxblood, not red**, his pick): every page opens
+  with an oxblood velvet band (`.c-ox`, `CelloHead`: lede top-left, a manuscript hung on it, a huge Instrument Serif title
+  fitted to the width — `FitTitle`; the path page gets the full-height hero "Violon*cel*lo", lecture pages a big heading),
+  then ink `#0d0806` with candlelight (a glow that follows the pointer and flares on a right answer — the old `pluck`
+  event; `CelloChrome`) and gilt `#c9a35b`. Old token names are re-pointed in `@theme` (amber → gilt, varnish →
+  oxblood-red, bone `#f3eada`, + `oxblood`/`gilt`). Header: an "H/C" ellipse mark (→ home), spaced-caps tabs (a row on
+  phones), a "Rooms" pill (`RoomSwitch variant="pill"`). The path page: a **folio** for the next lecture (drop cap,
+  "in the margin": the pieces before the guesses, the questions after), today's **deck** of parchment cards, the four
+  courses, the eras as **paintings in gilt frames** (lecture dots link to `/cello/l/[id]`, the next one breathes),
+  composers as **laurel medallions** (`CelloMedallion`, monograms; met ones gilt, the next six faint), the cello thread as
+  a printed **programme with wax seals** (stamped pieces), an oxblood closing with the room's three rules. Sections rise
+  in (`.c-rv`), all still under reduced motion. Cormorant Garamond for prose, Instrument Serif for titles.
+- **Manuscripts** (`Manuscript.tsx`, his ask 30 Dec: "old hand-written rare pieces of music as paintings"): SVG pages
+  of real music copied out by hand — deckled, foxed paper, sepia ink with a quill wobble (displacement filter), ink that
+  writes itself in when it scrolls into view. Bach Suite No. 1 Prelude (bars 1–3), Beethoven 9 finale theme (as cellos
+  and basses first play it, D major), Dvořák 9 Largo theme (transposed), and a chant-book Kyrie in square notes (labelled
+  "drawn for the room, not a real folio"). Framed in gilt or pinned. **Never fake an autograph or signature** — each
+  label says what it is and that it's a copy. No engraved score or note boxes in the hero (he said remove them).
+- The 3D strings (`CelloStrings`/`CelloBackdrop`) are gone (30 Dec), and so is the moving/still/off switch.
 - **Forgiving, like read:** week dots, no streak, no red; never touches 42k's score, streak or green day.
 - Tables `cello_lectures`, `cello_cards`, `cello_mycards`, `cello_stamps`, `cello_compares`, `cello_tellings`,
   `cello_maps`, `cello_ear`. Data `src/lib/celloData.ts` (demo: first 12 lectures heard). Writes
