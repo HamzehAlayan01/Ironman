@@ -1,5 +1,5 @@
 // The giant halftone word behind the reading room (his ask, 30 Dec: "intellect"-related, one a day). He picks 7–10 of
-// these 20; until then the room goes through all of them. Pure, no imports.
+// these; until then the room goes through all of them. The English word sits under the Arabic. Pure, no imports.
 
 export const READ_WORDS = [
   { ar: "عقل", en: "mind" },
@@ -10,6 +10,7 @@ export const READ_WORDS = [
   { ar: "فهم", en: "understanding" },
   { ar: "بصيرة", en: "insight" },
   { ar: "تأمّل", en: "contemplation" },
+  { ar: "تفكّر", en: "reflection" },
   { ar: "وعي", en: "awareness" },
   { ar: "إدراك", en: "perception" },
   { ar: "فطنة", en: "sharpness" },
@@ -24,8 +25,8 @@ export const READ_WORDS = [
   { ar: "خيال", en: "imagination" },
 ] as const;
 
-/** His picks (30 Dec), by Arabic word. Empty = all twenty. */
-export const PICKED: string[] = ["عقل", "بصيرة", "فضول", "وعي", "إدراك", "نُهى", "تدبّر"];
+/** His picks (30 Dec), by Arabic word. Empty = all of them. */
+export const PICKED: string[] = ["عقل", "بصيرة", "فضول", "وعي", "إدراك", "نُهى", "تفكّر", "تأمّل"];
 
 /** One word a day (Asia/Amman date string), the same all day, going round the list in order. */
 export function wordFor(date: string) {

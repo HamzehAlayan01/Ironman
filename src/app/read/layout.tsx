@@ -20,8 +20,9 @@ export default async function ReadLayout({ children }: { children: ReactNode }) 
   return (
     <div className="paper paper-bg relative min-h-dvh">
       <div className="paper-fox" aria-hidden />
-      <div className="paper-word l" aria-hidden title={word.en}>
-        {word.ar}
+      <div className="paper-words" aria-hidden>
+        <div className="paper-word">{word.ar}</div>
+        <div className="paper-en">{word.en}</div>
       </div>
       <div className="paper-word r" aria-hidden>
         {arabicDigits(2027)}

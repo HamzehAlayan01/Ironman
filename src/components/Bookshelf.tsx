@@ -390,8 +390,13 @@ export function Bookshelf({
                 style={{ ["--f" as string]: thick(bk), ["--len" as string]: Math.max(6, name.length) }}
                 onClick={() => {
                   if (st.current.moved) return;
+                  // any book opens its page: one further along comes to the front first, then opens
                   if (Math.abs(i - st.current.s) < 0.5) open(i);
-                  else go(i);
+                  else {
+                    go(i);
+                    router.prefetch(bk.href);
+                    setTimeout(() => open(i), window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 560);
+                  }
                 }}
                 onPointerEnter={() => Math.abs(i - st.current.s) < 0.5 && router.prefetch(bk.href)}
               >
