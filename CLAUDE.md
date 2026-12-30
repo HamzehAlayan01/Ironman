@@ -23,7 +23,10 @@ driver) until more rooms exist. New rooms: their own route + layout + look, thei
 - **Diet:** keto Sun 6 Dec → Fri 26 Feb, kept through Ramadan: **< 50 g net carbs the first week (6–12 Dec, his ask on
   6 Dec — still learning what carbs are in food), then ≤ 30 g, and ≤ 50 g from Wed 23 Dec** (his ask: 30 was too low to
   live with; `KEY.carbs50`, same kcal, 9 g less fat; 13–22 Dec stay 30 so history isn't re-scored; `KEY.ketoEase`,
-  `plan.carbCap`). Carbs come back Sat 27 Feb,
+  `plan.carbCap`). **Long-run Fridays on keto get ≤ 80 g from Fri 1 Jan** (his ask 30 Dec — targeted keto:
+  a banana or 2 dates 15–30 min before, a gel or 2 dates at halfway on runs > 90 min, which also trains the gut for race
+  gels; Ramadan Fridays: dates at iftar; `KEY.fridayFuel`, `fuelDay`, same kcal with less fat; the run text carries
+  "· fuel: …", which the calendar puts in the event description, not the title). Carbs come back Sat 27 Feb,
   carb load Wed 31 Mar – Thu 1 Apr. 16:8 eating window outside Ramadan. Macros per day type in `MACROS`.
 - **Ramadan ≈ 8 Feb – 8 Mar 2027** (moon sighting may shift a day; Eid ≈ 9 Mar). He fasts; 2 meals + a shake.
   Lifting moves to after iftar on Sat/Mon/Wed/Thu (Sun/Tue clash with his second job). Long runs after iftar, cap 26 km.

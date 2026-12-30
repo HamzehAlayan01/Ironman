@@ -185,13 +185,14 @@ function tasksFor(d: ISODate, prefs: SchedulePrefs, done: Done, info: DayInfo): 
     const runMin = Math.round((p.km * pace) / 60);
     const homeRun = /^Run home/.test(p.run);
     const dur = round5(runMin + (homeRun || race ? 0 : 10));
-    const title = race ? p.run.split(" — ")[0] : `${p.run.replace(/\s*—\s*/, " — ")} · ${p.km} km`;
+    const [runText, fuel] = p.run.split(" · fuel: ");
+    const title = race ? runText.split(" — ")[0] : `${runText.replace(/\s*—\s*/, " — ")} · ${p.km} km`;
     const home = info.commuteInCalendar ? 0 : prefs.commute;
     tasks.push({
       kind: race ? "race" : "run",
       title,
       dur,
-      remind: p.cue,
+      remind: fuel ? `${p.cue} Fuel: ${fuel}.` : p.cue,
       homeRun,
       windows: (w) => {
         if (race) return [[7 * 60, 7 * 60 + dur]];

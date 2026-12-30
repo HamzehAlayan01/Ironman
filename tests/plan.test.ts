@@ -101,3 +101,16 @@ test("from 23 Dec keto is ≤ 50 g net (his ask), 13–22 Dec keep 30 so history
   const day = { date: "2026-12-23", steps: 7000, protein: 185, kcal: 2300, net_carbs: 45, window_kept: true, sleep_h: 7, weight: null, lift_done: true, run_km: null };
   assert.equal(scoreDay(day as never, p).habits.diet, true);
 });
+
+test("long-run Fridays on keto get ≤ 80 g from 1 Jan (same calories), never before", () => {
+  const fri = planFor("2027-01-01");
+  assert.equal(fri.carbCap, 80);
+  assert.match(fri.run, /fuel:/);
+  const thu = planFor("2026-12-31");
+  assert.equal(thu.carbCap, 50);
+  assert.equal(planFor("2026-12-25").carbCap, 50); // last Friday stays as it was
+  const kcal = (p: { macros: { carbs: number; fat: number; protein: number } }) => p.macros.carbs * 4 + p.macros.fat * 9 + p.macros.protein * 4;
+  assert.ok(Math.abs(kcal(fri) - kcal(planFor("2026-12-25"))) < 15);
+  assert.match(planFor("2027-02-19").run, /iftar/); // a Ramadan Friday
+  assert.equal(planFor("2027-03-05").carbCap ?? null, null); // carbs are back
+});

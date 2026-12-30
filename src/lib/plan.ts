@@ -10,6 +10,7 @@ export const KEY = {
   ketoStart: "2026-12-06",
   ketoEase: "2026-12-12", // his ask (6 Dec): the first keto week is < 50 g while he learns what carbs are in food, then 30
   carbs50: "2026-12-23", // his ask (23 Dec): 30 g was too low to live with — ≤ 50 g from here on (13–22 Dec keep 30)
+  fridayFuel: "2027-01-01", // his ask (30 Dec): keto long-run Fridays get ≤ 80 g — a banana/dates before, a gel at halfway
   ketoEnd: "2027-02-26",
   ramadanStart: "2027-02-08", // ≈ moon sighting
   ramadanEnd: "2027-03-08",
@@ -331,9 +332,18 @@ export function planWith(d: ISODate, steps: KcalStep[] | null | undefined): DayP
   return withKcal(planFor(d), kcalDeltaFor(d, steps));
 }
 
+/** Keto long-run Fridays from 1 Jan: ~30 g of fast carbs around the run (targeted keto), same calories. */
+export const fuelDay = (d: ISODate, km: number | null) => d >= KEY.fridayFuel && dow(d) === FRI && (km ?? 0) >= 10 && dayType(d).startsWith("Keto");
+function fueled(d: ISODate, m: Macros): Macros {
+  return { ...m, carbs: 80, fat: m.fat - Math.round(((80 - m.carbs) * 4) / 9), note: `${m.note} · long-run Friday: ≤ 80 g` };
+}
+
 export function planFor(d: ISODate): DayPlan {
   const dt = dayType(d);
-  const { run, km } = runOf(d);
+  const r = runOf(d);
+  const fuel = fuelDay(d, r.km);
+  const run = fuel ? `${r.run} · fuel: ${isRamadan(d) ? "dates at iftar, 2 dates at halfway" : "banana or 2 dates before, a gel or 2 dates at halfway"}` : r.run;
+  const km = r.km;
   const lift = liftOf(d);
   return {
     date: d,
@@ -341,9 +351,9 @@ export function planFor(d: ISODate): DayPlan {
     week: weekOf(d),
     phase: phaseOf(d),
     dayType: dt,
-    macros: easing(d, MACROS[dt]),
+    macros: fuel ? fueled(d, easing(d, MACROS[dt])) : easing(d, MACROS[dt]),
     keto: dt.startsWith("Keto"),
-    carbCap: dt.startsWith("Keto") ? (fifty(d) ? 50 : 30) : null,
+    carbCap: dt.startsWith("Keto") ? (fuel ? 80 : fifty(d) ? 50 : 30) : null,
     ramadan: isRamadan(d),
     lift,
     liftPlanned: /^(Legs|Push|Pull|Arms|Upper)/.test(lift),
