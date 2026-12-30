@@ -24,8 +24,8 @@ export const READ_WORDS = [
   { ar: "خيال", en: "imagination" },
 ] as const;
 
-/** His picks, by Arabic word. Empty = all twenty. */
-export const PICKED: string[] = [];
+/** His picks (30 Dec), by Arabic word. Empty = all twenty. */
+export const PICKED: string[] = ["عقل", "بصيرة", "فضول", "وعي", "إدراك", "نُهى", "تدبّر"];
 
 /** One word a day (Asia/Amman date string), the same all day, going round the list in order. */
 export function wordFor(date: string) {

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import type { Book } from "../src/lib/read.ts";
 import { MY_2027, type PlanItem } from "../src/lib/readPlan.ts";
 import { CLOTH, todayShelf, wholeShelf, yearShelf, yearStart } from "../src/lib/shelf.ts";
-import { READ_WORDS, wordFor, arabicDigits } from "../src/lib/readWords.ts";
+import { PICKED, READ_WORDS, wordFor, arabicDigits } from "../src/lib/readWords.ts";
 
 const book = (title: string, extra: Partial<Book> = {}): Book => ({
   id: title.toLowerCase().replace(/\W+/g, "-"),
@@ -65,10 +65,11 @@ test("the whole shelf opens on the first book in hand", () => {
   assert.equal(start, 1);
 });
 
-test("the halftone word goes round the list, one a day", () => {
+test("the halftone word goes round his picks, one a day", () => {
   const a = wordFor("2026-12-30");
   assert.equal(wordFor("2026-12-30"), a);
   const days = new Set([...Array(20)].map((_, i) => wordFor(new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10)).ar));
-  assert.equal(days.size, READ_WORDS.length);
+  assert.equal(days.size, PICKED.length || READ_WORDS.length);
+  assert.ok(PICKED.every((w) => READ_WORDS.some((x) => x.ar === w)));
   assert.equal(arabicDigits(2027), "٢٠٢٧");
 });

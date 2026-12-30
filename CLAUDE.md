@@ -210,8 +210,8 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker") — he doesn'
   (snow → ink, night → paper, lamp → green, lilac → green, mist → muted, gild → old brass), so every read component kept
   its classes; `.r-card` is a flat paper sheet with a hairline. Fraunces for titles (`.p-h`, green), Inter Tight caps
   labels (`.p-lbl`), Instrument Serif on spines. Behind it all, a **giant halftone Arabic word** (`.paper-word`, Kufi 900,
-  dot screen): one of 20 "intellect" words a day (`src/lib/readWords.ts`, `wordFor`; `PICKED` = his 7–10 once he
-  chooses, empty = all 20) on the left, ٢٠٢٧ on the right (desktop).
+  dot screen): one of 20 "intellect" words a day (`src/lib/readWords.ts`, `wordFor`; `PICKED` = his 7 from 30 Dec: عقل بصيرة
+  فضول وعي إدراك نُهى تدبّر) on the left, ٢٠٢٧ on the right (desktop).
 - **The shelf** (`components/Bookshelf.tsx`, CSS 3D, no three.js; pure rules in `src/lib/shelf.ts`, tested in
   `tests/shelf.test.ts`): books on a curved arc receding into depth (spines smaller/darker/tighter toward the edges,
   thickness from page count); the front book turns 90° to show its cover. Drag, the arrows, ←/→ (when hovered/focused),
