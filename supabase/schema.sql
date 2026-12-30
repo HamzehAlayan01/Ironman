@@ -569,3 +569,41 @@ do $$ begin
 exception when duplicate_object then null; end $$;
 alter table public.life_entries drop constraint if exists life_entries_user_id_date_key;
 create unique index if not exists life_entries_one_day on public.life_entries (user_id, date) where kind = 'day';
+
+-- ---------------------------------------------------------------- the read room: a notebook per book (30 Dec)
+create table if not exists public.read_notebooks (
+  user_id    uuid not null references auth.users (id) on delete cascade default auth.uid(),
+  book_id    uuid not null references public.read_books (id) on delete cascade,
+  mode       text not null default 'ideas' check (mode in ('ideas', 'story', 'life')),
+  fields     jsonb not null default '{}'::jsonb,
+  rating     smallint check (rating between 0 and 5),
+  updated_at timestamptz not null default now(),
+  primary key (user_id, book_id)
+);
+-- lessons he means to use (Tal3at, his own product…), brought back for review until they're his
+create table if not exists public.read_takeaways (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null references auth.users (id) on delete cascade default auth.uid(),
+  book_id     uuid not null references public.read_books (id) on delete cascade,
+  text        text not null,
+  use_for     text,
+  status      text not null default 'idea' check (status in ('idea', 'trying', 'habit', 'dropped')),
+  interval    smallint not null default 1,
+  next_review date not null default current_date,
+  created_at  timestamptz not null default now()
+);
+create index if not exists read_takeaways_book on public.read_takeaways (book_id, created_at);
+grant select, insert, update, delete on public.read_notebooks, public.read_takeaways to authenticated;
+grant all on public.read_notebooks, public.read_takeaways to service_role;
+alter table public.read_notebooks enable row level security;
+alter table public.read_takeaways enable row level security;
+do $$
+declare t text;
+begin
+  foreach t in array array['read_notebooks', 'read_takeaways'] loop
+    execute format('drop policy if exists "own rows" on public.%I', t);
+    execute format(
+      'create policy "own rows" on public.%I for all to authenticated
+         using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id)', t);
+  end loop;
+end $$;

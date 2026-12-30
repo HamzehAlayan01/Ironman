@@ -1,4 +1,6 @@
 import "server-only";
+import { linkFor } from "./readPlan";
+import { dueTakeaways, isMode, isTakeawayStatus, type NbMode, type Takeaway } from "./notebook";
 import { cache } from "react";
 import { addDays, todayISO, type ISODate } from "./dates";
 import type { Quote } from "./quotes";
@@ -42,11 +44,26 @@ export type ReadData = {
   /** The 2027 list; `planMissing` = the read_plan table isn't there yet (the SQL hasn't been run). */
   plan: PlanItem[];
   planMissing: boolean;
+  /** lessons he means to use (empty if the notebook SQL hasn't been run) */
+  takeaways: Takeaway[];
 };
 
 const n = (v: unknown) => (v == null || v === "" ? 0 : Number(v));
 const s = (v: unknown) => (v == null || v === "" ? null : String(v));
 const d = (v: unknown) => (v == null ? null : String(v).slice(0, 10));
+
+export function normTakeaway(r: Record<string, unknown>): Takeaway {
+  return {
+    id: String(r.id),
+    book_id: String(r.book_id),
+    text: String(r.text),
+    use_for: s(r.use_for),
+    status: isTakeawayStatus(r.status) ? r.status : "idea",
+    interval: n(r.interval) || 1,
+    next_review: String(r.next_review).slice(0, 10),
+    created: String(r.created_at ?? "").slice(0, 10),
+  };
+}
 
 export function normBook(r: Record<string, unknown>): Book {
   return {
@@ -94,6 +111,7 @@ async function load(): Promise<ReadData> {
     db.from("spotify_links").select("display_name,podcast_playlist,podcast_playlist_name,audiobook_playlist,audiobook_playlist_name,synced_at,sync_note").maybeSingle(),
     db.from("read_plan").select("*").order("year").order("month").order("slot").order("sort"),
   ]);
+  const tk = await db.from("read_takeaways").select("*").order("created_at");
   const err = st.error ?? books.error ?? sessions.error ?? highlights.error ?? episodes.error;
   if (err) throw new Error(`Database error: ${err.message}. Did you run supabase/schema.sql?`);
   return {
@@ -101,6 +119,7 @@ async function load(): Promise<ReadData> {
     today: todayISO(),
     plan: (plan.data ?? []).map(normPlan),
     planMissing: !!plan.error,
+    takeaways: tk.error ? [] : (tk.data ?? []).map(normTakeaway),
     settings: st.data
       ? {
           podcast_goal: n(st.data.podcast_goal),
@@ -179,6 +198,7 @@ export const getRead = cache(async () => {
     badges: marks,
     candles: candleThemes(marks, r.total),
     resurfaced: resurface(highlights, today, 3),
+    lessons: dueTakeaways(data.takeaways, today, 2),
     listen: listening(episodes, settings, today),
     titleOf: new Map(books.map((b) => [b.id, b])),
   };
@@ -262,6 +282,55 @@ export function demoRead(): ReadData {
   }
   return {
     demo: true, today, settings: { ...DEFAULT_READ, year_books: 36 }, books, sessions, highlights, episodes, plan, planMissing: false,
+    takeaways: [
+      { id: "t1", book_id: "b6", text: "Read for ten minutes before touching the phone.", use_for: "me", status: "trying", interval: 3, next_review: today, created: addDays(today, -6) },
+      { id: "t2", book_id: "b1", text: "Lead with the problem, not the product.", use_for: "Tal3at", status: "idea", interval: 1, next_review: today, created: addDays(today, -2) },
+      { id: "t3", book_id: "b1", text: "Make one offer so good people feel stupid saying no.", use_for: "my product", status: "idea", interval: 1, next_review: addDays(today, 2), created: addDays(today, -2) },
+    ],
     spotify: { configured: false, linked: false, name: null, podcast: null, audiobook: null, synced_at: null, note: null },
+  };
+}
+
+
+// ---------------------------------------------------------------- one book's page
+
+export type Notebook = { mode: NbMode | null; fields: Record<string, string>; rating: number | null; missing: boolean };
+
+/**
+ * A book's page by its shelf id — or by a 2027-list id (a list book not started yet has no shelf row; its notebook
+ * opens one on the first write). Null when neither exists.
+ */
+export async function getBook(id: string) {
+  const view = await getRead();
+  const { data } = view;
+  const plan = data.plan.find((p) => p.id === id) ?? null;
+  const book = data.books.find((b) => b.id === id) ?? (plan ? linkFor(plan, data.books) : null) ?? null;
+  if (!book && !plan) return null;
+  const item = plan ?? (book ? data.plan.find((p) => linkFor(p, data.books)?.id === book.id) ?? null : null);
+  let notebook: Notebook = { mode: null, fields: {}, rating: null, missing: false };
+  if (book && !data.demo) {
+    const db = await createClient();
+    const nb = await db.from("read_notebooks").select("mode,fields,rating").eq("book_id", book.id).maybeSingle();
+    if (nb.error) notebook = { ...notebook, missing: true };
+    else if (nb.data)
+      notebook = {
+        mode: isMode(nb.data.mode) ? nb.data.mode : null,
+        fields: Object.fromEntries(Object.entries((nb.data.fields ?? {}) as Record<string, unknown>).map(([k, v]) => [k, String(v ?? "")])),
+        rating: nb.data.rating == null ? null : Number(nb.data.rating),
+        missing: false,
+      };
+  }
+  if (book && data.demo && book.id === "b1")
+    notebook = { mode: "ideas", fields: { why: "To get better at getting people to show up.", lessons: "Ask for the sale earlier.\nShow proof before promises." }, rating: 4, missing: false };
+  return {
+    view,
+    book,
+    item,
+    notebook,
+    sessions: book ? data.sessions.filter((s) => s.book_id === book.id) : [],
+    highlights: book ? data.highlights.filter((h) => h.book_id === book.id) : [],
+    takeaways: book ? data.takeaways.filter((t) => t.book_id === book.id) : [],
+    allTakeaways: data.takeaways,
+    reading: book ? view.reading.find((r) => r.book.id === book.id) ?? null : null,
   };
 }

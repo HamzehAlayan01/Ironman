@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LessonReview } from "@/components/BookNotebook";
 import { Cover } from "@/components/ReadBits";
 import { OwlSays } from "@/components/OwlSays";
 import { Candle, DrawBook, EpisodeLog, HighlightForm, LogReading, ReviewButtons } from "@/components/ReadForms";
@@ -8,7 +9,7 @@ import { getRead } from "@/lib/readData";
 import { PACE_LINE } from "@/lib/readPlan";
 
 export default async function ReadToday() {
-  const { data, reading, rhythm, resurfaced, listen, titleOf, candles, list } = await getRead();
+  const { data, reading, rhythm, resurfaced, listen, titleOf, candles, list, lessons } = await getRead();
   const pile = data.books.filter((b) => b.status === "queue");
   const desk = data.books.filter((b) => b.status !== "done" && b.status !== "dropped");
 
@@ -24,7 +25,11 @@ export default async function ReadToday() {
                 <Cover book={b} />
                 <div className="min-w-0 flex-1">
                   <div className="r-label">{KIND_LABEL[b.kind]}</div>
-                  <h2 className="mt-1 font-serif text-2xl leading-tight text-snow">{b.title}</h2>
+                  <h2 className="mt-1 font-serif text-2xl leading-tight text-snow">
+                    <Link href={`/read/book/${b.id}`} className="underline-offset-4 hover:underline">
+                      {b.title}
+                    </Link>
+                  </h2>
                   {b.author && <p className="mt-0.5 font-mono text-xs text-snow/55">{b.author}</p>}
                   <div className="r-track mt-3 h-1.5 overflow-hidden rounded-full">
                     <div className="r-fill h-full rounded-full" style={{ width: `${pct * 100}%` }} />
@@ -154,6 +159,23 @@ export default async function ReadToday() {
             {rhythm.pagesPerHour ? ` · you read about ${rhythm.pagesPerHour} pages an hour` : ""}
           </p>
         </section>
+
+        {/* lessons he meant to use, back for a check */}
+        {lessons.length > 0 && (
+          <section className="r-card p-5">
+            <div className="flex items-baseline justify-between">
+              <div className="r-label">lessons to use</div>
+              <Link href="/read/vault#lessons" className="font-mono text-[11px] text-snow/45 hover:text-snow">
+                all →
+              </Link>
+            </div>
+            <ul className="mt-3 space-y-3">
+              {lessons.map((t) => (
+                <LessonReview key={t.id} t={t} book={titleOf.get(t.book_id)?.title ?? null} />
+              ))}
+            </ul>
+          </section>
+        )}
 
         {/* three old highlights, back for a second look */}
         {resurfaced.length > 0 && (

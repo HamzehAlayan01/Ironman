@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { addDays, isISODate, todayISO } from "@/lib/dates";
 import { defaultTarget, review, type BookKind } from "@/lib/read";
 import { kindFor, MY_2027, norm, planTarget, type PlanItem, type PlanSlot } from "@/lib/readPlan";
+import { isMode, isTakeawayStatus, reviewTakeaway, SECTION_IDS, type TakeawayStatus } from "@/lib/notebook";
 import { createClient, supabaseConfigured } from "@/lib/supabase/server";
 
 type Result = { ok: true } | { ok: false; error: string };
@@ -415,6 +416,145 @@ export async function addPlanned(form: FormData) {
     };
     return run(({ db, uid }) => db.from("read_plan").insert({ ...row, user_id: uid }));
   });
+}
+
+// ------------------------------------------------------------------ bonus books + a notebook per book
+
+export type IdResult = { ok: true; id: string; at?: string } | { ok: false; error: string };
+
+/**
+ * A bonus book (beyond the 36): on the bonus shelf, linked to a shelf book — an existing one with the same title
+ * (e.g. an audiobook Spotify already brought in), or a new one. "start now" puts it in "reading".
+ */
+export async function addBonus(form: FormData): Promise<Result> {
+  return safe(async () => {
+    const title = text(form.get("title"), 200);
+    if (!title) return { ok: false, error: "Give it a title" } as Result;
+    const audio = form.get("kind") === "audio";
+    const amount = Number(form.get("amount") || (audio ? 6 : 300));
+    const pages = audio ? int(Math.round(amount * 60), 1, 20000) : int(amount, 1, 20000);
+    const start = form.get("start") === "on";
+    const author = text(form.get("author"), 120);
+    return run(async ({ db, uid }) => {
+      const today = todayISO();
+      const k: BookKind = audio ? "audio" : pages > 500 ? "long" : "week";
+      const { data: all } = await db.from("read_books").select("id,title,status");
+      const same = (all ?? []).find((b) => norm(String(b.title)) === norm(title) && b.status !== "dropped");
+      let bookId = same ? String(same.id) : null;
+      if (!bookId) {
+        const ins = await db
+          .from("read_books")
+          .insert({ user_id: uid, title, author, pages, kind: k, status: start ? "reading" : "queue", started: start ? today : null, target: start ? defaultTarget(today, k, pages) : null })
+          .select("id")
+          .single();
+        if (ins.error) return { error: ins.error };
+        bookId = String(ins.data.id);
+      } else if (start && same?.status === "queue") {
+        await db.from("read_books").update({ status: "reading", started: today, target: defaultTarget(today, k, pages) }).eq("id", bookId);
+      }
+      const onList = await db.from("read_plan").select("id").eq("book_id", bookId).maybeSingle();
+      if (onList.data) return;
+      return db.from("read_plan").insert({ user_id: uid, year: 2027, month: 0, slot: "bonus", title, author, pages, book_id: bookId, sort: 0 });
+    });
+  });
+}
+
+/** A shelf book that isn't on the 2027 list → onto the bonus shelf. */
+export async function bookToBonus(bookId: string): Promise<Result> {
+  return run(async ({ db, uid }) => {
+    const { data: b, error } = await db.from("read_books").select("id,title,author,pages").eq("id", uuid(bookId)).single();
+    if (error) return { error };
+    const onList = await db.from("read_plan").select("id").eq("book_id", b.id).maybeSingle();
+    if (onList.data) return;
+    return db.from("read_plan").insert({ user_id: uid, year: 2027, month: 0, slot: "bonus", title: b.title, author: b.author, pages: b.pages, book_id: b.id, sort: 0 });
+  });
+}
+
+/** A list book with no shelf row yet gets one (queued), so its notebook can be written. Returns the shelf id. */
+export async function openPlanned(planId: string): Promise<IdResult> {
+  try {
+    const c = await userClient();
+    if (!c) return DEMO as IdResult;
+    const p = await planRow(c, planId);
+    const b = await ensureBook(c, p, false);
+    return { ok: true, id: b.id };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+/**
+ * Notebook autosave: mode, sections, rating — and the two fields that live on the book (takeaway, change).
+ * No page refresh, so typing stays smooth.
+ */
+export async function saveNotebook(
+  bookId: string,
+  patch: { mode?: string; fields?: Record<string, string>; rating?: number | null; takeaway?: string; change?: string },
+): Promise<IdResult> {
+  try {
+    const c = await userClient();
+    if (!c) return DEMO as IdResult;
+    const id = uuid(bookId);
+    const row: Record<string, unknown> = { user_id: c.uid, book_id: id, updated_at: new Date().toISOString() };
+    if (patch.mode !== undefined) {
+      if (!isMode(patch.mode)) throw new Error("Bad mode");
+      row.mode = patch.mode;
+    }
+    if (patch.fields) row.fields = Object.fromEntries(Object.entries(patch.fields).filter(([k, v]) => SECTION_IDS.has(k) && typeof v === "string").map(([k, v]) => [k, v.slice(0, 8000)]));
+    if (patch.rating !== undefined) row.rating = patch.rating == null ? null : int(patch.rating, 0, 5);
+    if (patch.mode !== undefined || patch.fields || patch.rating !== undefined) {
+      if (!row.mode) {
+        const cur = await c.db.from("read_notebooks").select("mode").eq("book_id", id).maybeSingle();
+        if (!cur.data) row.mode = "ideas";
+      }
+      const { error } = await c.db.from("read_notebooks").upsert(row, { onConflict: "user_id,book_id" });
+      if (error) return { ok: false, error: error.message };
+    }
+    const bookPatch: Record<string, unknown> = {};
+    if (patch.takeaway !== undefined) bookPatch.takeaway = text(patch.takeaway, 280);
+    if (patch.change !== undefined) bookPatch.change = text(patch.change, 280);
+    if (Object.keys(bookPatch).length) {
+      const { error } = await c.db.from("read_books").update(bookPatch).eq("id", id);
+      if (error) return { ok: false, error: error.message };
+    }
+    return { ok: true, id, at: new Date().toISOString() };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+export async function addTakeaway(bookId: string, t: string, useFor: string | null): Promise<Result> {
+  return safe(async () => {
+    const body = text(t, 600);
+    if (!body) return { ok: false, error: "Write the takeaway first" } as Result;
+    return run(({ db, uid }) => db.from("read_takeaways").insert({ user_id: uid, book_id: uuid(bookId), text: body, use_for: text(useFor, 60), next_review: todayISO() }));
+  });
+}
+
+export async function updateTakeaway(id: string, p: { text?: string; use_for?: string | null; status?: TakeawayStatus }): Promise<Result> {
+  return safe(async () => {
+    const row: Record<string, unknown> = {};
+    if (p.text !== undefined) row.text = text(p.text, 600) ?? "…";
+    if (p.use_for !== undefined) row.use_for = text(p.use_for, 60);
+    if (p.status !== undefined) {
+      if (!isTakeawayStatus(p.status)) throw new Error("Bad status");
+      row.status = p.status;
+    }
+    return run(({ db }) => db.from("read_takeaways").update(row).eq("id", uuid(id)));
+  });
+}
+
+export async function reviewTakeawayAction(id: string, outcome: "used" | "notyet" | "habit"): Promise<Result> {
+  return run(async ({ db }) => {
+    const { data, error } = await db.from("read_takeaways").select("interval,status").eq("id", uuid(id)).single();
+    if (error) return { error };
+    const st = isTakeawayStatus(data.status) ? data.status : "idea";
+    return db.from("read_takeaways").update(reviewTakeaway({ interval: Number(data.interval) || 1, status: st }, outcome, todayISO())).eq("id", id);
+  });
+}
+
+export async function deleteTakeaway(id: string): Promise<Result> {
+  return run(({ db }) => db.from("read_takeaways").delete().eq("id", uuid(id)));
 }
 
 // ------------------------------------------------------------------ Spotify

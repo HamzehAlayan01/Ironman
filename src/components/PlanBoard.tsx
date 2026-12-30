@@ -16,6 +16,7 @@ import {
 } from "@dnd-kit/core";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { reorderPlan } from "@/app/read/actions";
 import { MONTHS, type ItemState } from "@/lib/readPlan";
@@ -68,7 +69,10 @@ function Row({ item, list, index, now }: { item: BoardItem; list: Key; index: nu
         )}
       </div>
       {open && !isDragging && (
-        <div className="mt-2 pl-8">
+        <div className="mt-2 space-y-2 pl-8">
+          <Link href={`/read/book/${item.id}`} className="inline-block font-mono text-[11px] text-lamp underline-offset-2 hover:underline">
+            open its page — notes, quotes, takeaways →
+          </Link>
           <PlanItemActions id={item.id} state={item.state} month={monthOf(list, index)} slot={list} />
         </div>
       )}

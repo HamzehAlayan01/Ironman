@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Cover, Spine } from "@/components/ReadBits";
 import { AddBook, BookActions, DrawBook, FinishCard } from "@/components/ReadForms";
 import { fmtShort } from "@/lib/dates";
@@ -43,7 +44,9 @@ export default async function Shelf() {
                   <summary className="flex cursor-pointer list-none items-center gap-3">
                     <Cover book={b} className="h-14 w-9" />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-serif text-base text-snow">{b.title}</span>
+                      <Link href={`/read/book/${b.id}`} className="block truncate font-serif text-base text-snow underline-offset-4 hover:underline">
+                        {b.title}
+                      </Link>
                       <span className="block truncate font-mono text-[11px] text-snow/45">
                         {b.author ?? "—"} · {b.pages} {b.kind === "audio" ? "min" : "p"} · {KIND_LABEL[b.kind]}
                       </span>
@@ -71,7 +74,9 @@ export default async function Shelf() {
                     <summary className="flex cursor-pointer list-none items-center gap-3">
                       <Cover book={b} className="h-14 w-9" />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-serif text-base text-snow">{b.title}</span>
+                        <Link href={`/read/book/${b.id}`} className="block truncate font-serif text-base text-snow underline-offset-4 hover:underline">
+                        {b.title}
+                      </Link>
                         <span className="block truncate font-mono text-[11px] text-snow/45">
                           {b.current}/{b.pages} · {KIND_LABEL[b.kind]}
                           {b.target ? ` · by ${fmtShort(b.target)}` : ""}
@@ -114,7 +119,9 @@ export default async function Shelf() {
                     .reverse()
                     .map((b) => (
                       <li key={b.id}>
-                        <p className="font-serif text-sm italic text-snow/85">{b.title}</p>
+                        <Link href={`/read/book/${b.id}`} className="font-serif text-sm italic text-snow/85 underline-offset-4 hover:underline">
+                          {b.title}
+                        </Link>
                         {b.takeaway && <p className="text-sm text-snow/70">idea · {b.takeaway}</p>}
                         {b.change && <p className="text-sm text-lilac/75">change · {b.change}</p>}
                       </li>
@@ -172,7 +179,9 @@ export default async function Shelf() {
             <ul className="mt-3 space-y-3">
               {dropped.map((b) => (
                 <li key={b.id} className="space-y-2">
-                  <p className="font-serif text-sm text-snow/70">{b.title}</p>
+                  <Link href={`/read/book/${b.id}`} className="font-serif text-sm text-snow/70 underline-offset-4 hover:underline">
+                    {b.title}
+                  </Link>
                   <BookActions book={b} />
                 </li>
               ))}

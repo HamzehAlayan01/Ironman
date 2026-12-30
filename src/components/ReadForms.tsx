@@ -56,8 +56,8 @@ function UnlitCandle({ theme }: { theme: string }) {
 export const rInput =
   "w-full rounded-xl border border-lilac/10 bg-black/25 px-3 py-2.5 text-base font-semibold text-snow outline-none placeholder:text-snow/30 focus:border-lamp/70";
 export const rBtn = "rounded-xl bg-snow px-4 py-2.5 text-sm font-bold text-night transition hover:bg-lilac active:scale-95 disabled:opacity-50";
-const ghost = "rounded-xl border border-lilac/15 px-3 py-2 text-xs font-bold text-snow/80 transition hover:border-lilac/40 hover:text-snow disabled:opacity-50";
-const chip = (on: boolean) =>
+export const ghost = "rounded-xl border border-lilac/15 px-3 py-2 text-xs font-bold text-snow/80 transition hover:border-lilac/40 hover:text-snow disabled:opacity-50";
+export const chip = (on: boolean) =>
   `rounded-full border px-3 py-1.5 font-mono text-xs transition active:scale-95 ${on ? "border-lamp bg-lamp font-bold text-night" : "border-lilac/15 text-snow/70 hover:border-lilac/40"}`;
 
 type R = { ok: true } | { ok: false; error: string };

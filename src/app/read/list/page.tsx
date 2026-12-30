@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { OwlSays } from "@/components/OwlSays";
 import { PlanBoard, type BoardItem } from "@/components/PlanBoard";
+import { BonusForm } from "@/components/BookNotebook";
 import { AddPlanned, FairButtons, LoadMyList, PlanItemActions, TreatTick } from "@/components/PlanForms";
 import { BooksByMonth, PagesByWeek } from "@/components/ReadChartsLazy";
 import { fmtDay } from "@/lib/dates";
@@ -118,7 +120,11 @@ export default async function ReadList() {
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-snow/45">{slotWord(r.item)}</div>
-                      <h3 className="mt-1 font-serif text-xl leading-tight text-snow">{r.item.title}</h3>
+                      <h3 className="mt-1 font-serif text-xl leading-tight text-snow">
+                        <Link href={`/read/book/${r.item.id}`} className="underline-offset-4 hover:underline">
+                          {r.item.title}
+                        </Link>
+                      </h3>
                       {r.item.author && <p className="mt-0.5 font-mono text-[11px] text-snow/50">{r.item.author}</p>}
                     </div>
                     <span className={`r-lamp mt-1 shrink-0 ${r.state === "done" ? "on" : ""}`} />
@@ -154,7 +160,9 @@ export default async function ReadList() {
                 {carried.map((i) => (
                   <li key={i.id} className="flex flex-wrap items-center justify-between gap-2">
                     <span className="min-w-0 text-sm text-snow/85">
-                      {i.title}
+                      <Link href={`/read/book/${i.id}`} className="underline-offset-4 hover:underline">
+                        {i.title}
+                      </Link>
                       <span className="font-mono text-[11px] text-snow/40"> · {MONTHS[i.month - 1]}</span>
                     </span>
                     <PlanItemActions id={i.id} state={stateOf(i, data.books).state} month={i.month} slot={i.slot} />
@@ -261,7 +269,9 @@ export default async function ReadList() {
                 return (
                   <li key={i.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                     <div className="min-w-0">
-                      <span className={`font-serif text-base ${s.state === "done" ? "text-gild" : "text-snow/90"}`}>{i.title}</span>
+                      <Link href={`/read/book/${i.id}`} className={`font-serif text-base underline-offset-4 hover:underline ${s.state === "done" ? "text-gild" : "text-snow/90"}`}>
+                        {i.title}
+                      </Link>
                       <span className="block font-mono text-[11px] text-snow/40">
                         {i.author ?? ""} · {STATE_WORD[s.state]}
                       </span>
@@ -271,6 +281,13 @@ export default async function ReadList() {
                 );
               })}
             </ul>
+            {bonus.length === 0 && <p className="font-serif text-sm italic text-snow/50">Books beyond the 36 live here — they still light your way.</p>}
+            <details className="mt-4 border-t border-lilac/10 pt-3" open={bonus.length === 0}>
+              <summary className="cursor-pointer list-none font-mono text-sm text-lamp hover:text-snow">+ add a bonus book</summary>
+              <div className="mt-3">
+                <BonusForm />
+              </div>
+            </details>
           </section>
 
           <details className="r-card p-5">
