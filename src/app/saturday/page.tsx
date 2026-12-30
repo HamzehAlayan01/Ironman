@@ -75,7 +75,7 @@ export default async function Saturday() {
   const steps: { id: string; name: string; color: string; done: boolean }[] = [
     { id: "body", name: "body", color: "#3ddc84", done: !!review?.answered },
     { id: "money", name: "money", color: "#d9773d", done: !showLeftover && !transfer.pending && cycle.arrivals.length === 0 },
-    { id: "read", name: "read", color: "#ffb43d", done: read.lessons.length === 0 },
+    { id: "read", name: "read", color: "#3f8a64", done: read.lessons.length === 0 },
     { id: "life", name: "life", color: "#c9553f", done: !!(lifeSaved?.pick || lifeSaved?.note) },
     { id: "2027", name: "2027", color: "#d8b46a", done: !!y27.thisReview },
   ];
@@ -170,7 +170,7 @@ export default async function Saturday() {
           </Step>
 
           {/* 3 · read */}
-          <Step id="read" n={3} name="read" color="#ffb43d" title="The reading week" done={steps[2].done} href="/read" bg="nights">
+          <Step id="read" n={3} name="read" color="#1f4a36" title="The reading week" done={steps[2].done} href="/read" bg="nights">
             <p className="font-mono text-[11px] text-snow/60">
               {readDays}/7 reading days · {finished.length ? `finished ${finished.map((b) => b.title).join(", ")}` : "no book finished this week"}
               {read.list.has ? ` · 2027: ${read.list.progress.done}/${read.list.progress.total}, ${read.list.progress.pace}` : ""}
@@ -256,7 +256,7 @@ export default async function Saturday() {
 function Step({ id, n, name, color, title, done, href, bg, children }: { id: string; n: number; name: string; color: string; title: string; done: boolean; href: string; bg: string; children: ReactNode }) {
   return (
     <section id={id} className={`sat-step relative scroll-mt-24 overflow-hidden rounded-3xl border border-white/10 ${bg}`}>
-      <div className="relative bg-black/25 p-5 md:p-6">
+      <div className={`relative p-5 md:p-6 ${bg === "nights" ? "" : "bg-black/25"}`}>
         <div className="flex items-baseline justify-between gap-3">
           <span className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.2em]" style={{ color }}>
             <span className="grid size-5 place-items-center rounded-full text-[10px] font-bold text-black" style={{ background: color }}>
@@ -264,11 +264,11 @@ function Step({ id, n, name, color, title, done, href, bg, children }: { id: str
             </span>
             {name}
           </span>
-          <Link href={href} className="font-mono text-[11px] text-white/45 hover:text-white">
+          <Link href={href} className={`font-mono text-[11px] ${bg === "nights" ? "text-black/50 hover:text-black" : "text-white/45 hover:text-white"}`}>
             open the room →
           </Link>
         </div>
-        <h2 className="mt-2 mb-4 text-2xl font-bold leading-tight text-white">{title}</h2>
+        <h2 className={`mt-2 mb-4 text-2xl font-bold leading-tight ${bg === "nights" ? "text-[#191612]" : "text-white"}`}>{title}</h2>
         {children}
       </div>
     </section>

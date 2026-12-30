@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { LessonReview, PlanOpen } from "@/components/BookNotebook";
 import { Cover } from "@/components/ReadBits";
+import { Bookshelf } from "@/components/Bookshelf";
+import { todayShelf } from "@/lib/shelf";
 import { OwlSays } from "@/components/OwlSays";
 import { EpisodeLog, HighlightForm, LogReading, ReviewButtons } from "@/components/ReadForms";
 import { IBook, IBulb, ICalendar, IHeadphones, IQuote, RLabel } from "@/components/ReadIcons";
@@ -17,7 +19,7 @@ export default async function ReadToday() {
   const longRow = list.has ? list.month.rows.find((r) => r.item.slot === "long") ?? null : null;
   const heroBook = longRow?.book ?? null;
   const heroToday = heroBook ? reading.find((r) => r.book.id === heroBook.id)?.today ?? null : null;
-  const rest = reading.filter((r) => r.book.id !== heroBook?.id);
+  const rest = [...reading].sort((a, b) => (a.book.id === heroBook?.id ? -1 : b.book.id === heroBook?.id ? 1 : 0));
   const heroDays = longRow
     ? (() => {
         const read = new Set(data.sessions.filter((x) => x.book_id === heroBook?.id && (x.pages > 0 || x.minutes > 0)).map((x) => x.date));
@@ -27,90 +29,90 @@ export default async function ReadToday() {
       })()
     : [];
 
-  return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.3fr_1fr]">
-      <div className="space-y-4">
-        {longRow && (
-          <section className="r-hero r-rise p-5 md:p-7">
-            <RLabel icon={<IBook className="size-4" />}>
-              the long book · {list.month.name}
-            </RLabel>
-            <div className="mt-4 flex flex-col gap-6 sm:flex-row">
-              <Link href={`/read/book/${longRow.item.id}`} className="r-hero-cover relative block w-fit shrink-0 self-center rounded-md sm:self-start">
-                <Cover book={heroBook ?? { title: longRow.item.title, author: longRow.item.author, cover: null, pages: longRow.item.pages, kind: "long" }} className="h-56 w-[9.5rem]" large />
-              </Link>
-              <div className="min-w-0 flex-1">
-                <h2 className="r-rise r-rise-2 font-serif text-4xl leading-[1.05] text-snow md:text-5xl">
-                  <Link href={`/read/book/${longRow.item.id}`} className="underline-offset-4 hover:underline">
-                    {longRow.item.title}
-                  </Link>
-                </h2>
-                {longRow.item.author && <p className="mt-1.5 font-mono text-xs text-snow/60">{longRow.item.author}</p>}
-
-                {longRow.state === "done" ? (
-                  <p className="mt-5 font-serif text-2xl italic text-gild">Finished — its lamp is lit on the canal.</p>
-                ) : longRow.state === "reading" && heroBook ? (
-                  <div className="r-rise r-rise-3 mt-5">
-                    {heroToday && heroToday.pages > 0 ? (
-                      <p className="flex flex-wrap items-baseline gap-x-2">
-                        <span className="display text-6xl tabular-nums text-snow">
-                          <CountUp value={heroToday.pages} />
-                        </span>
-                        <span className="font-mono text-sm text-snow/60">{heroBook.kind === "audio" ? "min" : "pages"} today</span>
-                      </p>
-                    ) : (
-                      <p className="font-serif text-2xl italic text-snow/85">Today&apos;s pages are read.</p>
-                    )}
-                    <p className="mt-1 font-mono text-[11px] text-snow/55">
-                      {heroToday ? `${heroToday.slid ? "slid to" : "finishes"} ${fmtDay(heroToday.finish)}` : ""} · about {longRow.perDay} a day keeps you on it
-                    </p>
-                  </div>
+  // the shelf: finished lately · in hand (the month's long book in front) · next on the list
+  const shares = new Map(reading.map((r) => [r.book.id, r.today.pages] as [string, number]));
+  const { shelf, start } = todayShelf({ books: data.books, plan: data.plan, heroId: heroBook?.id ?? null, shares, today: data.today });
+  const front = heroBook && heroToday ? { b: heroBook, t: heroToday } : reading[0] ? { b: reading[0].book, t: reading[0].today } : null;
+  const ears = listen.one
+    ? `${listen.one.episode.title} — ${Math.max(0, (listen.one.episode.minutes ?? 0) - listen.one.episode.current)} min left`
+    : (() => {
+        const a = reading.find((r) => r.book.kind === "audio");
+        if (!a) return listen.next ? `next: ${listen.next.title}` : "nothing queued";
+        const left = Math.max(0, a.book.pages - a.book.current);
+        return `${a.book.title} — ${Math.floor(left / 60)}h ${left % 60}m left`;
+      })();
+  const status = (
+    <>
+      <div>
+        <div className="k">today</div>
+        <div className="v">
+          {front ? (
+            front.t.pages > 0 ? (
+              <>
+                {front.t.readToday > 0 ? (
+                  <>
+                    <b>{front.t.readToday}</b> of {front.t.readToday + front.t.pages}
+                  </>
                 ) : (
-                  <div className="r-rise r-rise-3 mt-5 space-y-3">
-                    <p className="font-serif text-xl italic text-snow/85">
-                      {list.month.name}&apos;s long one. About {longRow.perDay} pages a day takes it to the end of the month.
-                    </p>
-                    <PlanOpen planId={longRow.item.id} demo={data.demo} startOnly />
-                  </div>
-                )}
+                  <b>{front.t.pages}</b>
+                )}{" "}
+                {front.b.kind === "audio" ? "min" : "pages"} today · {front.b.title.replace(/^The /, "")}
+              </>
+            ) : (
+              <>
+                <b>Today&apos;s share is in</b> · {front.b.title.replace(/^The /, "")}
+              </>
+            )
+          ) : (
+            "Nothing in hand — pick one off the shelf"
+          )}
+        </div>
+      </div>
+      <div>
+        <div className="k">this week · chapter {rhythm.chapter.roman}</div>
+        <div className="p-dots" aria-label={`${rhythm.week.filter((d) => d.read).length} reading days this week`}>
+          {rhythm.week.map((d) => (
+            <i key={d.date} className={`${d.read ? "f" : ""} ${d.date === data.today ? "t" : ""}`} title={d.date} />
+          ))}
+        </div>
+      </div>
+      <div>
+        <div className="k">2027</div>
+        <div className="v">
+          {list.has ? (
+            <>
+              <b>{list.progress.done}</b> of {list.progress.total} · {list.progress.pace}
+            </>
+          ) : (
+            "the list isn't loaded yet"
+          )}
+        </div>
+      </div>
+      <div>
+        <div className="k">in your ears</div>
+        <div className="v">{ears}</div>
+      </div>
+    </>
+  );
 
-                {/* the book as a road: a bar with a glowing head */}
-                <div className="mt-5">
-                  <div className="r-track relative h-2 rounded-full">
-                    <div className="r-fill r-grow absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.max(1.5, longRow.pct * 100)}%` }} />
-                    {longRow.state !== "done" && (
-                      <span className="r-head absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-lamp" style={{ left: `${Math.max(1.5, longRow.pct * 100)}%` }} />
-                    )}
-                  </div>
-                  <p className="mt-1.5 font-mono text-[11px] tabular-nums text-snow/50">
-                    {heroBook ? `page ${heroBook.current} of ${heroBook.pages}` : `${longRow.item.pages} pages`} · {Math.round(longRow.pct * 100)}%
-                  </p>
-                </div>
+  return (
+    <>
+      {shelf.length > 0 ? (
+        <Bookshelf books={shelf} start={start} ruler="pages" status={status} />
+      ) : (
+        <section className="grid min-h-[60svh] place-content-center text-center">
+          <p className="p-h text-4xl">The shelf is empty.</p>
+          <p className="mt-3 font-serif text-lg text-[color:var(--muted)]">Load the 2027 list, or add a book to the shelf.</p>
+          <div className="p-lbl mt-6 flex justify-center gap-6 text-[color:var(--acc)]">
+            <Link href="/read/list">THE 2027 LIST →</Link>
+            <Link href="/read/shelf">THE SHELF →</Link>
+          </div>
+        </section>
+      )}
 
-                {/* the month, one cell a day: lit when you read it */}
-                <div className="mt-4">
-                  <div className="grid gap-[3px]" style={{ gridTemplateColumns: `repeat(${heroDays.length}, minmax(0, 1fr))` }}>
-                    {heroDays.map((d) => (
-                      <span key={d.date} className={`r-day ${d.read ? "read" : ""} ${d.date === data.today ? "today" : ""}`} title={fmtDay(d.date)} />
-                    ))}
-                  </div>
-                  <p className="mt-1 font-mono text-[10px] text-snow/40">
-                    {fmtDay(longRow.window.start)} → {fmtDay(longRow.window.end)}
-                  </p>
-                </div>
-              </div>
-            </div>
-            {longRow.state === "reading" && heroBook && (
-              <div className="mt-5 grid gap-4 border-t border-lilac/10 pt-4 md:grid-cols-[1fr_auto]">
-                <LogReading book={heroBook} />
-                <Link href={`/read/book/${heroBook.id}`} className="self-start font-mono text-xs text-lamp underline-offset-4 hover:underline">
-                  notebook · quotes · takeaways →
-                </Link>
-              </div>
-            )}
-          </section>
-        )}
-
+      <div className="mt-10 grid grid-cols-1 gap-x-10 gap-y-6 border-t border-black/15 pt-8 lg:grid-cols-[1.3fr_1fr]">
+      <div className="space-y-4">
+        <div className="p-lbl text-[color:var(--acc)]">ON THE DESK — LOG TODAY&apos;S PAGES</div>
         {rest.map(({ book: b, today: t }) => {
           const unit = b.kind === "audio" ? "min" : "pages";
           const pct = Math.min(1, b.current / b.pages);
@@ -137,7 +139,7 @@ export default async function ReadToday() {
                 </div>
               </div>
               <div className="mt-4 grid gap-4 md:grid-cols-[auto_1fr] md:items-start">
-                <div className="rounded-xl bg-black/20 px-4 py-3">
+                <div className="rounded-xl bg-black/[0.045] px-4 py-3">
                   {t.pages > 0 ? (
                     <p className="flex flex-wrap items-baseline gap-x-2">
                       <span className="display text-4xl tabular-nums text-snow">{t.pages}</span>
@@ -154,7 +156,7 @@ export default async function ReadToday() {
           );
         })}
 
-        {reading.length === 0 && !longRow && (
+        {reading.length === 0 && (
           <section className="r-card p-5">
             <RLabel icon={<IBook className="size-4" />}>the desk is empty</RLabel>
             <p className="mt-2 font-serif text-xl italic text-snow/85">Pick something. Ten pages is a start.</p>
@@ -198,7 +200,7 @@ export default async function ReadToday() {
               <p className="mt-2 font-mono text-[11px] text-snow/45">{PACE_LINE[list.progress.pace]}</p>
             </>
           ) : (
-            <p className="mt-3 font-mono text-xs text-snow/60">Load the 2027 list → 36 lamps on the canal.</p>
+            <p className="mt-3 font-mono text-xs text-snow/60">Load the 2027 list → 36 books on the shelf.</p>
           )}
         </Link>
 
@@ -340,5 +342,6 @@ export default async function ReadToday() {
         </details>
       </div>
     </div>
+    </>
   );
 }

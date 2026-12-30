@@ -202,18 +202,32 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker") — he doesn'
 
 ## The reading room (`/read`, MVP 3 Dec 2026)
 
-- Look: **"white nights"** (his pick, 29 Dec; he disliked the old "dried wing" look): St Petersburg at 2 AM, a dusk
-  that never gets dark. Brighter since 29 Dec ("the colors are too dead"): `night` #0a0d26 · `canal` #151a4a · `bridge`
-  #3a46b0 · `lamp` #ffb43d (gas-lamp amber, the accent) · `lilac` #ad94ff (progress) · `mist` #a3a8e0 · `snow` #f3f0ff
-  (text) · `gild` #ffd166 (milestones) · `blush` #ff8ab3 (the pink white-night horizon); no film grain here;
-  `.nights` (CSS dusk, first paint/fallback), `.r-card`, `.r-fill`, `.r-gold`, `.r-lamp(.on)` in `globals.css`;
-  Fraunces serif (`font-serif`) for titles and quotes. Tabs today · 2027 · shelf · vault · listen.
-- **The canal** (`ReadCanal.tsx`, three.js, client-only via `ReadBackdrop.tsx`): looking down a canal between granite
-  embankments at dusk; **36 gas lamps, one per book on the 2027 list, lit as books are finished** (nearest first,
-  alternating banks), their reflections on the water; the moon at 18 books, a boat with a lantern at 24, the drawbridge
-  raised at 36. ~24 fps, skips frames while scrolling, dpr ≤ 0.85 and no antialias on phones (speed, 29 Dec), paused
-  when hidden, still frame under reduced motion; footer switch "canal: moving · still · off" (localStorage `read-bg`).
-  Charts load lazily (`ReadChartsLazy`); list buttons are optimistic.
+- Look: **"paper"** (his pick, 30 Dec, after the VHS Archive design from the MotionSites skill — its method, not its
+  look; replaced "white nights" and **the night canal is gone for good**, his call): warm paper `#e8e2d5` with grain and a
+  little foxing, ink `#191612`, one accent **bottle green `#1f4a36`** (his pick), full width (36 px sides), a thin top bar
+  of spaced capitals ("HAMZEH ——— READING ROOM", tabs TODAY · 2027 · SHELF · VAULT · LISTEN, a burger = the room
+  switcher; phones get the tabs as a row under it). The old read tokens are **re-pointed inside `.paper`/`.nights`**
+  (snow → ink, night → paper, lamp → green, lilac → green, mist → muted, gild → old brass), so every read component kept
+  its classes; `.r-card` is a flat paper sheet with a hairline. Fraunces for titles (`.p-h`, green), Inter Tight caps
+  labels (`.p-lbl`), Instrument Serif on spines. Behind it all, a **giant halftone Arabic word** (`.paper-word`, Kufi 900,
+  dot screen): one of 20 "intellect" words a day (`src/lib/readWords.ts`, `wordFor`; `PICKED` = his 7–10 once he
+  chooses, empty = all 20) on the left, ٢٠٢٧ on the right (desktop).
+- **The shelf** (`components/Bookshelf.tsx`, CSS 3D, no three.js; pure rules in `src/lib/shelf.ts`, tested in
+  `tests/shelf.test.ts`): books on a curved arc receding into depth (spines smaller/darker/tighter toward the edges,
+  thickness from page count); the front book turns 90° to show its cover. Drag, the arrows, ←/→ (when hovered/focused),
+  sideways scroll or a click on another book move it (a spring, one rAF loop while on screen); the title/author/status
+  lines swap with a mask slide; a custom "OPEN / افتح" cursor over the shelf; clicking the front book grows a paper sheet
+  out of the cover and opens `/read/book/[id]`. Spines and fallback covers are generated (cloth colour + one of three
+  typeset styles, steady per title — `CLOTH`, `hash`); his chosen cover (`book.cover`) is used when there is one; a
+  reading book has an oxblood ribbon; unread 2027 books are paper **proof copies**. Below the caption: a **status row**
+  (four cells, server-rendered per page) and a **ruler** — pages of the front book with a dot where he is and a ring at
+  today's mark (`mark` = current + today's share), or on 2027 the months Jan → Dec with his finished books as small dots
+  and a TODAY mark. Pages: **Today** = `todayShelf` (finished in the last ~75 days · audiobooks · the month's long book in
+  front · other books in hand · the next 7 on the list); **2027** = `yearShelf` (all 36 in reading order); **Shelf** =
+  `wholeShelf` (done · in hand · the pile). Everything else on those pages sits below the hero, restyled by the tokens.
+  The **book page** sets the title big in green beside its big cover (`ShelfCover … bs-big`, `asShelf`/`planAsShelf`).
+  `ReadBits.Cover` draws the same cloth covers everywhere small. The home card and the Saturday read band wear paper too.
+  The owl and the charts were recoloured to the paper palette.
 - **The 2027 list** (`/read/list`, `src/lib/readPlan.ts`, tested in `tests/readPlan.test.ts`; his list, 29 Dec):
   12 long books (one a month) + 24 short (two a month: 1st–15th and 16th–end) = 36, plus a 9-book bonus shelf
   (`MY_2027`, page counts approximate). Table `read_plan` (year, month 0–12, slot long/short/bonus, title, author,
@@ -225,9 +239,8 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker") — he doesn'
   month/slot/sort. March's long book is Morning Star; The Book of Five Rings is a short one (his call, 29 Dec).
   Pace = done vs the windows elapsed (kind words: ahead · on pace · a little behind · behind; never red); this
   month's three with pages a day; past slots "carried over · no rush"; charts (books by month, pages a week Sat–Fri);
-  **milestones** dress the owl and change the canal (first book → glasses, a full month → scarf, Red Rising ×6 → red
-  ribbon, Camus trio → gold sun, Dostoevsky ×9 → ushanka, 12 long → lantern, 18 → moon, 24 → boat, 36 → bridge opens +
-  gold quill). Each milestone also has a **real-life treat for his coffee corner / reading corner** (cheap but worth
+  **milestones** dress the owl (first book → glasses, a full month → scarf, Red Rising ×6 → red ribbon, Camus trio → gold
+  sun, Dostoevsky ×9 → ushanka, 12 long → lantern, 36 → gold quill). Each milestone also has a **real-life treat for his coffee corner / reading corner** (cheap but worth
   having: bookmark → mug → V60 → beans → reading lamp → throw → **a Kindle or PocketBook e-reader at 18 books** (his ask,
   29 Dec; ~100–150 JD) → hand grinder + gooseneck kettle → a small shelf; rough JD prices), ticked "I had it" (`read_settings.treats`). **Book fair rule (his, 29 Dec):** every book finished in the
   reading year earns one book at the Amman book fair in October (`fair()`, `read_settings.fair_bought` counts the ones

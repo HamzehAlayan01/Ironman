@@ -1,6 +1,6 @@
 // The 2027 reading list (his list, 29 Dec 2026): 12 long books (one a month, mostly Fri/Sat) + 24 short ones (one
 // every two weeks, on weekdays) = 36, plus a bonus shelf. Pure and tested. A plan item is "done" when the book it is
-// linked to (by id, or by title) is finished. Every finished book lights a lamp on the canal; milestones dress the owl
+// linked to (by id, or by title) is finished. Every finished book takes its real colours on the 2027 shelf; milestones dress the owl
 // and change the scene. Kind on purpose, like the rest of the room: a pace word, never red.
 
 import { addDays, type ISODate } from "./dates.ts";
@@ -114,7 +114,7 @@ function elapsed(w: { start: ISODate; end: ISODate }, today: ISODate): number {
 
 export type Pace = "ahead" | "on pace" | "a little behind" | "behind";
 export const PACE_LINE: Record<Pace, string> = {
-  ahead: "ahead of the list — the canal is bright",
+  ahead: "ahead of the list — the shelf is filling",
   "on pace": "right on the list",
   "a little behind": "a little behind — one short book closes it",
   behind: "behind — skip to the shortest book this month, it all counts",
@@ -186,11 +186,11 @@ export function weeklyPages(sessions: Session[], today: ISODate, n = 12) {
   });
 }
 
-// ---------------------------------------------------------------- milestones: they dress the owl and change the canal
+// ---------------------------------------------------------------- milestones: they dress the owl
 
 export type OwlGear = "glasses" | "scarf" | "ribbon" | "ushanka" | "sun" | "lantern" | "quill";
 /**
- * `reward` is in the room (the owl, the canal); `treat` is a small real-life one for his coffee corner and reading
+ * `reward` is in the room (the owl); `treat` is a small real-life one for his coffee corner and reading
  * corner — cheap, but worth having (his ask, 29 Dec). Prices are rough Amman estimates.
  */
 export type Milestone = { id: string; code: string; name: string; desc: string; reward: string; treat: string; gear?: OwlGear; have: number; need: number; earned: boolean };
@@ -219,11 +219,11 @@ export function milestones(items: PlanItem[], books: Book[]): Milestone[] {
       "A warm reading lamp for the corner (~15 JD)", doneOf(by("Dostoevsky")), countOf(by("Dostoevsky")) || 9, "ushanka"),
     m("long", "XII", "Twelve long ones", "Every long book of the year", "A lantern for the owl",
       "A soft throw for the reading chair (~12 JD)", doneOf((i) => i.slot === "long"), countOf((i) => i.slot === "long") || 12, "lantern"),
-    m("half", "18", "Halfway", "18 books on the list", "The moon rises over the canal",
+    m("half", "18", "Halfway", "18 books on the list", "A crescent moon for the owl's branch",
       "A Kindle or PocketBook e-reader (~100–150 JD; a basic Kindle or a PocketBook Verse sits at the low end) — earned halfway, so it carries the second half of the list", done, 18),
-    m("boat", "24", "Two thirds", "24 books on the list", "A boat with a lantern on the canal",
+    m("boat", "24", "Two thirds", "24 books on the list", "A bookmark ribbon for the owl",
       "A hand coffee grinder and a gooseneck kettle (~38 JD)", done, 24),
-    m("all", "36", "The whole list", "All 36 books", "The drawbridge opens, and the owl gets a gold quill",
+    m("all", "36", "The whole list", "All 36 books", "The owl gets a gold quill",
       "A small shelf or side table for the reading corner (~30 JD)", done, 36, "quill"),
   ];
 }

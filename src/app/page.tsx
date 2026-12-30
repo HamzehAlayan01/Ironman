@@ -175,29 +175,30 @@ export default async function Home() {
               </span>
             </Link>
 
-            {/* Read — "white nights" (his pick, 29 Dec): a canal at dusk, one lamp per finished book — live */}
+            {/* Read — "paper" (his pick, 30 Dec): warm paper, ink, bottle green, a row of spines — live */}
             <Link
               href="/read"
-              className="group relative flex min-h-40 flex-col justify-between overflow-hidden rounded-2xl md:min-h-52 border border-[#b9a6ff]/25 bg-[radial-gradient(90%_45%_at_50%_75%,rgba(201,167,199,.22),transparent_70%),linear-gradient(180deg,#0f1220,#2a2f52_62%,#121630_63%,#0c0f1d)] p-5 transition hover:-translate-y-0.5 hover:border-[#b9a6ff]/50"
+              className="paper group relative flex min-h-40 flex-col justify-between overflow-hidden rounded-2xl border border-black/10 bg-[#e8e2d5] p-3.5 transition hover:-translate-y-0.5 md:min-h-52 md:p-5"
             >
-              <svg aria-hidden className="pointer-events-none absolute inset-x-0 top-[44%] h-3 w-full" viewBox="0 0 400 12" preserveAspectRatio="none">
-                {/* lamps along the bank, lit for the books finished on the 2027 list */}
-                {[...Array(12)].map((_, i) => (
-                  <circle key={i} cx={20 + i * 33} cy={6} r="2.6" fill={i < Math.round(((read.list.progress.lamps || 0) / 36) * 12) ? "#f2b45c" : "#a7a9c9"} fillOpacity={i < Math.round(((read.list.progress.lamps || 0) / 36) * 12) ? 1 : 0.25} />
-                ))}
-              </svg>
+              {/* spines: the 2027 list's finished books in colour, the rest as paper proofs */}
+              <span aria-hidden className="pointer-events-none absolute bottom-0 right-3 flex h-[58%] items-end gap-[3px] md:right-5">
+                {[...Array(9)].map((_, i) => {
+                  const lit = i < Math.round(((read.list.progress.done || 0) / 36) * 9);
+                  const c = ["#1F4A36", "#5E1E17", "#1C2741", "#A87A2A", "#3E4A4C", "#8A3A1B", "#21494D", "#3F2433", "#5A5A2C"][i];
+                  return <span key={i} className="block rounded-t-[1px]" style={{ width: 7 + ((i * 5) % 6), height: `${62 + ((i * 37) % 38)}%`, background: lit ? c : "#d6cdbb", boxShadow: "inset -1px 0 0 rgba(0,0,0,.18)" }} />;
+                })}
+              </span>
               <span className="relative flex items-start justify-between">
-                <span className="display text-4xl text-snow md:text-5xl">
-                  read<span className="text-lamp">.</span>
+                <span className="display text-4xl text-[#191612] md:text-5xl">
+                  read<span className="text-[#1f4a36]">.</span>
                 </span>
               </span>
               <span className="relative mt-4 space-y-1.5 md:mt-6 md:space-y-2">
-                <span className="block truncate font-serif text-base italic text-snow/90 md:text-lg">{book ? book.book.title : "the desk is empty"}</span>
-                <span className="flex items-center justify-between gap-2 font-mono text-[10px] md:text-[11px] text-snow/50">
+                <span className="block max-w-[60%] truncate font-serif text-base italic text-[#191612]/90 md:text-lg">{book ? book.book.title : "the desk is empty"}</span>
+                <span className="flex max-w-[62%] items-center justify-between gap-2 font-mono text-[10px] text-[#191612]/55 md:text-[11px]">
                   <span>
                     {read.list.has ? `${read.list.progress.done} of ${read.list.progress.total} on the 2027 list` : `${read.rhythm.booksYear} books this year`} · chapter {read.rhythm.chapter.roman}
                   </span>
-                  <span className="hidden transition md:inline group-hover:text-snow">enter →</span>
                 </span>
               </span>
             </Link>

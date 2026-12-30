@@ -29,7 +29,7 @@ import type { FoundEpisode, FoundShow } from "@/app/api/read/podcasts/route";
 import type { Book, BookKind, ReadSettings } from "@/lib/read";
 
 export const rInput =
-  "w-full rounded-xl border border-lilac/10 bg-black/25 px-3 py-2.5 text-base font-semibold text-snow outline-none placeholder:text-snow/30 focus:border-lamp/70";
+  "w-full rounded-xl border border-lilac/10 bg-black/[0.045] px-3 py-2.5 text-base font-semibold text-snow outline-none placeholder:text-snow/30 focus:border-lamp/70";
 export const rBtn = "rounded-xl bg-snow px-4 py-2.5 text-sm font-bold text-night transition hover:bg-lilac active:scale-95 disabled:opacity-50";
 export const ghost = "rounded-xl border border-lilac/15 px-3 py-2 text-xs font-bold text-snow/80 transition hover:border-lilac/40 hover:text-snow disabled:opacity-50";
 export const chip = (on: boolean) =>

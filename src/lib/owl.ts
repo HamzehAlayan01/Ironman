@@ -5,10 +5,10 @@ import type { OwlMood } from "./readPlan.ts";
 
 export const OWL_LINES: Record<OwlMood, string[]> = {
   proud: [
-    "Another lamp on the canal. I saw it light.",
+    "Another one on the shelf in its real colours.",
     "Finished. Put it on the shelf where you can see it.",
     "That one is yours now. Nobody can unread it.",
-    "The water looks brighter tonight.",
+    "The shelf looks fuller tonight.",
   ],
   happy: [
     "Good. The pages are turning.",
@@ -20,9 +20,9 @@ export const OWL_LINES: Record<OwlMood, string[]> = {
   calm: [
     "The book is where you left it.",
     "One chapter before the phone.",
-    "The canal is quiet. Good night for reading.",
+    "The room is quiet. Good night for reading.",
     "Short book on a busy day, long book on Friday. That's the deal.",
-    "No rush. The white nights are long.",
+    "No rush. The paper will wait.",
   ],
   sleepy: [
     "It's been a few days. One page wakes me up.",

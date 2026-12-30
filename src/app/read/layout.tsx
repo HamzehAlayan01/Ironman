@@ -1,44 +1,49 @@
-import { RoomSwitch } from "@/components/RoomSwitch";
+import Link from "next/link";
 import type { ReactNode } from "react";
-import { ReadBackdrop, ReadBgToggle } from "@/components/ReadBackdrop";
+import { RoomSwitch } from "@/components/RoomSwitch";
 import { ReadTabs } from "@/components/ReadTabs";
 import { SpotifyAutoSync } from "@/components/SpotifyBits";
 import { getRead } from "@/lib/readData";
+import { arabicDigits, wordFor } from "@/lib/readWords";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "read" };
 
-/** The reading room — "white nights" look (a canal at dusk, one lamp per finished book), its own tables, forgiving rules; never touches 42k's day or streak. */
+/**
+ * The reading room — "paper" (his pick, 30 Dec): warm paper, ink, bottle green; a thin spaced-out top bar; full width;
+ * a giant halftone Arabic word behind it all (one of his "intellect" words a day). Its own tables, forgiving rules;
+ * never touches 42k's day or streak.
+ */
 export default async function ReadLayout({ children }: { children: ReactNode }) {
-  const { data, list } = await getRead();
+  const { data } = await getRead();
+  const word = wordFor(data.today);
   return (
-    <div className="nights-room relative min-h-dvh text-snow">
-      <div className="nights fixed inset-0" aria-hidden />
-      <ReadBackdrop lit={list.progress.lamps} />
-      {/* a veil so the cards read over the canal */}
-      <div className="pointer-events-none fixed inset-0 bg-[linear-gradient(180deg,rgb(10_13_38/0.25),transparent_30%,rgb(10_13_38/0.45))]" aria-hidden />
-      <div className="grain" aria-hidden />
+    <div className="paper paper-bg relative min-h-dvh">
+      <div className="paper-fox" aria-hidden />
+      <div className="paper-word l" aria-hidden title={word.en}>
+        {word.ar}
+      </div>
+      <div className="paper-word r" aria-hidden>
+        {arabicDigits(2027)}
+      </div>
       <SpotifyAutoSync s={data.spotify} />
       <div className="relative z-10">
-        {data.demo && (
-          <div className="border-b border-lilac/10 bg-black/40 px-4 py-1.5 text-center font-mono text-[11px] tracking-wide text-snow/60">
-            demo mode — sample data, nothing is saved
+        {data.demo && <div className="p-lbl border-b border-black/10 px-4 py-1.5 text-center text-[9.5px] text-[color:var(--muted)]">demo mode — sample data, nothing is saved</div>}
+        <header className="p-top flex h-[58px] items-center justify-between px-4 md:h-[72px] md:px-9">
+          <Link href="/" className="p-lbl flex items-center gap-3 md:gap-4">
+            <span>HAMZEH</span>
+            <i className="block h-px w-5 bg-current md:w-10" />
+            <span>READING ROOM</span>
+          </Link>
+          <div className="flex items-center gap-2 md:gap-6">
+            <ReadTabs className="hidden gap-8 md:flex" />
+            <RoomSwitch variant="burger" />
           </div>
-        )}
-        <header className="mx-auto flex w-full max-w-[1480px] flex-wrap items-end justify-between gap-3 px-4 pt-6 md:px-8 md:pt-10">
-          <div>
-            <RoomSwitch className="font-mono text-[11px] text-snow/50" />
-            <h1 className="reveal display mt-2 text-6xl text-snow md:text-7xl">
-              read<span className="text-lamp">.</span>
-            </h1>
-          </div>
-          <ReadTabs />
         </header>
-        <main className="stagger mx-auto w-full max-w-[1480px] space-y-4 px-4 pb-10 pt-6 md:px-8">{children}</main>
-        <footer className="pb-10">
-          <ReadBgToggle />
-        </footer>
+        <ReadTabs className="p-top flex justify-between gap-4 border-b border-black/10 px-4 pb-3 md:hidden" />
+        <main className="w-full px-4 pb-16 md:px-9">{children}</main>
       </div>
+      <div className="paper-grain" aria-hidden />
     </div>
   );
 }

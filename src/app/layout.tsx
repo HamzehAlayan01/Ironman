@@ -7,6 +7,7 @@ import "@fontsource-variable/inter-tight";
 import "@fontsource/courier-prime/400.css";
 import "@fontsource/courier-prime/700.css";
 import "@fontsource/noto-kufi-arabic/arabic-700.css";
+import "@fontsource/noto-kufi-arabic/arabic-900.css";
 import "@fontsource-variable/fraunces";
 import "@fontsource/cormorant-garamond/500.css";
 import "@fontsource/cormorant-garamond/600.css";

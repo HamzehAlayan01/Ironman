@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Notebook, PlanOpen, Takeaways, ToBonus } from "@/components/BookNotebook";
-import { Cover } from "@/components/ReadBits";
+import { ShelfCover } from "@/components/Bookshelf";
+import { asShelf, planAsShelf } from "@/lib/shelf";
 import { BookActions, ChangeCover, HighlightActions, HighlightForm, LogReading } from "@/components/ReadForms";
 import { fmtDay } from "@/lib/dates";
 import { bookStats, forLabels, guessMode, phaseOf } from "@/lib/notebook";
@@ -41,19 +42,21 @@ export default async function BookPage({ params, searchParams }: { params: Promi
   // a list book that isn't on the shelf yet
   if (!book)
     return (
-      <div className="space-y-4">
-        <Link href="/read/list" className="font-mono text-[11px] text-snow/50 hover:text-snow">
-          ← the 2027 list
-        </Link>
-        <div className="r-card space-y-4 p-6">
-          <div>
-            <div className="r-label">{slot}</div>
-            <h1 className="mt-1 font-serif text-4xl leading-tight text-snow">{title}</h1>
-            {author && <p className="mt-1 font-mono text-xs text-snow/55">{author}</p>}
-            <p className="mt-1 font-mono text-[11px] text-snow/45">about {item!.pages} pages · not started</p>
+      <div className="grid gap-8 pt-6 md:grid-cols-[1.1fr_0.9fr] md:gap-[4vw] md:pt-10">
+        <div className="space-y-5 self-center">
+          <Link href="/read/list" className="p-lbl text-[color:var(--acc)] opacity-80 hover:opacity-100">
+            ← THE 2027 LIST
+          </Link>
+          <div className="p-lbl text-[color:var(--acc)]">{author}</div>
+          <h1 className="p-h text-5xl leading-[0.98] md:text-7xl">{title}</h1>
+          <div className="p-lbl text-[color:var(--muted)]">
+            {slot} / ABOUT {item!.pages} PAGES / NOT STARTED
           </div>
-          <p className="font-serif italic text-snow/70">Start it when its turn comes — or open its notebook now and write why you&apos;re reading it.</p>
+          <p className="max-w-[46ch] font-serif text-lg leading-relaxed">Start it when its turn comes — or open its notebook now and write why you&apos;re reading it.</p>
           <PlanOpen planId={item!.id} demo={demo} />
+        </div>
+        <div className="order-first mx-auto aspect-[2/3] h-[38svh] md:order-none md:h-[72vh]" style={{ containerType: "inline-size" }}>
+          <ShelfCover b={planAsShelf(item!)} className="bs-big" />
         </div>
       </div>
     );
@@ -71,29 +74,35 @@ export default async function BookPage({ params, searchParams }: { params: Promi
         ← {item ? "the 2027 list" : "the shelf"}
       </Link>
 
-      {/* where you're at */}
-      <section className="r-card p-5 md:p-6">
-        <div className="flex gap-4">
-          <Cover book={book} className="h-40 w-[6.6rem] shrink-0" large={!book.cover} />
-          <div className="min-w-0 flex-1">
-            <div className="r-label">{slot ? `${book.kind === "audio" ? "audiobook · " : ""}${slot}` : KIND_LABEL[book.kind]}</div>
-            <h1 className="mt-1 font-serif text-3xl leading-tight text-snow md:text-4xl">{title}</h1>
-            {author && <p className="mt-1 font-mono text-xs text-snow/55">{author}</p>}
-            <div className="r-track mt-4 h-2 overflow-hidden rounded-full">
-              <div className="r-fill h-full rounded-full" style={{ width: `${st.pct}%` }} />
+      {/* where you're at: the title set big beside its cover, like the shelf's open sheet */}
+      <section className="grid gap-8 pt-2 md:grid-cols-[1.1fr_0.9fr] md:gap-[4vw]">
+        <div className="space-y-4 self-center">
+          <div className="p-lbl text-[color:var(--acc)]">{author ?? ""}</div>
+          <h1 className="p-h text-5xl leading-[0.98] md:text-7xl">{title}</h1>
+          <div className="p-lbl text-[color:var(--muted)]">
+            {slot ? `${book.kind === "audio" ? "audiobook · " : ""}${slot}` : KIND_LABEL[book.kind]} / {audio ? hm(book.pages) : `${book.pages} pages`}
+            {book.status === "done" && book.finished ? ` / finished ${fmtDay(book.finished)}` : ""}
+            {book.status === "queue" ? " / on the pile" : ""}
+            {book.status === "dropped" ? " / let go" : ""}
+          </div>
+          <div>
+            <div className="r-track h-[3px]">
+              <div className="r-fill h-full" style={{ width: `${st.pct}%` }} />
             </div>
-            <p className="mt-1.5 font-mono text-[11px] tabular-nums text-snow/60">
-              {audio ? `${hm(book.current)} of ${hm(book.pages)}` : `page ${book.current} of ${book.pages}`} · {st.pct}%
-              {book.status === "done" && book.finished ? ` · finished ${fmtDay(book.finished)}` : ""}
-              {book.status === "queue" ? " · on the pile" : ""}
-              {book.status === "dropped" ? " · let go" : ""}
+            <p className="mt-2 font-serif text-lg tabular-nums">
+              {audio ? `${hm(book.current)} of ${hm(book.pages)}` : `Page ${book.current} of ${book.pages}`} — {st.pct}%
             </p>
           </div>
         </div>
+        <div className="order-first mx-auto aspect-[2/3] h-[38svh] md:order-none md:h-[72vh]" style={{ containerType: "inline-size" }}>
+          <ShelfCover b={asShelf(book)} className="bs-big" />
+        </div>
+      </section>
 
+      <section className="r-card p-5 md:p-6">
         {book.status === "reading" && (
           <div className="mt-5 grid gap-4 md:grid-cols-[1fr_1fr]">
-            <div className="rounded-xl bg-black/20 px-4 py-3">
+            <div className="rounded-xl bg-black/[0.045] px-4 py-3">
               {reading && reading.today.pages > 0 ? (
                 <p className="flex flex-wrap items-baseline gap-x-2">
                   <span className="display text-4xl tabular-nums text-snow">{reading.today.pages}</span>
@@ -120,7 +129,7 @@ export default async function BookPage({ params, searchParams }: { params: Promi
         </div>
       </section>
 
-      <nav className="flex flex-wrap gap-1 rounded-xl border border-lilac/10 bg-black/25 p-1 font-mono text-[13px]">
+      <nav className="flex flex-wrap gap-1 rounded-xl border border-lilac/10 bg-black/[0.045] p-1 font-mono text-[13px]">
         {TABS.map((x) => (
           <Link key={x.t} href={`/read/book/${id}?t=${x.t}`} className={`rounded-lg px-3 py-1.5 transition ${tab === x.t ? "bg-snow text-night" : "text-snow/65 hover:text-snow"}`}>
             {x.label}

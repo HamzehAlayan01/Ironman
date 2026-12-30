@@ -38,7 +38,7 @@ function Row({ item, list, index, now }: { item: BoardItem; list: Key; index: nu
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`rounded-xl border px-2.5 py-2 ${isDragging ? "opacity-30" : ""} ${isNow ? "border-lamp/30 bg-lamp/[0.05]" : "border-lilac/10 bg-black/15"}`}
+      className={`rounded-xl border px-2.5 py-2 ${isDragging ? "opacity-30" : ""} ${isNow ? "border-lamp/30 bg-lamp/[0.05]" : "border-lilac/10 bg-black/[0.045]"}`}
     >
       <div className="flex items-center gap-2.5">
         <button

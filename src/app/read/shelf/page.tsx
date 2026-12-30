@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Bookshelf } from "@/components/Bookshelf";
+import { wholeShelf } from "@/lib/shelf";
 import { Cover, Spine } from "@/components/ReadBits";
 import { AddBook, BookActions, FinishCard } from "@/components/ReadForms";
 import { fmtShort } from "@/lib/dates";
@@ -17,8 +19,39 @@ export default async function Shelf() {
   const years = [...new Set(done.map((b) => readingYear(b.finished!)))].sort().reverse();
   if (!years.includes(readingYear(today))) years.unshift(readingYear(today));
 
+  const whole = wholeShelf(books);
+  const pagesRead = done.reduce((a, b) => a + (b.kind === "audio" ? 0 : b.pages), 0);
+  const status = (
+    <>
+      <div>
+        <div className="k">finished</div>
+        <div className="v">
+          <b>{done.length}</b> book{done.length === 1 ? "" : "s"} · {pagesRead.toLocaleString("en-US")} pages
+        </div>
+      </div>
+      <div>
+        <div className="k">on the desk</div>
+        <div className="v">{desk.length ? desk.map((b) => b.title.replace(/^The /, "")).join(", ") : "nothing — pick one"}</div>
+      </div>
+      <div>
+        <div className="k">the pile</div>
+        <div className="v">
+          <b>{pile.length}</b> waiting
+        </div>
+      </div>
+      <div>
+        <div className="k">this reading year</div>
+        <div className="v">
+          <b>{rhythm.booksYear}</b> of {settings.year_books} · chapter {rhythm.chapter.roman}
+        </div>
+      </div>
+    </>
+  );
+
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1.3fr]">
+    <>
+    {whole.shelf.length > 0 && <Bookshelf books={whole.shelf} start={whole.start} ruler="pages" status={status} />}
+    <div className="mt-10 grid grid-cols-1 gap-4 border-t border-black/15 pt-8 lg:grid-cols-[1fr_1.3fr]">
       <div className="space-y-4">
         <section className="r-card p-5">
           <div className="r-label mb-3">add a book</div>
@@ -103,7 +136,7 @@ export default async function Shelf() {
                 </div>
               </div>
               {/* the shelf itself */}
-              <div className="mt-4 flex min-h-40 flex-wrap items-end gap-[3px] border-b-[6px] border-[#2a2f52] pb-0 shadow-[0_8px_0_-2px_#0b0d18]">
+              <div className="mt-4 flex min-h-40 flex-wrap items-end gap-[3px] border-b-[6px] border-[#6b5238] pb-0 shadow-[0_10px_14px_-8px_rgba(40,28,15,.5)]">
                 {row.map((b) => (
                   <Spine key={b.id} book={b} />
                 ))}
@@ -178,5 +211,6 @@ export default async function Shelf() {
         )}
       </div>
     </div>
+    </>
   );
 }

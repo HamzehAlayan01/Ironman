@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Bookshelf } from "@/components/Bookshelf";
+import { yearShelf, yearStart } from "@/lib/shelf";
 import { OwlSays } from "@/components/OwlSays";
 import { PlanBoard, type BoardItem } from "@/components/PlanBoard";
 import { BonusForm } from "@/components/BookNotebook";
@@ -36,11 +38,10 @@ export default async function ReadList() {
   if (!list.has) {
     return (
       <section className="r-card mx-auto max-w-2xl p-6">
-        <OwlSays mood="calm" gear={[]} lines={["36 lamps on the canal, all dark. Let's light the first one.", "Load the list and I'll keep watch."]} />
+        <OwlSays mood="calm" gear={[]} lines={["Thirty-six proof copies, all blank. Let's colour the first one.", "Load the list and I'll keep watch."]} />
         <h2 className="mt-4 font-serif text-3xl text-snow">The 2027 list</h2>
         <p className="mt-2 text-sm text-snow/70">
-          Twelve long books, one a month, and twenty-four short ones, one every two weeks. Every book you finish lights a gas lamp on the canal behind
-          this page.
+          Twelve long books, one a month, and twenty-four short ones, one every two weeks. Every book you finish takes its real colours on the shelf.
         </p>
         <div className="mt-5">
           {data.planMissing ? (
@@ -71,9 +72,42 @@ export default async function ReadList() {
   const treats = new Set(data.settings.treats ?? []);
   const bookFair = fair(rhythm.booksYear, data.settings.fair_bought ?? 0);
 
+  const shelf = yearShelf(plan, data.books);
+  // where today sits on the year ruler: 0 before 2027 (December counts toward it), else month + how far into it
+  const todayAt =
+    data.today < "2027-01-01" ? 0 : (Number(data.today.slice(5, 7)) - 1 + (Number(data.today.slice(8)) - 1) / new Date(Date.UTC(2027, Number(data.today.slice(5, 7)), 0)).getUTCDate()) / 12;
+  const status = (
+    <>
+      <div>
+        <div className="k">books in 2027</div>
+        <div className="v">
+          <b>{p.done}</b> of {p.total} finished{p.reading > 0 ? ` · ${p.reading} under way` : ""}
+        </div>
+      </div>
+      <div>
+        <div className="k">{month.name}</div>
+        <div className="v">{month.rows.map((r) => r.item.title.replace(/^The /, "")).join(", ")}</div>
+      </div>
+      <div>
+        <div className="k">pace</div>
+        <div className="v">
+          <b>{p.pace.charAt(0).toUpperCase() + p.pace.slice(1)}</b>
+          {Math.round(p.expected) > 0 ? ` — the list expects ${Math.round(p.expected)} by today` : p.expected > 0 ? " — the first book is due soon" : " — the year starts on 1 January"}
+        </div>
+      </div>
+      <div>
+        <div className="k">the book fair</div>
+        <div className="v">
+          {bookFair.left > 0 ? `${bookFair.left} book${bookFair.left === 1 ? "" : "s"} to buy in October` : bookFair.earned > 0 ? "all bought — read on" : "every book finished earns one"}
+        </div>
+      </div>
+    </>
+  );
+
   return (
     <div className="space-y-4">
-      {/* the year: lamps, the pace, the owl */}
+      <Bookshelf books={shelf} start={yearStart(shelf)} ruler="year" status={status} todayAt={todayAt} />
+      {/* the year: the pace, the owl */}
       <section className="r-card p-5 md:p-6">
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:items-center">
           <OwlSays mood={mood} gear={gear} lines={lines} />
@@ -116,7 +150,7 @@ export default async function ReadList() {
             </div>
             <ul className="mt-4 space-y-4">
               {month.rows.map((r) => (
-                <li key={r.item.id} className={`rounded-xl border p-4 ${r.state === "done" ? "border-gild/30 bg-gild/[0.04]" : r.item.slot === "long" ? "border-lamp/25 bg-black/20" : "border-lilac/10 bg-black/15"}`}>
+                <li key={r.item.id} className={`rounded-xl border p-4 ${r.state === "done" ? "border-gild/30 bg-gild/[0.04]" : r.item.slot === "long" ? "border-lamp/25 bg-black/[0.045]" : "border-lilac/10 bg-black/[0.045]"}`}>
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-snow/45">{slotWord(r.item)}</div>
@@ -139,7 +173,7 @@ export default async function ReadList() {
                       </p>
                     </>
                   )}
-                  {r.state === "done" && <p className="mt-2 font-mono text-[11px] text-gild">finished{r.book?.finished ? ` ${fmtDay(r.book.finished)}` : ""} · lamp lit</p>}
+                  {r.state === "done" && <p className="mt-2 font-mono text-[11px] text-gild">finished{r.book?.finished ? ` ${fmtDay(r.book.finished)}` : ""} · on the shelf</p>}
                   {(r.state === "none" || r.state === "waiting") && (
                     <p className="mt-2 font-mono text-[11px] text-snow/50">
                       {data.today < r.window.start ? `starts ${fmtDay(r.window.start)}` : `${r.perDay} pages a day from today finishes it by ${fmtDay(r.window.end)}`}
@@ -220,7 +254,7 @@ export default async function ReadList() {
             </div>
           </section>
 
-          {/* milestones: they dress the owl and change the canal */}
+          {/* milestones: they dress the owl */}
           <section className="r-card p-5">
             <div className="r-label">milestones · the coffee and reading corner</div>
             <ul className="mt-4 space-y-3">

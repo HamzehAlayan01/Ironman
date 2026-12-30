@@ -284,10 +284,10 @@ export function hash(s: string): number {
   return h >>> 0;
 }
 
-const SPINES = ["#2a2f52", "#3b4270", "#5b5fa8", "#b9a6ff", "#1d2a44", "#6b4f7a", "#e8c77a", "#22263f", "#a7a9c9"];
+const SPINES = ["#1f4a36", "#5e1e17", "#1c2741", "#a87a2a", "#18150f", "#8a3a1b", "#3e4a4c", "#3f2433", "#c2ad84"];
 /** A spine's colour (from the title) and thickness (from the page count). */
 export function spine(b: Pick<Book, "title" | "pages" | "kind">) {
   const color = SPINES[hash(b.title) % SPINES.length];
   const pages = b.kind === "audio" ? b.pages * 0.8 : b.pages;
-  return { color, width: Math.round(Math.min(56, Math.max(14, pages / 12))), light: ["#b9a6ff", "#e8c77a", "#a7a9c9"].includes(color) };
+  return { color, width: Math.round(Math.min(56, Math.max(14, pages / 12))), light: ["#a87a2a", "#c2ad84"].includes(color) };
 }

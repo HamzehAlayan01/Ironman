@@ -411,7 +411,7 @@ export function LessonReview({
   const { pending, run, note } = useRun();
   const [done, setDone] = useState<string | null>(null);
   return (
-    <li className="space-y-2 rounded-xl bg-black/20 px-4 py-3">
+    <li className="space-y-2 rounded-xl bg-black/[0.045] px-4 py-3">
       <p className="font-serif text-[17px] leading-snug text-snow">{t.text}</p>
       <p className="font-mono text-[11px] text-snow/45">
         {book}
