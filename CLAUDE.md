@@ -217,6 +217,28 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker") — he doesn'
   29 Dec; ~100–150 JD) → hand grinder + gooseneck kettle → a small shelf; rough JD prices), ticked "I had it" (`read_settings.treats`). **Book fair rule (his, 29 Dec):** every book finished in the
   reading year earns one book at the Amman book fair in October (`fair()`, `read_settings.fair_bought` counts the ones
   bought; "I bought one" / undo).
+- **Every book has a page** (`/read/book/[id]`, his ask 30 Dec; id = a shelf book **or** a 2027-list item — `getBook`
+  resolves either via `linkFor`): where you're at (progress, today's share, `bookStats`: days in, reading days, per day,
+  when it lands at this pace, log + book actions), then tabs **notebook · notes & quotes · takeaways · progress**. A list
+  book with no shelf row shows "start reading it" / "open its notebook" (`openPlanned` → `ensureBook`, queued). Titles
+  link here from the list (this month, carried, bonus, the board's "open its page"), Today's reading cards, the shelf
+  and the vault (never inside another link — the Today 2027 card is itself a link).
+- **The notebook** (`src/lib/notebook.ts`, tested in `tests/notebook.test.ts`; the Notion "book summary" idea for every
+  kind of book): mode **ideas** (non-fiction) · **story** (novels) · **a life** (memoir/biography/history) —
+  `guessMode` until he picks (the first words save it). Sections by phase **before · while reading · after**
+  (`phaseOf(status)` opens the right one): why now, what I hope for · frameworks, key lessons, who's who, the story so
+  far, timeline, predictions, questions · three sentences, what it's really about, scenes, how it felt, teach it,
+  impressions, who should read it, related & next — plus the book's own `takeaway`/`change` and a 1–5 rating. Table
+  `read_notebooks` (pk user+book, `fields` jsonb), autosaved via the shared `useAutosave` (`components/useAutosave.ts`,
+  also used by the life room).
+- **Takeaways** (`read_takeaways`): lessons written as something to do, tagged "for" (Tal3at, my product, teaching, 42k,
+  me — his own labels come back as chips, `forLabels`), status not tried / trying / it's mine now / let go. Due ones
+  (≤ 2) come back on Today ("lessons to use": I used it ×2.5 ≥ 3 days, not yet → 3 days, it's mine now → retired;
+  `reviewTakeaway`); the vault groups them "by what they're for" (`byUse`). Quotes and running notes are the existing
+  `read_highlights` (quote/highlight vs note/thought), filtered per book.
+- **Bonus books** (his ask 30 Dec): "+ add a bonus book" on the bonus shelf (`addBonus`: book or audiobook in hours,
+  optional "I'm reading it now"; links an existing shelf book with the same title, e.g. a Spotify audiobook, instead of
+  copying). A shelf book that isn't on the list gets "put it on the 2027 bonus shelf" on its page (`bookToBonus`).
 - **The owl** (`Owl.tsx` SVG + `OwlSays.tsx`, lines in `src/lib/owl.ts`): an original owl on a stack of books, blinks,
   wears its earned gear; mood proud (finished a book today) · happy (read today) · sleepy (3+ quiet days) · calm. Its
   lines are its own words (no quotes put on real people); tap for the next one. On the 2027 page and Today.

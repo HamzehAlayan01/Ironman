@@ -144,7 +144,9 @@ export function Notebook({
             onChange={(e) => {
               const next = { ...fields, [s.id]: e.target.value };
               setFields(next);
-              save({ fields: next });
+              // the first words also keep the (guessed) kind of book
+              save(picked ? { fields: next } : { fields: next, mode });
+              if (!picked) setPicked(true);
             }}
             rows={s.rows}
             placeholder={s.hint ?? "…"}
@@ -181,7 +183,7 @@ export function Notebook({
                   onClick={() => {
                     const v = rating === n ? null : n;
                     setRating(v);
-                    save({ rating: v });
+                    save(picked ? { rating: v } : { rating: v, mode });
                   }}
                   className={`text-2xl transition ${rating != null && n <= rating ? "text-gild" : "text-snow/20 hover:text-snow/50"}`}
                 >
