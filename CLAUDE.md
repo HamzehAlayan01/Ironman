@@ -90,8 +90,20 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker") — he doesn'
   not to be shown the list, so don't recite it to him. New quotes go at the end of `ALL_QUOTES` so collected cards keep
   their text. **"another ↻"** on today's quote card (Today + sidebar) swaps it for one from GENERAL + DEEP (`nextQuote`
   sets the `r42k-qskip` cookie = date:count, read by `quoteSkip`; per phone, resets tomorrow).
-- **Responsive:** phones get the top bar + bottom nav; `lg` gets a fixed sidebar (status, nav, quote) and 2-column pages.
-  The sidebar minimizes to an icon rail (`SideToggle`, `[` key, `html[data-side=min]`, set before paint from localStorage).
+- **Unboxed (his trial from 30 Dec — "if I don't like it we'll roll back": revert that one commit):** no sidebar. A thin
+  top bar floats over every page (`K42Top`: "42k." · spaced-caps tabs on desktop · level + streak · Rooms pill; phones
+  keep the bottom nav + "more"). **Today's hero is the road itself** (`.k-hero`, ~88svh desktop / 66svh phone): date ·
+  week · phase and days to 42.2 top-left, day arrows + the jump-roping runner top-right, the day's session as one giant
+  fitted word along the bottom (`K42Word`: "upper a." / "long run." / "8 km." / "rest."), what it is under it, the
+  phase bar as a 3 px edge. Then full-width sections on ink split by hairlines, no cards (`.k-sec`, `.k-head`, `.k-h`,
+  `.k-grid`, `.k-big` in `globals.css`): **habits.** (seven columns, tap to tick; DIET/PROT/STEP — and TRAIN on run-only
+  days — have dashed ticks and tick themselves from the numbers, tapping focuses the number; score huge in the corner,
+  supplements as a row under) → **fuel.** (calories / protein / net carbs as huge numbers you type into, thin coloured
+  bars; weight, steps, energy; carb lookup; notes) → **run.** (only with a planned or logged run) → **the plan.** (a
+  timetable sorted by calendar time) → the quote as a full-width 90s-night band (`QuoteSky where="both"`) → **last
+  week.** (check-in, `ReviewCard bare`) → **to do.** + **closest.** → **you vs you.** + rings → **earned.** → vision.
+  Other pages keep their cards for now (full width up to 1600 px) — they get the same treatment only if he keeps it.
+  The old sidebar code (`SideToggle`, `StatusBlock`, `Header`, `PhaseTimeline`) is unused but still in the repo.
 - **No emoji, but colour stays (his ask, 1 Dec):** monoline SVG icons (`components/icons.tsx`) and short mono codes
   (habit bars STEP/PROT/…, badge monograms like 21K, <90) instead of emoji. Dark background; colour is welcome on
   phases, rings, XP (violet), charts and status — he tried monochrome and wanted the colours back.

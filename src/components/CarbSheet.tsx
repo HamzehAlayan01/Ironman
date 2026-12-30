@@ -15,13 +15,13 @@ export function CarbSheet({ onAdd, cap, disabled }: { onAdd: (g: number) => void
   const tone = (f: Food) => (f.group === "trap" ? "text-bad" : cap != null && f.net >= cap / 4 ? "text-warn" : f.net >= 3 ? "text-fog" : "text-go");
 
   return (
-    <details className="group rounded-2xl border border-white/[0.06] bg-panel/80">
-      <summary className="flex cursor-pointer list-none items-center justify-between p-3 md:px-4">
+    <details className="group border-b border-[#22272d]">
+      <summary className="flex cursor-pointer list-none items-center justify-between py-4">
         <span className="label">carb lookup</span>
         <span className="font-mono text-[11px] text-mute group-open:hidden">what has carbs? tap to add</span>
         <span className="hidden font-mono text-[11px] text-mute group-open:inline">close</span>
       </summary>
-      <div className="border-t border-white/[0.06] p-3 md:px-4">
+      <div className="border-t border-[#16191d] py-4">
         <input
           type="search"
           value={q}

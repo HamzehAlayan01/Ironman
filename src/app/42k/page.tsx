@@ -1,17 +1,17 @@
 import Link from "next/link";
 import { ownQuotes } from "@/lib/readData";
-import type { ReactNode } from "react";
-import { PhaseTimeline } from "@/components/PhaseTimeline";
 import { QuickLog } from "@/components/QuickLog";
 import { Rings } from "@/components/Rings";
-import { QuoteCard } from "@/components/QuoteCard";
+import { QuoteShuffle } from "@/components/QuoteShuffle";
+import { QuoteSky } from "@/components/QuoteSky";
+import { K42Word } from "@/components/K42Word";
+import { SummonHood } from "@/components/HoodSays";
 import { RaceMode } from "@/components/RaceMode";
 import { TodoList } from "@/components/TodoList";
 import { VisionCard } from "@/components/VisionCard";
-import { IconEat, IconLift, IconRun } from "@/components/icons";
-import { Bar, Card, CardTitle, PageTitle, Pill } from "@/components/ui";
+import { Pill } from "@/components/ui";
 import { PHASE_COLOR } from "@/lib/colors";
-import { addDays, fmtDay, isISODate, TZ } from "@/lib/dates";
+import { addDays, diffDays, fmtDay, isISODate, TZ } from "@/lib/dates";
 import { GREEN_SCORE, STEP_GOAL } from "@/lib/game";
 import { StreakFlame } from "@/components/Flame";
 import { Hood } from "@/components/Hood";
@@ -19,7 +19,7 @@ import { getApp } from "@/lib/load";
 import { getPhotos } from "@/lib/photos";
 import { clock, getSchedule } from "@/lib/calendar";
 import { ReplanButton } from "@/components/Replan";
-import { KEY, planWith } from "@/lib/plan";
+import { KEY, planWith, TIMELINE } from "@/lib/plan";
 import { weeklyReview } from "@/lib/review";
 import { ReviewCard } from "@/components/ReviewCard";
 import { quoteFor } from "@/lib/quotes";
@@ -78,277 +78,363 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const late = isToday && !data.demo && hour >= 19;
   const need = !result?.habits.diet ? "diet decides the day" : `${Math.max(0, GREEN_SCORE - (result?.score ?? 0))} more for green`;
 
+  // the giant word: the day's main thing
+  const liftName = plan.lift.split(/ — | · | \(/)[0].replace(/ \+ farmer walks/i, "").toLowerCase();
+  const word = plan.isRace ? "race day" : plan.isLongRun ? "long run" : plan.liftPlanned ? liftName : plan.km ? `${plan.km} km` : "rest";
+  const liftRest = plan.lift.slice(plan.lift.split(/ — | · | \(/)[0].length).replace(/^\s*(—|·)\s*/, "").replace(/[()]/g, "");
+  const under = [
+    plan.liftPlanned && word === liftName ? liftRest || "as planned" : plan.liftPlanned ? `then ${liftName}` : null,
+    plan.km && word !== `${plan.km} km` ? `${plan.run.split(" · fuel")[0].toLowerCase()}${plan.isLongRun ? ` · ${plan.km} km` : ` · ${plan.km} km`}` : plan.km ? plan.run.split(" · fuel")[0].toLowerCase() : null,
+    !plan.liftPlanned && !plan.km ? "walk + mobility · no pressure" : null,
+  ].filter(Boolean) as string[];
+  const slots = planned.filter((x) => x.date === date);
+  const connected = !!data.settings.calendar_script_url;
+  const days = Math.max(0, diffDays(KEY.race, date));
+  const current = TIMELINE.find((t) => date >= t.from && date <= t.to);
+  const total = diffDays(KEY.race, KEY.start) + 1;
+  const runnerMood = result?.green ? "high" : yesterdayMissed || late ? "low" : "ok";
+
   return (
     <>
-      <PageTitle
-        title={isToday ? "today" : future ? "later" : "then"}
-        sub={
-          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span>{fmtDay(date).toLowerCase()}</span>
-            <span>w{plan.week}</span>
-            <span style={{ color: PHASE_COLOR[plan.phase] }}>{plan.phase.toLowerCase()}</span>
-            {!isToday && (
-              <Link href="/42k" className="text-white underline decoration-white/30 underline-offset-4">
-                back to today
-              </Link>
-            )}
-          </span>
-        }
-        right={
-          <div className="flex gap-2 pb-1">
-            <Link href={`/42k?d=${addDays(date, -1)}`} aria-label="Previous day" className="grid h-11 w-11 place-items-center rounded-full border border-white/10 text-xl text-white/80 hover:bg-white/5">
-              ‹
-            </Link>
-            <Link href={`/42k?d=${addDays(date, 1)}`} aria-label="Next day" className="grid h-11 w-11 place-items-center rounded-full border border-white/10 text-xl text-white/80 hover:bg-white/5">
-              ›
-            </Link>
-          </div>
-        }
-      />
-
-      {isToday && date === KEY.race && (
-        <RaceMode paceS={data.settings.goal_pace_s} letterWritten={data.settings.letter_written} />
-      )}
-
-      {late && (
-        <div
-          className={`rounded-xl border px-4 py-3 font-mono text-xs ${result?.green ? "border-go/30 text-go" : "pulse-soft border-warn/40 text-warn"}`}
-        >
-          {result?.green ? (
-            <span className="flex items-center gap-2">
-              day secured · streak {game.streak} <StreakFlame streak={game.streak} />
-            </span>
-          ) : (
-            <>
-              {24 - hour}h left · {need}
-            </>
-          )}
-        </div>
-      )}
-
-      {data.settings.identity && (
-        <p className="-mt-1 font-mono text-xs text-fog">
-          <span className="text-mute">i am </span>
-          {data.settings.identity.replace(/^i am /i, "")}
-        </p>
-      )}
-
-      <PhaseTimeline today={today} runner={result?.green ? "high" : yesterdayMissed || late ? "low" : "ok"} />
-
-      <div className="lg:hidden">
-        <QuoteCard quote={quote} compact live="mobile" shuffle={isToday ? date : undefined} />
-      </div>
-
-      {/* phone: plan → log → the rest. desktop: plan + rest on the left, log on the right */}
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-start">
-        <div className="space-y-4 lg:col-start-1 lg:row-start-1">
-          {showWhy && (
-            <section className="rise rounded-2xl border border-white/15 bg-black/60 p-5">
-              <div className="label mb-2">remember why</div>
-              <p className="text-lg font-semibold leading-snug text-white">{data.settings.why_text}</p>
-              <p className="mt-3 font-mono text-[11px] text-mute">
-                {yesterdayMissed ? "Yesterday slipped. Never miss twice." : "Low energy is allowed. Skipping isn't. Do the small version."}
+      {/* the hero is the road itself */}
+      <section className="k-hero k-bleed -mt-20 lg:-mt-24">
+        <div className="k-pad absolute inset-x-0 top-[84px] flex items-start justify-between gap-4 lg:top-[96px]">
+          <div className="min-w-0">
+            <p className="k-cap !text-fog">
+              {fmtDay(date).toLowerCase()} · w{plan.week} · <span style={{ color: PHASE_COLOR[plan.phase] }}>{plan.phase.toLowerCase()}</span>
+            </p>
+            {isToday ? (
+              <>
+                <p className="mt-3 text-[30px] font-extrabold leading-none tracking-[-0.04em] md:text-[44px]">
+                  {days} {days === 1 ? "day" : "days"}
+                </p>
+                <p className="k-cap mt-2">to 42.2 · {fmtDay(KEY.race).toLowerCase()}</p>
+              </>
+            ) : (
+              <p className="mt-3 text-[30px] font-extrabold leading-none tracking-[-0.04em] md:text-[44px]">
+                {future ? "later." : "then."}{" "}
+                <Link href="/42k" className="align-middle font-mono text-xs font-normal tracking-normal text-white underline decoration-white/30 underline-offset-4">
+                  back to today
+                </Link>
               </p>
+            )}
+            {data.settings.identity && (
+              <p className="mt-4 max-w-[40ch] font-mono text-xs text-fog">
+                <span className="text-mute">i am </span>
+                {data.settings.identity.replace(/^i am /i, "")}
+              </p>
+            )}
+          </div>
+          <div className="flex shrink-0 flex-col items-end gap-4">
+            <div className="flex gap-2">
+              <Link href={`/42k?d=${addDays(date, -1)}`} aria-label="Previous day" className="grid h-10 w-10 place-items-center rounded-full border border-white/25 text-xl text-white/80 hover:bg-white/10">
+                ‹
+              </Link>
+              <Link href={`/42k?d=${addDays(date, 1)}`} aria-label="Next day" className="grid h-10 w-10 place-items-center rounded-full border border-white/25 text-xl text-white/80 hover:bg-white/10">
+                ›
+              </Link>
+            </div>
+            <SummonHood>
+              <Hood pose="rope" mood={runnerMood} size={40} title="The runner — tap for today's line" />
+            </SummonHood>
+          </div>
+        </div>
+        <K42Word>
+          {word}
+          <i>.</i>
+        </K42Word>
+        <div className="k-under k-pad">
+          <span className="min-w-0 truncate">
+            <b>{under[0] ?? ""}</b>
+            {under.slice(1).map((u) => (
+              <span key={u}> · {u}</span>
+            ))}
+          </span>
+          {slots.length > 0 && (
+            <span className="hidden shrink-0 lg:inline">
+              calendar{" "}
+              {slots.map((x, i) => (
+                <span key={x.kind}>
+                  {i > 0 && " · "}
+                  <b>{clock(x.start)}</b> {x.title.split(" — ")[0].split(" · ")[0]}
+                </span>
+              ))}
+            </span>
+          )}
+          <span className="hidden shrink-0 md:inline">
+            now <b style={{ color: current?.color }}>{(current?.label ?? "").toLowerCase()}</b>
+          </span>
+        </div>
+        <div className="k-edge" aria-hidden>
+          {TIMELINE.map((t) => {
+            const w = (diffDays(t.to, t.from) + 1) / total;
+            const state = t.to < date ? "past" : t === current ? "now" : "future";
+            return (
+              <span
+                key={t.label}
+                style={{
+                  flex: w,
+                  background: t.color,
+                  opacity: state === "now" ? 1 : state === "past" ? 0.35 : 0.6,
+                  boxShadow: state === "now" ? `0 0 16px ${t.color}` : undefined,
+                }}
+              />
+            );
+          })}
+        </div>
+      </section>
+
+      <div className="k-body k-bleed k-pad pb-16">
+        {isToday && date === KEY.race && (
+          <div className="pt-10">
+            <RaceMode paceS={data.settings.goal_pace_s} letterWritten={data.settings.letter_written} />
+          </div>
+        )}
+
+        {late && (
+          <div className={`border-b border-[#22272d] py-4 font-mono text-xs ${result?.green ? "text-go" : "pulse-soft text-warn"}`}>
+            {result?.green ? (
+              <span className="flex items-center gap-2">
+                day secured · streak {game.streak} <StreakFlame streak={game.streak} />
+              </span>
+            ) : (
+              <>
+                {24 - hour}h left · {need}
+              </>
+            )}
+          </div>
+        )}
+
+        {showWhy && (
+          <section className="k-sec">
+            <p className="k-cap">remember why</p>
+            <p className="mt-4 max-w-[28ch] text-[30px] font-extrabold leading-[1.05] tracking-[-0.035em] md:text-[52px]">{data.settings.why_text}</p>
+            <p className="k-note mt-4">{yesterdayMissed ? "Yesterday slipped. Never miss twice." : "Low energy is allowed. Skipping isn't. Do the small version."}</p>
+          </section>
+        )}
+
+        <QuickLog key={date} initial={log} plan={plan} readOnly={future} />
+
+        {/* the plan */}
+        <section className="k-sec">
+          <div className="k-head">
+            <div>
+              <p className="k-cap">{connected ? "from your calendar" : "the day as planned"}</p>
+              <h2 className="k-h">
+                the plan<i>.</i>
+              </h2>
+            </div>
+            <div className="flex items-center gap-3">
+              {connected && isToday && <ReplanButton label="re-plan" />}
+              <Pill color={PHASE_COLOR[plan.phase] ?? "#9aa3ad"}>{plan.phase}</Pill>
+            </div>
+          </div>
+          {(() => {
+            const at = (kind: string) => slots.find((x) => x.kind === kind || x.title.toLowerCase().includes(kind));
+            const liftSlot = slots.find((x) => /lift|gym|upper|legs|arms|push|pull/i.test(x.kind + " " + x.title));
+            const runSlot = slots.find((x) => /run/i.test(x.kind + " " + x.title));
+            const prepSlot = at("prep");
+            const liftText = prepSlot ? plan.lift.replace(/ · meal prep/i, "") : plan.lift;
+            const rows = [
+              {
+                key: "lift",
+                at: liftSlot?.start ?? null,
+                t: liftSlot ? clock(liftSlot.start) : plan.liftPlanned ? "today" : "—",
+                w: plan.lift === "—" ? "No lift" : liftText,
+                dim: !plan.liftPlanned,
+                d: plan.liftPlanned ? "log your top sets" : "",
+                boss: false,
+              },
+              {
+                key: "run",
+                at: runSlot?.start ?? null,
+                t: runSlot ? clock(runSlot.start) : plan.km ? "today" : "—",
+                w: plan.km ? plan.run.split(" · fuel")[0] : "No run",
+                dim: !plan.km,
+                d: plan.km ? `${plan.km} km${plan.run.includes(" · fuel: ") ? ` · fuel: ${plan.run.split(" · fuel: ")[1]}` : ""}` : "",
+                boss: plan.isLongRun || plan.isRace,
+              },
+              ...(prepSlot ? [{ key: "prep", at: prepSlot.start, t: clock(prepSlot.start), w: "Meal prep", dim: false, d: "the week's boxes", boss: false }] : []),
+            ].sort((x, y) => (x.dim !== y.dim ? (x.dim ? 1 : -1) : x.at == null ? 1 : y.at == null ? -1 : x.at < y.at ? -1 : 1));
+            return (
+              <>
+                {rows.map((r) => (
+                  <div key={r.key} className="k-plan">
+                    <span className="t">{r.t}</span>
+                    <span className={`w ${r.dim ? "text-[#4b535c]" : ""}`}>
+                      {r.w}
+                      {r.boss && <span className="boss-glow ml-3 rounded border border-fire/50 px-1.5 py-0.5 align-middle font-mono text-[10px] tracking-widest text-fire">BOSS</span>}
+                    </span>
+                    <span className="d">{r.d}</span>
+                  </div>
+                ))}
+                <div className="k-plan">
+                  <span className="t">all day</span>
+                  <span className="w">{plan.dayType}</span>
+                  <span className="d">
+                    {plan.macros.kcal.toLocaleString()} kcal · p {plan.macros.protein} · c {plan.keto ? `≤ ${plan.carbCap}` : plan.macros.carbs} · f {plan.macros.fat}
+                  </span>
+                </div>
+              </>
+            );
+          })()}
+          {data.settings.bundle && (plan.km || plan.liftPlanned) && (
+            <p className="k-note mt-4 !text-fog">
+              <span className="text-mute">only now </span>
+              {data.settings.bundle}
+            </p>
+          )}
+          {plan.ramadan && (
+            <p className="k-note mt-2 !text-fog">
+              <span className="text-mute">ramadan </span>
+              two meals + a shake · lift 1–1.5 h after iftar · salt + water before suhoor
+            </p>
+          )}
+        </section>
+
+        {/* the quote, full width on 90s night */}
+        <figure className="night-quote k-night k-unpad mt-[clamp(64px,8vw,120px)] !rounded-none !border-x-0">
+          <QuoteSky where="both" />
+          <blockquote
+            dir={/[؀-ۿ]/.test(quote.text) ? "rtl" : "ltr"}
+            className={`relative font-bold tracking-tight text-[#eceef8] ${/[؀-ۿ]/.test(quote.text) ? "font-arabic" : "font-mono"} ${quote.text.length < 40 ? "uppercase" : ""}`}
+          >
+            {quote.text}
+          </blockquote>
+          <figcaption className="relative mt-6 flex flex-col items-center gap-4 font-mono text-xs tracking-[0.16em] text-[#9aa6d8]">
+            {quote.by && <span>— {quote.by}</span>}
+            {isToday && <QuoteShuffle date={date} />}
+          </figcaption>
+        </figure>
+
+        {review && (reviewOpen || review.answered) && <ReviewCard r={review} open={reviewOpen} bare />}
+
+        {/* to do + closest */}
+        <div className="grid gap-x-[clamp(32px,5vw,90px)] lg:grid-cols-2">
+          {(result?.todos ?? []).length > 0 && <TodoList date={date} todos={result?.todos ?? []} readOnly={future} bare />}
+          {isToday && game.nextUp.length > 0 && (
+            <section className="k-sec">
+              <div className="k-head">
+                <div>
+                  <p className="k-cap">the next things you&apos;ll earn</p>
+                  <h2 className="k-h">
+                    closest<i>.</i>
+                  </h2>
+                </div>
+              </div>
+              {game.nextUp.map((n) => (
+                <div key={n.label} className="k-row py-4">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="text-lg font-bold tracking-[-0.02em] md:text-xl">{n.label}</span>
+                    <span className="k-note">{n.detail} to go</span>
+                  </div>
+                  <span className="k-rule mt-3 block">
+                    <i style={{ width: `${n.progress * 100}%`, background: "#8b9cff", boxShadow: "0 0 12px #8b9cff" }} />
+                  </span>
+                </div>
+              ))}
             </section>
           )}
+        </div>
 
-          {review && (reviewOpen || review.answered) && <ReviewCard r={review} open={reviewOpen} />}
-
-          {/* plan */}
-          <Card className={plan.isRace ? "!border-white/40" : ""}>
-            <CardTitle right={<Pill color={PHASE_COLOR[plan.phase] ?? "#9aa3ad"}>{plan.phase}</Pill>}>the plan</CardTitle>
-            <div className="space-y-3.5">
-              <PlanRow icon={<IconLift />} title={plan.lift === "—" ? "No lift today" : plan.lift} dim={!plan.liftPlanned} />
-              <PlanRow
-                icon={<IconRun />}
-                title={plan.km ? plan.run : "No run"}
-                right={plan.km ? `${plan.km} km` : undefined}
-                dim={!plan.km}
-                boss={plan.isLongRun || plan.isRace}
-              />
-              <PlanRow
-                icon={<IconEat />}
-                title={plan.dayType}
-                sub={`${plan.macros.kcal.toLocaleString()} kcal · P ${plan.macros.protein} g · C ${plan.keto ? `≤${plan.carbCap}` : plan.macros.carbs} g · F ${plan.macros.fat} g`}
+        {/* you vs you + rings */}
+        <section className="k-sec">
+          <div className="k-head">
+            <div>
+              <p className="k-cap">{ghost ? "same days, last week" : "today in three rings"}</p>
+              <h2 className="k-h">
+                {ghost ? "you vs you" : "rings"}
+                <i>.</i>
+              </h2>
+            </div>
+          </div>
+          <div className="k-grid grid-cols-3 lg:grid-cols-[1fr_1fr_1fr_1.3fr]">
+            {ghost &&
+              (
+                [
+                  ["km", ghost.now.km, ghost.then.km],
+                  ["lifts", ghost.now.lifts, ghost.then.lifts],
+                  ["green days", ghost.now.green, ghost.then.green],
+                ] as const
+              ).map(([label, now, then]) => (
+                <div key={label}>
+                  <p className="k-cap">{label}</p>
+                  <p className="k-big mt-3">{now}</p>
+                  <p className={`k-note mt-3 ${now > then ? "!text-go" : now < then ? "!text-bad" : ""}`}>
+                    {now > then ? "▲" : now < then ? "▼" : "="} {then} last wk
+                  </p>
+                </div>
+              ))}
+            <div className={`col-span-3 border-t border-[#16191d] !pl-0 lg:col-span-1 lg:border-t-0 ${ghost ? "lg:!pl-5" : ""}`}>
+              <Rings
+                rings={[
+                  { label: "Move", value: move, color: "#ef4565", detail: `${(log.steps ?? 0).toLocaleString()} / ${STEP_GOAL.toLocaleString()} steps` },
+                  { label: "Fuel", value: fuel, color: "#3ddc84", detail: "Protein, calories, window" },
+                  { label: "Train", value: train, color: "#5fb4ff", detail: trainLabel },
+                ]}
               />
             </div>
-            {(() => {
-              const slots = planned.filter((x) => x.date === date);
-              const connected = !!data.settings.calendar_script_url;
-              if (!slots.length && !connected) return null;
-              return (
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] pt-3 font-mono text-[12px] text-fog">
-                  <span>
-                    <span className="text-mute">calendar </span>
-                    {slots.length
-                      ? slots.map((x, i) => (
-                          <span key={x.kind}>
-                            {i > 0 && <span className="text-mute"> · </span>}
-                            <span className="font-bold text-white">{clock(x.start)}</span> {x.title.split(" — ")[0].split(" · ")[0]}
-                          </span>
-                        ))
-                      : "nothing placed for this day"}
-                  </span>
-                  {connected && isToday && <ReplanButton label="re-plan" />}
+          </div>
+        </section>
+
+        {/* xp earned */}
+        {result && result.breakdown.length > 0 && (
+          <section className="k-sec">
+            <div className="k-head">
+              <div>
+                <p className="k-cap">{result.freeze ? "streak freeze used on this day" : "what today paid"}</p>
+                <h2 className="k-h">
+                  earned<i>.</i>
+                </h2>
+              </div>
+              <span className="k-big !text-[clamp(40px,5vw,72px)] text-xp">+{result.points}</span>
+            </div>
+            <div className="grid gap-x-10 md:grid-cols-2 lg:grid-cols-3">
+              {result.breakdown.map((b) => (
+                <div key={b.label} className="k-row flex justify-between py-3 text-[15px]">
+                  <span className="text-white/75">{b.label}</span>
+                  <span className="font-mono tabular-nums text-xp">+{b.pts}</span>
                 </div>
-              );
-            })()}
-            {data.settings.bundle && (plan.km || plan.liftPlanned) && (
-              <div className="mt-2 font-mono text-[12px] text-fog">
-                <span className="text-mute">only now </span>
-                {data.settings.bundle}
-              </div>
+              ))}
+              {result.streakBonus > 0 && (
+                <div className="k-row flex justify-between py-3 text-[15px]">
+                  <span className="text-white/75">Streak bonus</span>
+                  <span className="font-mono tabular-nums text-fire">+{result.streakBonus}</span>
+                </div>
+              )}
+              {result.drop > 0 && (
+                <div className="k-row flex justify-between py-3 text-[15px]">
+                  <span className="text-yellow-300">Lucky drop</span>
+                  <span className="font-mono font-bold tabular-nums text-yellow-300">+{result.drop}</span>
+                </div>
+              )}
+            </div>
+            {result.card && (
+              <Link href="/42k/rewards#cards" className="k-link mt-5 inline-block">
+                new card unlocked → see it
+              </Link>
             )}
-            {plan.ramadan && (
-              <div className="mt-2 font-mono text-[12px] text-fog">
-                <span className="text-mute">ramadan </span>
-                two meals + a shake · lift 1–1.5 h after iftar · salt + water before suhoor
-              </div>
-            )}
-          </Card>
+          </section>
+        )}
 
-          <TodoList date={date} todos={result?.todos ?? []} readOnly={future} />
-        </div>
-
-        <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
-          <QuickLog key={date} initial={log} plan={plan} readOnly={future} />
-        </div>
-
-        <div className="space-y-4 lg:col-start-1 lg:row-start-2">
-          {/* rings */}
-          <Card>
-            <Rings
-              rings={[
-                { label: "Move", value: move, color: "#ef4565", detail: `${(log.steps ?? 0).toLocaleString()} / ${STEP_GOAL.toLocaleString()} steps` },
-                { label: "Fuel", value: fuel, color: "#3ddc84", detail: "Protein, calories, window" },
-                { label: "Train", value: train, color: "#5fb4ff", detail: trainLabel },
-              ]}
-            />
-          </Card>
-
-          {/* vision: why any of this — a fresh pin each app open, rotating every 6 h */}
+        {/* vision */}
+        <section className="k-sec">
           {vision.length ? (
             <VisionCard pins={vision.map(({ id, url, board, caption }) => ({ id, url, board, caption }))} />
           ) : (
-            <Link href="/42k/vision" className="lit group relative block overflow-hidden rounded-2xl border border-white/[0.06] bg-panel/80">
-              <span className="flex items-end gap-3 p-4">
-                <Hood pose="stand" size={30} />
-                <span className="pb-1.5">
-                  <span className="label block">vision board</span>
-                  <span className="font-mono text-xs text-fog">pin the physique, the runner, the ironman →</span>
+            <Link href="/42k/vision" className="k-head group flex items-end gap-4">
+              <span className="flex items-end gap-3">
+                <Hood pose="stand" size={34} />
+                <span>
+                  <span className="k-cap block">vision board</span>
+                  <span className="font-mono text-sm text-fog group-hover:text-white">pin the physique, the runner, the ironman →</span>
                 </span>
               </span>
             </Link>
           )}
-
-          {/* goal gradient: what's closest */}
-          {isToday && game.nextUp.length > 0 && (
-            <Card>
-              <CardTitle>closest</CardTitle>
-              <ul className="space-y-3">
-                {game.nextUp.map((n) => (
-                  <li key={n.label}>
-                    <div className="mb-1.5 flex justify-between text-sm">
-                      <span className="font-semibold">{n.label}</span>
-                      <span className="font-mono text-xs text-mute">{n.detail} to go</span>
-                    </div>
-                    <Bar value={n.progress} color="#8b9cff" height={4} />
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          )}
-
-          {/* ghost: you vs you last week */}
-          {ghost && (
-            <Card>
-              <CardTitle right={<span className="font-mono text-[11px] text-mute">same days, last week</span>}>you vs you</CardTitle>
-              <div className="grid grid-cols-3 gap-2">
-                {(
-                  [
-                    ["km", ghost.now.km, ghost.then.km],
-                    ["lifts", ghost.now.lifts, ghost.then.lifts],
-                    ["green days", ghost.now.green, ghost.then.green],
-                  ] as const
-                ).map(([label, now, then]) => (
-                  <div key={label} className="rounded-xl border border-white/[0.05] p-3">
-                    <div className="label !text-[10px]">{label}</div>
-                    <div className="mt-1 text-2xl font-black tabular-nums">{now}</div>
-                    <div className={`font-mono text-[11px] ${now > then ? "text-go" : now < then ? "text-bad" : "text-mute"}`}>
-                      {now > then ? "▲" : now < then ? "▼" : "="} {then} last wk
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </Card>
-          )}
-
-          {/* xp breakdown */}
-          {result && result.breakdown.length > 0 && (
-            <Card>
-              <CardTitle right={<span className="font-mono text-lg font-bold text-xp">+{result.points} xp</span>}>earned</CardTitle>
-              <ul className="space-y-1.5 text-sm">
-                {result.breakdown.map((b) => (
-                  <li key={b.label} className="flex justify-between">
-                    <span className="text-white/75">{b.label}</span>
-                    <span className="font-mono tabular-nums text-xp">+{b.pts}</span>
-                  </li>
-                ))}
-                {result.streakBonus > 0 && (
-                  <li className="flex justify-between">
-                    <span className="text-white/75">Streak bonus</span>
-                    <span className="font-mono tabular-nums text-fire">+{result.streakBonus}</span>
-                  </li>
-                )}
-                {result.drop > 0 && (
-                  <li className="flex justify-between">
-                    <span className="text-yellow-300">Lucky drop</span>
-                    <span className="font-mono font-bold tabular-nums text-yellow-300">+{result.drop}</span>
-                  </li>
-                )}
-                {result.card && (
-                  <li className="pt-1">
-                    <Link href="/42k/rewards#cards" className="font-mono text-xs text-white underline decoration-white/30 underline-offset-4">
-                      new card unlocked → see it
-                    </Link>
-                  </li>
-                )}
-                {result.freeze && <li className="font-mono text-xs text-mute">streak freeze used on this day</li>}
-              </ul>
-            </Card>
-          )}
-        </div>
+        </section>
       </div>
     </>
   );
 }
 
-function PlanRow({
-  icon,
-  title,
-  sub,
-  right,
-  dim,
-  boss,
-}: {
-  icon: ReactNode;
-  title: string;
-  sub?: string;
-  right?: string;
-  dim?: boolean;
-  boss?: boolean;
-}) {
-  return (
-    <div className={`flex items-start gap-3 ${dim ? "opacity-45" : ""}`}>
-      <span className="mt-0.5 text-gem">{icon}</span>
-      <div className="min-w-0 flex-1">
-        <div className="font-semibold leading-snug">
-          {title}
-          {boss && <span className="boss-glow ml-2 rounded border border-fire/50 px-1 py-px align-middle font-mono text-[9px] tracking-widest text-fire">BOSS</span>}
-        </div>
-        {sub && <div className="text-xs text-mute">{sub}</div>}
-      </div>
-      {right && <span className="shrink-0 rounded-lg border border-white/10 px-2 py-0.5 font-mono text-sm font-bold">{right}</span>}
-    </div>
-  );
-}

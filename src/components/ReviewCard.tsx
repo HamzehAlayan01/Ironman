@@ -7,7 +7,7 @@ import type { WeeklyReview } from "@/lib/review";
 const fmt = (n: number | null, d = 2) => (n == null ? "—" : n.toFixed(d));
 
 /** Saturday check-in: real pace vs needed, the habit that slipped, one suggestion → yes / no. */
-export function ReviewCard({ r, open }: { r: WeeklyReview; open: boolean }) {
+export function ReviewCard({ r, open, bare }: { r: WeeklyReview; open: boolean; bare?: boolean }) {
   const [answer, setAnswer] = useState<"yes" | "no" | null>(r.answered?.answer ?? null);
   const [err, setErr] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -19,7 +19,7 @@ export function ReviewCard({ r, open }: { r: WeeklyReview; open: boolean }) {
     const focus = r.answered?.focus ?? (answer === "yes" ? s.focus : null);
     if (!focus && !r.kcalNow) return null;
     return (
-      <div className="rounded-xl border border-white/[0.08] bg-panel/70 px-4 py-3 font-mono text-[12px] leading-relaxed text-fog">
+      <div className={`${bare ? "mt-12 border-y border-[#22272d] py-4" : "rounded-xl border border-white/[0.08] bg-panel/70 px-4 py-3"} font-mono text-[12px] leading-relaxed text-fog`}>
         <span className="text-mute">this week </span>
         {focus ?? ""}
         {r.kcalNow ? (
@@ -44,6 +44,67 @@ export function ReviewCard({ r, open }: { r: WeeklyReview; open: boolean }) {
       }
     });
   };
+
+  if (bare)
+    return (
+      <section className="k-sec">
+        <div className="k-head">
+          <div>
+            <p className="k-cap">
+              saturday check-in · w{r.week} · {r.green}/7 green · {r.weighIns} weigh-ins
+            </p>
+            <h2 className="k-h">
+              last week<i>.</i>
+            </h2>
+          </div>
+        </div>
+        <div className="k-grid grid-cols-2 lg:grid-cols-[1fr_1fr_1.4fr]">
+          <div>
+            <p className="k-cap">lost</p>
+            <p className="k-big mt-3" style={{ color: pace }}>
+              {r.rate == null ? "—" : `${r.rate > 0 ? "" : "+"}${fmt(Math.abs(r.rate))}`}
+              <small>kg</small>
+            </p>
+            {r.avg != null && (
+              <p className="k-note mt-3">
+                7-day avg {r.prevAvg ?? "—"} → {r.avg}
+              </p>
+            )}
+          </div>
+          <div className="k-r0">
+            <p className="k-cap">the goal needs</p>
+            <p className="k-big mt-3">
+              {fmt(r.needed)}
+              <small>kg / wk</small>
+            </p>
+            {r.slipped && (
+              <p className="k-note mt-3">
+                slipped most: {r.slipped.label.toLowerCase()}, {r.slipped.missed} of {r.slipped.days}
+              </p>
+            )}
+          </div>
+          <div className="col-span-2 border-t border-[#16191d] !pl-0 lg:col-span-1 lg:border-t-0 lg:!pl-5">
+            <p className="k-cap">one suggestion</p>
+            <p className="mt-3 text-[26px] font-extrabold leading-[1.05] tracking-[-0.035em] md:text-[38px]">{s.title}</p>
+            <p className="mt-3 max-w-[48ch] text-[15px] text-fog">{s.why}</p>
+            {s.focus && <p className="k-note mt-2 !text-fog">{s.focus}</p>}
+            {answer ? (
+              <p className="mt-4 font-mono text-[12px] text-go">{answer === "yes" ? `done · ${s.yes.toLowerCase()}` : "noted · plan unchanged"}</p>
+            ) : (
+              <div className="mt-5 flex flex-wrap gap-2">
+                <button type="button" disabled={pending} onClick={() => send("yes")} className="rounded-full bg-white px-6 py-2.5 text-sm font-bold text-ink transition hover:bg-white/90 disabled:opacity-50">
+                  yes — {s.yes.toLowerCase()}
+                </button>
+                <button type="button" disabled={pending} onClick={() => send("no")} className="rounded-full border border-white/40 px-6 py-2.5 text-sm text-white/85 transition hover:bg-white/5 disabled:opacity-50">
+                  no
+                </button>
+              </div>
+            )}
+            {err && <p className="mt-2 font-mono text-[11px] text-bad">{err}</p>}
+          </div>
+        </div>
+      </section>
+    );
 
   return (
     <section className="rise rounded-2xl border border-white/15 bg-black/60 p-5">

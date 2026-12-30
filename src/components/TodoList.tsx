@@ -6,17 +6,28 @@ import { saveDay, saveSettings } from "@/app/actions";
 import type { Todo } from "@/lib/game";
 
 /** Situational to-dos: cross them off. Bonus XP, never part of the score or streak. */
-export function TodoList({ date, todos, readOnly }: { date: string; todos: Todo[]; readOnly: boolean }) {
+export function TodoList({ date, todos, readOnly, bare }: { date: string; todos: Todo[]; readOnly: boolean; bare?: boolean }) {
   const [local, setLocal] = useState<Record<string, boolean>>({});
   const [, start] = useTransition();
   if (!todos.length) return null;
   return (
-    <section className="rounded-2xl border border-white/[0.06] bg-panel/80 p-4 md:p-5">
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="label">to do</h2>
-        <span className="font-mono text-[11px] text-mute">bonus xp · not scored</span>
-      </div>
-      <ul className="space-y-1">
+    <section className={bare ? "k-sec" : "rounded-2xl border border-white/[0.06] bg-panel/80 p-4 md:p-5"}>
+      {bare ? (
+        <div className="k-head">
+          <div>
+            <p className="k-cap">bonus xp · not scored</p>
+            <h2 className="k-h">
+              to do<i>.</i>
+            </h2>
+          </div>
+        </div>
+      ) : (
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="label">to do</h2>
+          <span className="font-mono text-[11px] text-mute">bonus xp · not scored</span>
+        </div>
+      )}
+      <ul className={bare ? "" : "space-y-1"}>
         {todos.map((t) => {
           const done = local[t.id] ?? t.done;
           const box = (
@@ -33,11 +44,13 @@ export function TodoList({ date, todos, readOnly }: { date: string; todos: Todo[
           const body = (
             <>
               {box}
-              <span className={`strike flex-1 text-sm ${done ? "is-done text-mute" : "text-white/90"}`}>{t.label}</span>
+              <span className={`strike flex-1 ${bare ? "text-[17px] font-medium" : "text-sm"} ${done ? "is-done text-mute" : "text-white/90"}`}>{t.label}</span>
               {t.xp > 0 && <span className={`font-mono text-[11px] ${done ? "text-xp" : "text-mute"}`}>+{t.xp}</span>}
             </>
           );
-          const cls = "flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-white/[0.03]";
+          const cls = bare
+            ? "flex w-full items-center gap-4 border-b border-[#16191d] py-4 text-left hover:bg-white/[0.02]"
+            : "flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-white/[0.03]";
           if (t.id === "meal_prep" || t.id === "letter") {
             return (
               <li key={t.id}>
