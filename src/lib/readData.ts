@@ -6,7 +6,6 @@ import { addDays, todayISO, type ISODate } from "./dates";
 import type { Quote } from "./quotes";
 import {
   badges,
-  candleThemes,
   DEFAULT_READ,
   listening,
   resurface,
@@ -20,7 +19,7 @@ import {
   type Session,
 } from "./read";
 import { owlLines } from "./owl";
-import { carried, gearOf, milestones, monthOf, MY_2027, owlMood, progress, windowOf, type PlanItem } from "./readPlan";
+import { carried, effectiveTarget, gearOf, milestones, monthOf, MY_2027, owlMood, progress, windowOf, type PlanItem } from "./readPlan";
 import { createClient, supabaseConfigured } from "./supabase/server";
 
 export type SpotifyStatus = {
@@ -175,7 +174,10 @@ async function load(): Promise<ReadData> {
 /** Everything the reading room shows, worked out once per request. */
 export const getRead = cache(async () => {
   const data = await load();
-  const { today, books, sessions, highlights, episodes, settings } = data;
+  const { today, sessions, highlights, episodes, settings } = data;
+  // old stored finish dates (work-week / weekend rules) are read through today's rules
+  const books = data.books.map((b) => (b.status === "reading" ? { ...b, target: effectiveTarget(b, data.plan) } : b));
+  data.books = books;
   const reading = books.filter((b) => b.status === "reading").map((b) => ({ book: b, today: todayFor(b, sessions, today) }));
   const marks = badges(books, sessions, highlights, episodes);
   const r = rhythm(books, sessions, today);
@@ -196,7 +198,6 @@ export const getRead = cache(async () => {
     reading,
     rhythm: r,
     badges: marks,
-    candles: candleThemes(marks, r.total),
     resurfaced: resurface(highlights, today, 3),
     lessons: dueTakeaways(data.takeaways, today, 2),
     listen: listening(episodes, settings, today),

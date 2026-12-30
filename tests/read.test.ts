@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { candleThemes, chapter, defaultTarget, readingYear, isReadingDay, listening, readingDays, resurface, review, rhythm, roman, spine, today, type Book, type Highlight, type Session } from "../src/lib/read.ts";
+import { chapter, defaultTarget, readingYear, isReadingDay, listening, readingDays, resurface, review, rhythm, roman, spine, today, type Book, type Highlight, type Session } from "../src/lib/read.ts";
 
 const book = (extra: Partial<Book> = {}): Book => ({
   id: "b", title: "A book", author: null, pages: 300, cover: null, isbn: null, kind: "week", status: "reading",
@@ -85,13 +85,22 @@ test("spines: colour from the title, thickness from the pages", () => {
   assert.ok(spine({ title: "x", pages: 900, kind: "long" }).width > a.width);
 });
 
-test("a started podcast is split over 7 days; candle themes unlock from reading", () => {
+test("a started podcast is split over 7 days; Today shows one episode", () => {
   const e = { id: "p", show: "S", title: "E", cover: null, url: null, minutes: 70, status: "queue" as const, done_on: null, for_run: false, current: 20, started: "2026-12-03", target: "2026-12-09" };
   const l = listening([e], { podcast_goal: 1, podcast_per: "week", year_books: 60 }, "2026-12-05");
   assert.equal(l.plans[0].today.pages, 10); // 50 left over Sat–Wed
   // after 10 minutes today, today's share is done
   const after = listening([{ ...e, current: 30, today_on: "2026-12-05", today_min: 10 }], { podcast_goal: 1, podcast_per: "week", year_books: 60 }, "2026-12-05");
   assert.equal(after.plans[0].today.pages, 0);
-  const th = candleThemes([{ id: "first", earned: true }], 2100);
-  assert.deepEqual(th.filter((t) => t.unlocked).map((t) => t.id), ["beeswax", "taper", "ink"]);
+  // several started: the one on Today is the latest started that isn't finished yet
+  const two = listening(
+    [
+      { ...e, id: "old", started: "2026-12-01" },
+      { ...e, id: "done", started: "2026-12-05", current: 70 },
+      { ...e, id: "new", started: "2026-12-04" },
+    ],
+    { podcast_goal: 1, podcast_per: "week", year_books: 60 },
+    "2026-12-05",
+  );
+  assert.equal(two.one?.episode.id, "new");
 });

@@ -91,3 +91,12 @@ test("book fair: every book finished earns one, bought ones come off", () => {
   assert.deepEqual(fair(7, 3), { earned: 7, bought: 3, left: 4 });
   assert.deepEqual(fair(2, 5), { earned: 2, bought: 5, left: 0 });
 });
+
+test("old stored finish dates are read through today's rules", async () => {
+  const { effectiveTarget } = await import("../src/lib/readPlan.ts");
+  const book = { id: "mc", title: "The Count of Monte Cristo", author: "Dumas", pages: 1240, cover: null, isbn: null, kind: "long" as const, status: "reading" as const, current: 0, started: "2026-12-30", target: "2027-01-02", finished: null, takeaway: null, change: null, sort: 0 };
+  const item = { id: "p", year: 2027, month: 1, slot: "long" as const, title: "The Count of Monte Cristo", author: "Dumas", pages: 1240, book_id: "mc", sort: 0 };
+  assert.equal(effectiveTarget(book, [item]), "2027-01-31");
+  assert.equal(effectiveTarget(book, []), "2027-01-29"); // not on the list: at least a month for a long book
+  assert.equal(effectiveTarget({ ...book, kind: "week", target: "2027-02-20" }, []), "2027-02-20"); // a later target he set stays
+});

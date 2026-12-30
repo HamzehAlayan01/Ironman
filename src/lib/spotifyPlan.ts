@@ -27,7 +27,8 @@ export function planEpisodes(existing: ExEpisode[], incoming: SpEpisode[], today
   for (const e of incoming) {
     const meta = { title: e.title, show: e.show, cover: e.cover, url: e.url, minutes: e.minutes || null, position: e.position };
     const listened = Math.min(e.minutes || e.listened, e.listened);
-    const done = e.fully_played || (e.minutes > 0 && listened >= e.minutes);
+    // within a minute of the end counts as finished (people stop at the outro; Spotify rounds)
+    const done = e.fully_played || (e.minutes > 0 && listened >= Math.max(1, e.minutes - 1));
     const ex = byId.get(e.spotify_id);
     if (!ex) {
       insert.push({

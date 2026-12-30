@@ -254,11 +254,24 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker") — he doesn'
   of today ÷ days to the target; past it, length ÷ 30 or 15 and the date slides. Audiobooks are typed in hours, stored as minutes. Episodes carry `current/started/target/today_on/today_min`
   (started on first log or "start"). Tested in `tests/read.test.ts`.
 - **Reading year:** he started in Dec 2026, so December counts toward 2027 (`readingYear`).
-- **The candle** (`CandleGL.tsx`, three.js, loaded client-only): dark table, wax lit from the flame, shader flame,
-  burns down over an hour; ~30 fps only while lit, still frame under reduced motion. Timer state in localStorage.
-  Themes unlocked by reading, never bought (`candleThemes`): beeswax (start) · crimson taper (first book) · ghost flame
-  (100-page day) · black wax (2,000 pages) · fanous (10 Ramadan reading days) · last ember (5 books in a month). The candle and its themes stayed through the white-nights renovation.
-  Chosen theme in localStorage. Idea for later (his): Strava-like shared reading sessions with friends.
+- **No candle, no timer** (his ask, 30 Dec): the candle timer, its themes and `CandleGL.tsx` are gone, and so is "draw from
+  the pile" (the old work-week/weekend split). Don't bring them back.
+- **Today's hero** (30 Dec): the month's long book from the list (`list.month.rows` slot long) — big floating cover
+  (`.r-hero-cover`, sheen), count-up pages today, a road bar with a glowing head (`.r-head`), one cell per day of its
+  window lit on reading days (`.r-day`), quick log; not started → "start reading it" (`PlanOpen startOnly`). Other
+  reading books sit below it. Icons: `components/ReadIcons.tsx` (monoline, tiny CSS animations `.ri-*`, all off under
+  reduced motion); `RLabel` = section label with an icon; tabs carry icons too.
+- **Old finish dates** (30 Dec bug: "310 pages today" on Monte Cristo — a target stored under the old weekend rule):
+  `effectiveTarget` (readPlan.ts, tested) reads every reading book's target through today's rules — a list book ends
+  with its slot, anything else gets at least the three-a-month length (a later target he set stays).
+- **Listen on Today shows ONE episode** (his ask): `listening().one` = the latest started, unfinished; "+ n more started"
+  links to the listen page. An episode heard to the end but never marked done counts as done (`heard`); the Spotify sync
+  treats "within a minute of the end" as finished.
+- **Book search** (`/api/read/books`): Open Library + Google Books together, merged, de-duplicated and ranked (exact
+  title, edition count; summaries/study guides/colouring/manga pushed out). **Covers are never chosen for him** (his ask:
+  "I've never seen this cover"): `CoverPicker` shows the real editions' covers (`/api/read/covers`: Open Library work
+  editions, English first + Google Books), the plain typeset cover (`Cover large`, sized with container units), or a
+  pasted https link; "change cover" on every book page (`setCover`).
 - Tables `read_settings`, `read_books`, `read_sessions`, `read_highlights` (spaced resurfacing: keep ×2.5, again → 1 day;
   3 a day on Today), `read_episodes` (podcast queue, "for a run" ones come up on Fridays). Writes in
   `src/app/read/actions.ts`, UI in `components/ReadForms.tsx` + `ReadBits.tsx`.
@@ -282,7 +295,7 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker") — he doesn'
   `/api/spotify/playlists`), never server actions — actions run one at a time, so a sync used to hold up every log.
   Sync writes only changed rows, in parallel, and refreshes the page only if something changed. The Listen page no
   longer calls Spotify while rendering. Logging is optimistic (`LogReading` + `useOptimistic`) and writes the session and
-  the book together. The 3D candle only starts when lit or while picking a theme; unlit it's a CSS drawing.
+  the book together.
 
 ## The cello room (`/cello`, live 14 Dec 2026)
 

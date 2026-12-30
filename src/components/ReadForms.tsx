@@ -1,8 +1,9 @@
 "use client";
 
-import dynamic from "next/dynamic";
+
 import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import {
+  setCover,
   addBook,
   addEpisode,
   addHighlight,
@@ -23,35 +24,9 @@ import {
   updateBook,
 } from "@/app/read/actions";
 import type { FoundBook } from "@/app/api/read/books/route";
+import type { CoverChoice } from "@/app/api/read/covers/route";
 import type { FoundEpisode, FoundShow } from "@/app/api/read/podcasts/route";
-import type { Book, BookKind, CandleTheme, ReadSettings } from "@/lib/read";
-
-const CandleGL = dynamic(() => import("./CandleGL"), { ssr: false, loading: () => <span className="block h-full w-full" /> });
-const THEME_KEY = "read.candle.theme";
-
-/** The unlit candle, drawn without WebGL (the 3D one only starts when it's lit). Colours match CandleGL's LOOKS. */
-const UNLIT: Record<string, { wax: string; w: number; h: number; base: string }> = {
-  beeswax: { wax: "#e3d2b4", w: 26, h: 62, base: "#2a1c18" },
-  taper: { wax: "#7a1527", w: 12, h: 84, base: "#8a6a3a" },
-  ghost: { wax: "#d8dae3", w: 24, h: 58, base: "#2a1c18" },
-  ink: { wax: "#151013", w: 28, h: 54, base: "#2a1c18" },
-  fanous: { wax: "#efe2c8", w: 14, h: 32, base: "#8a6a3a" },
-  ember: { wax: "#e9dcc4", w: 36, h: 14, base: "#9a9a9e" },
-};
-
-function UnlitCandle({ theme }: { theme: string }) {
-  const u = UNLIT[theme] ?? UNLIT.beeswax;
-  return (
-    <span className="absolute inset-0 flex flex-col items-center justify-end pb-7" aria-hidden>
-      <span className="mb-[-1px] h-2.5 w-[2px] rounded-full bg-[#1b120e]" />
-      <span
-        className="rounded-t-[3px]"
-        style={{ width: u.w, height: u.h, background: `linear-gradient(90deg, rgba(0,0,0,.55), ${u.wax} 40%, rgba(0,0,0,.35)), ${u.wax}`, opacity: 0.55 }}
-      />
-      <span className="h-1.5 rounded-sm" style={{ width: u.w * 2 + 10, background: u.base, opacity: 0.6 }} />
-    </span>
-  );
-}
+import type { Book, BookKind, ReadSettings } from "@/lib/read";
 
 export const rInput =
   "w-full rounded-xl border border-lilac/10 bg-black/25 px-3 py-2.5 text-base font-semibold text-snow outline-none placeholder:text-snow/30 focus:border-lamp/70";
@@ -187,152 +162,6 @@ export function FinishCard({ book }: { book: Pick<Book, "id" | "title" | "author
   );
 }
 
-// ------------------------------------------------------------------ the candle (reading timer)
-
-const TIMER = "read.timer";
-type Timer = { bookId: string; start: number };
-
-function readTimer(): Timer | null {
-  try {
-    const v = JSON.parse(localStorage.getItem(TIMER) ?? "null");
-    return v && typeof v.bookId === "string" ? v : null;
-  } catch {
-    return null;
-  }
-}
-
-/** A candle that burns down over an hour. Survives closing the app; stop asks where you got to. */
-export function Candle({ book, themes = [] }: { book: Book; themes?: CandleTheme[] }) {
-  const [t, setT] = useState<Timer | null>(null);
-  const [now, setNow] = useState(() => Date.now());
-  const [stopAt, setStopAt] = useState<number | null>(null);
-  const [page, setPage] = useState("");
-  const { pending, run, note } = useAction();
-  const [theme, setTheme] = useState("beeswax");
-  const [picking, setPicking] = useState(false);
-  useEffect(() => {
-    setT(readTimer());
-    try {
-      const v = localStorage.getItem(THEME_KEY);
-      if (v && themes.some((x) => x.id === v && x.unlocked)) setTheme(v);
-    } catch {}
-  }, [themes]);
-  const choose = (id: string) => {
-    setTheme(id);
-    setPicking(false);
-    try {
-      localStorage.setItem(THEME_KEY, id);
-    } catch {}
-  };
-  useEffect(() => {
-    if (!t || stopAt) return;
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, [t, stopAt]);
-  const mine = t?.bookId === book.id;
-  const other = t && !mine;
-  const elapsed = mine ? Math.max(0, (stopAt ?? now) - t!.start) : 0;
-  const mins = Math.floor(elapsed / 60000);
-  const secs = Math.floor((elapsed % 60000) / 1000);
-  const burn = Math.min(1, elapsed / 3_600_000);
-  const start = () => {
-    const v = { bookId: book.id, start: Date.now() };
-    try {
-      localStorage.setItem(TIMER, JSON.stringify(v));
-    } catch {}
-    setT(v);
-    setNow(Date.now());
-    setStopAt(null);
-  };
-  const clear = () => {
-    try {
-      localStorage.removeItem(TIMER);
-    } catch {}
-    setT(null);
-    setStopAt(null);
-    setPage("");
-  };
-  if (other) return <p className="font-mono text-[11px] text-snow/40">the candle is lit on another book</p>;
-  return (
-    <div className="flex items-end gap-4">
-      <div className="relative h-44 w-28 shrink-0 overflow-hidden rounded-xl bg-[radial-gradient(70%_60%_at_50%_45%,#1c2140_0%,#080a14_80%)]">
-        {mine || picking ? <CandleGL theme={theme} lit={!!mine && !stopAt} burn={mine ? burn : 0} /> : <UnlitCandle theme={theme} />}
-        {themes.length > 1 && (
-          <button
-            className="absolute bottom-1.5 right-1.5 rounded-full bg-black/50 px-2 py-0.5 font-mono text-[9px] text-snow/60 hover:text-snow"
-            onClick={() => setPicking(!picking)}
-            aria-label="change the candle"
-          >
-            {themes.find((x) => x.id === theme)?.name.toLowerCase() ?? "candle"} ▾
-          </button>
-        )}
-      </div>
-      <div className="min-w-0 flex-1 space-y-2">
-        {picking && (
-          <ul className="space-y-1">
-            {themes.map((x) => (
-              <li key={x.id}>
-                <button
-                  disabled={!x.unlocked}
-                  onClick={() => choose(x.id)}
-                  className={`w-full rounded-lg px-2 py-1 text-left text-xs transition ${x.id === theme ? "bg-lamp/30 text-snow" : x.unlocked ? "text-snow/80 hover:bg-snow/5" : "text-snow/35"}`}
-                  title={x.how}
-                >
-                  {x.unlocked ? x.name : `◌ ${x.name} — ${x.how}`}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        {!mine && (
-          <button className={ghost} onClick={start}>
-            light the candle · start reading
-          </button>
-        )}
-        {mine && !stopAt && (
-          <>
-            <div className="font-mono text-2xl tabular-nums text-snow">
-              {mins}:{String(secs).padStart(2, "0")}
-            </div>
-            <button className={ghost} onClick={() => setStopAt(Date.now())}>
-              blow it out
-            </button>
-          </>
-        )}
-        {mine && stopAt && (
-          <form
-            className="space-y-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const p = Number(page);
-              const minutes = Math.max(1, Math.round(elapsed / 60000));
-              run(() => logReading(book.id, p > book.current ? { page: Math.min(p, book.pages), minutes } : { pages: 0, minutes }), `${minutes} min logged`, clear);
-            }}
-          >
-            <p className="font-mono text-xs text-snow/60">{Math.max(1, Math.round(elapsed / 60000))} minutes. Where did you get to?</p>
-            <div className="flex gap-2">
-              <input
-                className={`${rInput} !py-2 tabular-nums`}
-                inputMode="numeric"
-                placeholder={`${unit(book) === "min" ? "minute" : "page"} now`}
-                value={page}
-                onChange={(e) => setPage(e.target.value.replace(/\D/g, ""))}
-              />
-              <button className={`${rBtn} !py-2`} disabled={pending}>
-                save
-              </button>
-            </div>
-            <button type="button" className="font-mono text-[11px] text-snow/40 hover:text-snow" onClick={clear}>
-              discard
-            </button>
-          </form>
-        )}
-        {note}
-      </div>
-    </div>
-  );
-}
-
 // ------------------------------------------------------------------ adding books
 
 function kindFor(pages: number | null): BookKind {
@@ -392,6 +221,77 @@ function Scanner({ onIsbn, onClose }: { onIsbn: (isbn: string) => void; onClose:
   );
 }
 
+/**
+ * Pick a cover from the book's real editions (Open Library + Google Books), the plain typeset cover, or a pasted link.
+ * Nothing is chosen for him.
+ */
+export function CoverPicker({ title, author, current, onPick }: { title: string; author: string | null; current: string | null; onPick: (url: string | null) => void }) {
+  const [covers, setCovers] = useState<CoverChoice[] | null>(null);
+  const [link, setLink] = useState("");
+  useEffect(() => {
+    if (!title.trim()) return;
+    let live = true;
+    setCovers(null);
+    fetch(`/api/read/covers?title=${encodeURIComponent(title)}&author=${encodeURIComponent(author ?? "")}`)
+      .then((r) => r.json())
+      .then((j: { covers: CoverChoice[] }) => live && setCovers(j.covers ?? []))
+      .catch(() => live && setCovers([]));
+    return () => {
+      live = false;
+    };
+  }, [title, author]);
+  return (
+    <div className="space-y-2">
+      <div className="r-label">pick a cover</div>
+      <div className="flex gap-2 overflow-x-auto pb-2">
+        <button
+          type="button"
+          onClick={() => onPick(null)}
+          className={`flex h-28 w-[4.6rem] shrink-0 flex-col justify-between rounded-sm bg-bridge p-1.5 text-left transition ${!current ? "ring-2 ring-lamp" : "opacity-80 hover:opacity-100"}`}
+        >
+          <span className="line-clamp-4 font-serif text-[10px] leading-tight text-snow">{title}</span>
+          <span className="font-mono text-[8px] text-snow/60">plain</span>
+        </button>
+        {covers === null && <span className="self-center font-mono text-[11px] text-snow/45">finding its editions…</span>}
+        {covers?.map((c) => (
+          <button
+            key={c.url}
+            type="button"
+            title={c.from}
+            onClick={() => onPick(c.url)}
+            className={`h-28 w-[4.6rem] shrink-0 overflow-hidden rounded-sm transition ${current === c.url ? "ring-2 ring-lamp" : "opacity-85 hover:opacity-100"}`}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={c.url} alt="" loading="lazy" className="h-full w-full object-cover" onError={(e) => ((e.currentTarget.parentElement as HTMLElement).style.display = "none")} />
+          </button>
+        ))}
+        {covers?.length === 0 && <span className="self-center font-mono text-[11px] text-snow/45">no editions found — plain, or paste a link</span>}
+      </div>
+      <div className="flex gap-2">
+        <input className={`${rInput} !py-2 !text-sm`} placeholder="or paste an image link (https://…)" value={link} onChange={(e) => setLink(e.target.value)} />
+        <button type="button" className={ghost} disabled={!/^https:\/\//.test(link)} onClick={() => (onPick(link), setLink(""))}>
+          use
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** On a book's page: change its cover. */
+export function ChangeCover({ book }: { book: Pick<Book, "id" | "title" | "author" | "cover"> }) {
+  const { pending, run, note } = useAction();
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="space-y-2">
+      <button className={ghost} onClick={() => setOpen(!open)} disabled={pending}>
+        {open ? "close covers" : "change cover"}
+      </button>
+      {open && <CoverPicker title={book.title} author={book.author} current={book.cover} onPick={(url) => run(() => setCover(book.id, url), "Cover changed", () => setOpen(false))} />}
+      {note}
+    </div>
+  );
+}
+
 export function AddBook() {
   const { pending, run, note } = useAction();
   const [q, setQ] = useState("");
@@ -400,6 +300,7 @@ export function AddBook() {
   const [scan, setScan] = useState(false);
   const [canScan, setCanScan] = useState(false);
   const [f, setF] = useState({ title: "", author: "", pages: "", cover: "", isbn: "", kind: "week" as BookKind, start: false });
+  const [picked, setPicked] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => setCanScan(typeof window !== "undefined" && !!window.BarcodeDetector), []);
   const search = async (params: string) => {
@@ -417,7 +318,9 @@ export function AddBook() {
     }
   };
   const pick = (b: FoundBook) => {
-    setF({ title: b.title, author: b.author ?? "", pages: b.pages ? String(b.pages) : "", cover: b.cover ?? "", isbn: b.isbn ?? "", kind: kindFor(b.pages), start: false });
+    // no cover is chosen for him: the picker below shows the real editions
+    setF({ title: b.title, author: b.author ?? "", pages: b.pages ? String(b.pages) : "", cover: "", isbn: b.isbn ?? "", kind: kindFor(b.pages), start: false });
+    setPicked(true);
     setResults(null);
   };
   return (
@@ -478,12 +381,18 @@ export function AddBook() {
         action={(fd) =>
           run(() => addBook(fd), f.start ? "On the desk" : "On the pile", () => {
             setF({ title: "", author: "", pages: "", cover: "", isbn: "", kind: "week", start: false });
+            setPicked(false);
             setQ("");
           })
         }
         className="grid grid-cols-6 gap-2"
       >
         <input type="hidden" name="cover" value={f.cover} />
+        {f.title && picked && (
+          <div className="col-span-6">
+            <CoverPicker title={f.title} author={f.author || null} current={f.cover || null} onPick={(url) => setF((x) => ({ ...x, cover: url ?? "" }))} />
+          </div>
+        )}
         <input type="hidden" name="isbn" value={f.isbn} />
         <input name="title" className={`${rInput} col-span-6`} placeholder="title" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} required />
         <input name="author" className={`${rInput} col-span-4`} placeholder="author" value={f.author} onChange={(e) => setF({ ...f, author: e.target.value })} />
@@ -516,7 +425,7 @@ export function AddBook() {
         <div className="col-span-6 flex flex-wrap gap-1.5">
           {(["week", "long", "audio"] as BookKind[]).map((k) => (
             <button type="button" key={k} className={chip(f.kind === k)} onClick={() => setF({ ...f, kind: k, pages: k === f.kind ? f.pages : "" })}>
-              {k === "week" ? "work-week" : k === "long" ? "weekend (long)" : "audiobook"}
+              {k === "week" ? "short book" : k === "long" ? "long book" : "audiobook"}
             </button>
           ))}
         </div>
@@ -579,8 +488,8 @@ export function BookActions({ book }: { book: Book }) {
           <input name="author" className={`${rInput} col-span-4`} defaultValue={book.author ?? ""} placeholder="author" />
           <input name="pages" className={`${rInput} col-span-2`} defaultValue={book.pages} inputMode="numeric" required />
           <select name="kind" className={`${rInput} col-span-3`} defaultValue={book.kind}>
-            <option value="week">work-week</option>
-            <option value="long">weekend (long)</option>
+            <option value="week">short book</option>
+            <option value="long">long book</option>
             <option value="audio">audiobook</option>
           </select>
           <input name="target" type="date" className={`${rInput} col-span-3`} defaultValue={book.target ?? ""} aria-label="finish by" />
@@ -588,45 +497,6 @@ export function BookActions({ book }: { book: Book }) {
             save
           </button>
         </form>
-      )}
-      {note}
-    </div>
-  );
-}
-
-/** "Draw a book": a random pick from the pile, for the work week or the weekend. */
-export function DrawBook({ pile }: { pile: Pick<Book, "id" | "title" | "author" | "kind" | "pages">[] }) {
-  const { pending, run, note } = useAction();
-  const [pick, setPick] = useState<(typeof pile)[number] | null>(null);
-  const draw = (k: BookKind) => {
-    const list = pile.filter((b) => b.kind === k);
-    const others = list.filter((b) => b.id !== pick?.id);
-    const from = others.length ? others : list;
-    setPick(from.length ? from[Math.floor(Math.random() * from.length)] : null);
-  };
-  if (!pile.length) return <p className="font-mono text-xs text-snow/50">The pile is empty — add a book.</p>;
-  return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap gap-2">
-        <button className={ghost} onClick={() => draw("week")}>
-          draw a work-week book
-        </button>
-        <button className={ghost} onClick={() => draw("long")}>
-          draw a weekend book
-        </button>
-      </div>
-      {pick && (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-lamp/30 bg-bridge/20 p-3">
-          <span className="min-w-0">
-            <span className="block truncate font-serif text-lg italic text-snow">{pick.title}</span>
-            <span className="font-mono text-[11px] text-snow/50">
-              {pick.author ?? "—"} · {pick.pages} p
-            </span>
-          </span>
-          <button className={rBtn} disabled={pending} onClick={() => run(() => startBook(pick.id), "On the desk", () => setPick(null))}>
-            start it
-          </button>
-        </div>
       )}
       {note}
     </div>

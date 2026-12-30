@@ -88,6 +88,11 @@ export async function addBook(form: FormData) {
   });
 }
 
+/** A cover he picked (https only), or null for the plain typeset cover. */
+export async function setCover(id: string, url: string | null) {
+  return run(({ db }) => db.from("read_books").update({ cover: url ? httpsOrNull(url) : null }).eq("id", uuid(id)));
+}
+
 export async function startBook(id: string) {
   return run(async ({ db }) => {
     const { data, error } = await db.from("read_books").select("kind,pages").eq("id", uuid(id)).single();

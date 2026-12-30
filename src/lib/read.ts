@@ -246,8 +246,12 @@ export function review(h: Pick<Highlight, "interval">, keep: boolean, date: ISOD
 export function listening(episodes: Episode[], s: ReadSettings, date: ISODate) {
   // weeks run Sat → Fri, like 42k
   const start = s.podcast_per === "week" ? addDays(date, -((dow(date) + 1) % 7)) : `${date.slice(0, 7)}-01`;
-  const doneIn = episodes.filter((e) => e.status === "done" && e.done_on && e.done_on >= start && e.done_on <= date).length;
-  const queue = episodes.filter((e) => e.status === "queue");
+  // an episode listened to the end but never marked done (e.g. it left the Spotify playlist first) counts as done
+  const heard = (e: Episode) => e.status === "queue" && !!e.minutes && e.current >= e.minutes;
+  const doneIn = episodes.filter((e) =>
+    e.status === "done" ? !!e.done_on && e.done_on >= start && e.done_on <= date : heard(e) && !!e.today_on && e.today_on >= start && e.today_on <= date,
+  ).length;
+  const queue = episodes.filter((e) => e.status === "queue" && !heard(e));
   const playing = queue.filter((e) => e.started);
   const next = queue.find((e) => e.for_run && dow(date) === 5) ?? playing[0] ?? queue[0] ?? null;
   // each started episode is split over its 7 days, like an audiobook
@@ -257,7 +261,10 @@ export function listening(episodes: Episode[], s: ReadSettings, date: ISODate) {
       episode: e,
       today: today(episodeAsBook(e), e.today_on === date && e.today_min ? [{ id: "t", book_id: e.id, date, pages: e.today_min, minutes: e.today_min }] : [], date),
     }));
-  return { start, done: doneIn, goal: s.podcast_goal, met: doneIn >= s.podcast_goal, queue, next, longRun: dow(date) === 5, plans };
+  // Today shows ONE episode (his ask, 30 Dec): the latest one he started that isn't finished; else the next in the queue
+  const unfinished = plans.filter((p) => p.episode.current < (p.episode.minutes ?? Infinity));
+  const one = [...unfinished].sort((a, b) => (b.episode.started ?? "").localeCompare(a.episode.started ?? "") || b.episode.current - a.episode.current)[0] ?? null;
+  return { start, done: doneIn, goal: s.podcast_goal, met: doneIn >= s.podcast_goal, queue, next, longRun: dow(date) === 5, plans, one };
 }
 
 /** An episode, seen as a 7-day audiobook (pages = minutes). `current` already includes today's listening. */
@@ -267,21 +274,6 @@ export function episodeAsBook(e: Episode): Book {
     status: e.status === "done" ? "done" : "reading", current: e.current, started: e.started, target: e.target, finished: e.done_on,
     takeaway: null, change: null, sort: 0,
   };
-}
-
-// ---------------------------------------------------------------- the candle's themes (unlocked by reading, never bought)
-
-export type CandleTheme = { id: string; name: string; how: string; unlocked: boolean };
-export function candleThemes(marks: { id: string; earned: boolean }[], totalPages: number): CandleTheme[] {
-  const has = (id: string) => marks.some((m) => m.id === id && m.earned);
-  return [
-    { id: "beeswax", name: "Beeswax", how: "Yours from the first page", unlocked: true },
-    { id: "taper", name: "Crimson taper", how: "Finish your first book", unlocked: has("first") },
-    { id: "ghost", name: "Ghost flame", how: "Read 100 pages in a day", unlocked: has("p100") },
-    { id: "ink", name: "Black wax", how: "Reach chapter III (2,000 pages)", unlocked: totalPages >= 2000 },
-    { id: "fanous", name: "Fanous", how: "Read 10 days in Ramadan", unlocked: has("ramadan") },
-    { id: "ember", name: "Last ember", how: "Five books in one month", unlocked: has("five") },
-  ];
 }
 
 // ---------------------------------------------------------------- the shelf

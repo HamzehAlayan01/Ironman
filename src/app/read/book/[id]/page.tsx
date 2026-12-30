@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Notebook, PlanOpen, Takeaways, ToBonus } from "@/components/BookNotebook";
 import { Cover } from "@/components/ReadBits";
-import { BookActions, HighlightActions, HighlightForm, LogReading } from "@/components/ReadForms";
+import { BookActions, ChangeCover, HighlightActions, HighlightForm, LogReading } from "@/components/ReadForms";
 import { fmtDay } from "@/lib/dates";
 import { bookStats, forLabels, guessMode, phaseOf } from "@/lib/notebook";
 import { KIND_LABEL } from "@/lib/read";
@@ -74,7 +74,7 @@ export default async function BookPage({ params, searchParams }: { params: Promi
       {/* where you're at */}
       <section className="r-card p-5 md:p-6">
         <div className="flex gap-4">
-          <Cover book={book} className="h-36 w-24 shrink-0" />
+          <Cover book={book} className="h-40 w-[6.6rem] shrink-0" large={!book.cover} />
           <div className="min-w-0 flex-1">
             <div className="r-label">{slot ? `${book.kind === "audio" ? "audiobook · " : ""}${slot}` : KIND_LABEL[book.kind]}</div>
             <h1 className="mt-1 font-serif text-3xl leading-tight text-snow md:text-4xl">{title}</h1>
@@ -113,8 +113,9 @@ export default async function BookPage({ params, searchParams }: { params: Promi
             <LogReading book={book} />
           </div>
         )}
-        <div className="mt-4 flex flex-wrap items-center gap-3">
+        <div className="mt-4 flex flex-wrap items-start gap-3">
           <BookActions book={book} />
+          <ChangeCover book={book} />
           {!item && <ToBonus bookId={book.id} demo={demo} />}
         </div>
       </section>

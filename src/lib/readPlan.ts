@@ -4,7 +4,7 @@
 // and change the scene. Kind on purpose, like the rest of the room: a pace word, never red.
 
 import { addDays, type ISODate } from "./dates.ts";
-import type { Book, BookKind, Session } from "./read.ts";
+import { defaultTarget, type Book, type BookKind, type Session } from "./read.ts";
 
 export type PlanSlot = "long" | "short" | "bonus";
 export type PlanItem = {
@@ -249,4 +249,20 @@ export function fair(booksFinished: number, bought: number) {
   const earned = Math.max(0, booksFinished);
   const spent = Math.max(0, bought);
   return { earned, bought: spent, left: Math.max(0, earned - spent) };
+}
+
+
+/**
+ * The finish date a reading book is measured against. Targets stored under the old rules (work-week / weekend windows,
+ * before 29 Dec) can sit days away — that's how a 1,240-page book showed "310 pages today". A list book follows its
+ * slot (long → the month's end, short → its half); anything else gets at least the three-a-month length.
+ */
+export function effectiveTarget(book: Book, plan: PlanItem[]): ISODate | null {
+  if (book.status !== "reading") return book.target;
+  const item = plan.find((p) => linkFor(p, [book])?.id === book.id && p.slot !== "bonus");
+  const w = item ? windowOf(item) : null;
+  if (w && (!book.started || w.end >= book.started)) return w.end;
+  const min = book.started ? defaultTarget(book.started, book.kind, book.pages) : null;
+  if (!book.target) return min;
+  return min && min > book.target ? min : book.target;
 }

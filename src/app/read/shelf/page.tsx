@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Cover, Spine } from "@/components/ReadBits";
-import { AddBook, BookActions, DrawBook, FinishCard } from "@/components/ReadForms";
+import { AddBook, BookActions, FinishCard } from "@/components/ReadForms";
 import { fmtShort } from "@/lib/dates";
 import { KIND_LABEL, readingYear } from "@/lib/read";
 import { getRead } from "@/lib/readData";
@@ -8,7 +8,7 @@ import { getRead } from "@/lib/readData";
 export const metadata = { title: "shelf · read" };
 
 export default async function Shelf() {
-  const { data, badges, rhythm, candles } = await getRead();
+  const { data, badges, rhythm } = await getRead();
   const { books, settings, today } = data;
   const desk = books.filter((b) => b.status === "reading");
   const pile = books.filter((b) => b.status === "queue");
@@ -25,10 +25,7 @@ export default async function Shelf() {
           <AddBook />
         </section>
 
-        <section className="r-card p-5">
-          <div className="r-label mb-3">draw from the pile</div>
-          <DrawBook pile={pile} />
-        </section>
+        
 
         <section className="r-card p-5">
           <div className="flex items-baseline justify-between">
@@ -158,15 +155,6 @@ export default async function Shelf() {
                 <div className={`font-mono text-lg font-bold ${b.earned ? "text-lilac" : "text-snow/40"}`}>{b.code}</div>
                 <div className="mt-1 text-xs text-snow/85">{b.name}</div>
                 <div className="font-mono text-[10px] text-snow/40">{b.desc}</div>
-              </li>
-            ))}
-          </ul>
-          <div className="r-label mt-5">candles</div>
-          <ul className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {candles.map((c) => (
-              <li key={c.id} className={`rounded-xl border px-3 py-2 ${c.unlocked ? "border-lamp/40 bg-bridge/20" : "border-lilac/10 opacity-50"}`}>
-                <div className="text-xs text-snow/90">{c.name}</div>
-                <div className="font-mono text-[10px] text-snow/45">{c.unlocked ? "lit on today's books" : c.how}</div>
               </li>
             ))}
           </ul>

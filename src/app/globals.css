@@ -520,18 +520,7 @@ input[type="date"] {
 .owl-bob { animation: owl-bob 4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .owl-eye, .owl-bob { animation: none !important; } }
 
-/* the reading timer: a candle that burns down over an hour */
-.candle { position: relative; width: 18px; border-radius: 3px 3px 2px 2px; background: linear-gradient(90deg, #d9cbb6, #efe6d8 45%, #c9b9a2); transition: height 1s linear; }
-.candle::before { content: ""; position: absolute; left: 50%; top: -7px; width: 2px; height: 7px; background: #2a1a14; transform: translateX(-50%); }
-.flame {
-  position: absolute; left: 50%; top: -26px; width: 12px; height: 20px; transform: translateX(-50%);
-  border-radius: 50% 50% 45% 45% / 60% 60% 40% 40%;
-  background: radial-gradient(60% 70% at 50% 70%, #fff4d6 0%, #f2b25a 45%, rgb(138 44 58 / 0.0) 75%);
-  filter: drop-shadow(0 0 10px rgb(242 178 90 / 0.55));
-  animation: flame 2.4s ease-in-out infinite;
-}
-@keyframes flame { 0%, 100% { transform: translateX(-50%) scale(1, 1) rotate(-1deg); } 50% { transform: translateX(-50%) scale(0.92, 1.06) rotate(2deg); } }
-@media (prefers-reduced-motion: reduce) { .flame, .r-fill { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .r-fill { animation: none !important; } }
 
 
 /* ---------------------------------------------------------------- the cello room: "burnt wood" (his pick, 14 Dec)
@@ -772,3 +761,49 @@ html[data-life-veil="on"] .l-veil:hover, html[data-life-veil="on"] .l-veil:focus
 @keyframes l-ink { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
 .l-ink { animation: l-ink 0.6s ease both; }
 @media (prefers-reduced-motion: reduce) { .l-ink { animation: none; } }
+
+/* ---------------------------------------------------------------- read room: icons + the month's long book (30 Dec) */
+@keyframes ri-flame { 0%, 100% { opacity: 1; transform: scale(1); } 45% { opacity: 0.75; transform: scale(0.85); } }
+.ri-flame { transform-origin: 12px 10.5px; animation: ri-flame 2.2s ease-in-out infinite; color: var(--color-lamp); }
+@keyframes ri-wave { 0%, 100% { transform: scaleY(0.5); } 50% { transform: scaleY(1.2); } }
+.ri-wave path { transform-box: fill-box; transform-origin: center; animation: ri-wave 1.1s ease-in-out infinite; }
+.ri-wave path:nth-child(2) { animation-delay: 0.18s; }
+.ri-wave path:nth-child(3) { animation-delay: 0.36s; }
+@keyframes ri-page { 0%, 70%, 100% { opacity: 0; } 80%, 92% { opacity: 1; } }
+.ri-page { animation: ri-page 5s ease-in-out infinite; }
+@keyframes ri-rays { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+.ri-rays { animation: ri-rays 2.6s ease-in-out infinite; }
+
+.r-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  border: 1px solid rgb(255 180 61 / 0.28);
+  background:
+    radial-gradient(70% 90% at 12% 10%, rgb(255 180 61 / 0.16), transparent 60%),
+    radial-gradient(60% 80% at 100% 100%, rgb(255 138 179 / 0.12), transparent 60%),
+    linear-gradient(160deg, rgb(58 70 176 / 0.55), rgb(21 26 74 / 0.85) 55%, rgb(10 13 38 / 0.9));
+  box-shadow: 0 30px 80px -40px rgb(255 180 61 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
+@keyframes r-float { 0%, 100% { transform: translateY(0) rotate(-1.2deg); } 50% { transform: translateY(-6px) rotate(-0.4deg); } }
+.r-hero-cover { animation: r-float 7s ease-in-out infinite; filter: drop-shadow(0 24px 30px rgb(0 0 0 / 0.55)); }
+.r-hero-cover::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.22) 50%, transparent 65%);
+  background-size: 250% 100%; animation: r-sheen 6s ease-in-out 1s infinite;
+}
+@keyframes r-sheen { 0% { background-position: 150% 0; } 40%, 100% { background-position: -100% 0; } }
+@keyframes r-rise { from { opacity: 0; transform: translateY(14px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+.r-rise { animation: r-rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.r-rise-2 { animation-delay: 0.12s; }
+.r-rise-3 { animation-delay: 0.24s; }
+@keyframes r-grow { from { transform: scaleX(0); } }
+.r-grow { transform-origin: left; animation: r-grow 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) 0.3s both; }
+@keyframes r-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgb(255 180 61 / 0.6); } 50% { box-shadow: 0 0 0 7px rgb(255 180 61 / 0); } }
+.r-head { animation: r-pulse 2.4s ease-in-out infinite; }
+.r-day { height: 18px; border-radius: 3px; background: rgb(243 240 255 / 0.07); }
+.r-day.read { background: linear-gradient(180deg, var(--color-lamp), #e07b12); box-shadow: 0 0 8px rgb(255 180 61 / 0.45); }
+.r-day.today { outline: 1.5px solid var(--color-snow); outline-offset: 1px; }
+@media (prefers-reduced-motion: reduce) {
+  .ri-flame, .ri-wave path, .ri-page, .ri-rays, .r-hero-cover, .r-hero-cover::after, .r-rise, .r-grow, .r-head { animation: none !important; }
+}
