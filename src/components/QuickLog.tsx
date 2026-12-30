@@ -192,7 +192,7 @@ export function QuickLog({ initial, plan, readOnly }: { initial: DayLog; plan: D
                 {chip.text}
               </span>
             )}
-            <p className="text-[64px] font-black leading-[0.8] tracking-[-0.06em] tabular-nums md:text-[104px]" style={{ color }}>
+            <p className="text-[48px] font-black leading-[0.85] tracking-[-0.055em] tabular-nums md:text-[68px]" style={{ color }}>
               {score}
               <span className="text-[0.32em] tracking-[-0.02em] text-[#4b535c]">/{HABIT_COUNT}</span>
             </p>

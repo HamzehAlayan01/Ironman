@@ -44,12 +44,12 @@ export function TodoList({ date, todos, readOnly, bare }: { date: string; todos:
           const body = (
             <>
               {box}
-              <span className={`strike flex-1 ${bare ? "text-[17px] font-medium" : "text-sm"} ${done ? "is-done text-mute" : "text-white/90"}`}>{t.label}</span>
+              <span className={`strike flex-1 ${bare ? "text-[15px] font-medium" : "text-sm"} ${done ? "is-done text-mute" : "text-white/90"}`}>{t.label}</span>
               {t.xp > 0 && <span className={`font-mono text-[11px] ${done ? "text-xp" : "text-mute"}`}>+{t.xp}</span>}
             </>
           );
           const cls = bare
-            ? "flex w-full items-center gap-4 border-b border-[#16191d] py-4 text-left hover:bg-white/[0.02]"
+            ? "flex w-full items-center gap-4 border-b border-[#16191d] py-3.5 text-left hover:bg-white/[0.02]"
             : "flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-white/[0.03]";
           if (t.id === "meal_prep" || t.id === "letter") {
             return (

@@ -85,7 +85,7 @@ export function ReviewCard({ r, open, bare }: { r: WeeklyReview; open: boolean; 
           </div>
           <div className="col-span-2 border-t border-[#16191d] !pl-0 lg:col-span-1 lg:border-t-0 lg:!pl-5">
             <p className="k-cap">one suggestion</p>
-            <p className="mt-3 text-[26px] font-extrabold leading-[1.05] tracking-[-0.035em] md:text-[38px]">{s.title}</p>
+            <p className="mt-3 text-[22px] font-extrabold leading-[1.1] tracking-[-0.03em] md:text-[28px]">{s.title}</p>
             <p className="mt-3 max-w-[48ch] text-[15px] text-fog">{s.why}</p>
             {s.focus && <p className="k-note mt-2 !text-fog">{s.focus}</p>}
             {answer ? (

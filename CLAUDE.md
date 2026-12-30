@@ -96,12 +96,13 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker") — he doesn'
   week · phase and days to 42.2 top-left, day arrows + the jump-roping runner top-right, the day's session as one giant
   fitted word along the bottom (`K42Word`: "upper a." / "long run." / "8 km." / "rest."), what it is under it, the
   phase bar as a 3 px edge. Then full-width sections on ink split by hairlines, no cards (`.k-sec`, `.k-head`, `.k-h`,
-  `.k-grid`, `.k-big` in `globals.css`): **habits.** (seven columns, tap to tick; DIET/PROT/STEP — and TRAIN on run-only
-  days — have dashed ticks and tick themselves from the numbers, tapping focuses the number; score huge in the corner,
-  supplements as a row under) → **fuel.** (calories / protein / net carbs as huge numbers you type into, thin coloured
-  bars; weight, steps, energy; carb lookup; notes) → **run.** (only with a planned or logged run) → **the plan.** (a
-  timetable sorted by calendar time) → the quote as a full-width 90s-night band (`QuoteSky where="both"`) → **last
-  week.** (check-in, `ReviewCard bare`) → **to do.** + **closest.** → **you vs you.** + rings → **earned.** → vision.
+  `.k-grid`, `.k-big` in `globals.css`). **Order (his call, 30 Dec): the plan → vision → to do + closest → habits →
+  fuel → run → last week → quote → you vs you → earned**, and smaller type than the first cut (his ask). **the plan.** =
+  a timetable sorted by calendar time; **habits.** = seven columns, tap to tick; DIET/PROT/STEP — and TRAIN on run-only
+  days — have dashed ticks and tick themselves from the numbers, tapping focuses the number; score in the corner,
+  supplements as a row under; **fuel.** = calories / protein / net carbs as big numbers you type into, thin coloured
+  bars; weight, steps, energy; carb lookup; notes; **run.** only with a planned or logged run; the quote is a
+  full-width 90s-night band (`QuoteSky where="both"`); **last week.** = the check-in (`ReviewCard bare`).
   Other pages keep their cards for now (full width up to 1600 px) — they get the same treatment only if he keeps it.
   The old sidebar code (`SideToggle`, `StatusBlock`, `Header`, `PhaseTimeline`) is unused but still in the repo.
 - **No emoji, but colour stays (his ask, 1 Dec):** monoline SVG icons (`components/icons.tsx`) and short mono codes

@@ -139,7 +139,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
             </SummonHood>
           </div>
         </div>
-        <K42Word>
+        <K42Word cap={0.28}>
           {word}
           <i>.</i>
         </K42Word>
@@ -208,12 +208,10 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         {showWhy && (
           <section className="k-sec">
             <p className="k-cap">remember why</p>
-            <p className="mt-4 max-w-[28ch] text-[30px] font-extrabold leading-[1.05] tracking-[-0.035em] md:text-[52px]">{data.settings.why_text}</p>
+            <p className="mt-4 max-w-[30ch] text-[24px] font-extrabold leading-[1.1] tracking-[-0.03em] md:text-[36px]">{data.settings.why_text}</p>
             <p className="k-note mt-4">{yesterdayMissed ? "Yesterday slipped. Never miss twice." : "Low energy is allowed. Skipping isn't. Do the small version."}</p>
           </section>
         )}
-
-        <QuickLog key={date} initial={log} plan={plan} readOnly={future} />
 
         {/* the plan */}
         <section className="k-sec">
@@ -292,23 +290,22 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
           )}
         </section>
 
-        {/* the quote, full width on 90s night */}
-        <figure className="night-quote k-night k-unpad mt-[clamp(64px,8vw,120px)] !rounded-none !border-x-0">
-          <QuoteSky where="both" />
-          <blockquote
-            dir={/[؀-ۿ]/.test(quote.text) ? "rtl" : "ltr"}
-            className={`relative font-bold tracking-tight text-[#eceef8] ${/[؀-ۿ]/.test(quote.text) ? "font-arabic" : "font-mono"} ${quote.text.length < 40 ? "uppercase" : ""}`}
-          >
-            {quote.text}
-          </blockquote>
-          <figcaption className="relative mt-6 flex flex-col items-center gap-4 font-mono text-xs tracking-[0.16em] text-[#9aa6d8]">
-            {quote.by && <span>— {quote.by}</span>}
-            {isToday && <QuoteShuffle date={date} />}
-          </figcaption>
-        </figure>
-
-        {review && (reviewOpen || review.answered) && <ReviewCard r={review} open={reviewOpen} bare />}
-
+        {/* vision */}
+        <section className="k-sec">
+          {vision.length ? (
+            <VisionCard pins={vision.map(({ id, url, board, caption }) => ({ id, url, board, caption }))} />
+          ) : (
+            <Link href="/42k/vision" className="k-head group flex items-end gap-4">
+              <span className="flex items-end gap-3">
+                <Hood pose="stand" size={34} />
+                <span>
+                  <span className="k-cap block">vision board</span>
+                  <span className="font-mono text-sm text-fog group-hover:text-white">pin the physique, the runner, the ironman →</span>
+                </span>
+              </span>
+            </Link>
+          )}
+        </section>
         {/* to do + closest */}
         <div className="grid gap-x-[clamp(32px,5vw,90px)] lg:grid-cols-2">
           {(result?.todos ?? []).length > 0 && <TodoList date={date} todos={result?.todos ?? []} readOnly={future} bare />}
@@ -325,7 +322,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
               {game.nextUp.map((n) => (
                 <div key={n.label} className="k-row py-4">
                   <div className="flex items-baseline justify-between gap-3">
-                    <span className="text-lg font-bold tracking-[-0.02em] md:text-xl">{n.label}</span>
+                    <span className="text-base font-bold tracking-[-0.02em] md:text-lg">{n.label}</span>
                     <span className="k-note">{n.detail} to go</span>
                   </div>
                   <span className="k-rule mt-3 block">
@@ -336,6 +333,25 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
             </section>
           )}
         </div>
+
+        <QuickLog key={date} initial={log} plan={plan} readOnly={future} />
+
+        {review && (reviewOpen || review.answered) && <ReviewCard r={review} open={reviewOpen} bare />}
+
+        {/* the quote, full width on 90s night */}
+        <figure className="night-quote k-night k-unpad mt-[clamp(64px,8vw,120px)] !rounded-none !border-x-0">
+          <QuoteSky where="both" />
+          <blockquote
+            dir={/[؀-ۿ]/.test(quote.text) ? "rtl" : "ltr"}
+            className={`relative font-bold tracking-tight text-[#eceef8] ${/[؀-ۿ]/.test(quote.text) ? "font-arabic" : "font-mono"} ${quote.text.length < 40 ? "uppercase" : ""}`}
+          >
+            {quote.text}
+          </blockquote>
+          <figcaption className="relative mt-6 flex flex-col items-center gap-4 font-mono text-xs tracking-[0.16em] text-[#9aa6d8]">
+            {quote.by && <span>— {quote.by}</span>}
+            {isToday && <QuoteShuffle date={date} />}
+          </figcaption>
+        </figure>
 
         {/* you vs you + rings */}
         <section className="k-sec">
@@ -387,7 +403,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
                   earned<i>.</i>
                 </h2>
               </div>
-              <span className="k-big !text-[clamp(40px,5vw,72px)] text-xp">+{result.points}</span>
+              <span className="k-big !text-[clamp(32px,3.4vw,52px)] text-xp">+{result.points}</span>
             </div>
             <div className="grid gap-x-10 md:grid-cols-2 lg:grid-cols-3">
               {result.breakdown.map((b) => (
@@ -417,22 +433,6 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
           </section>
         )}
 
-        {/* vision */}
-        <section className="k-sec">
-          {vision.length ? (
-            <VisionCard pins={vision.map(({ id, url, board, caption }) => ({ id, url, board, caption }))} />
-          ) : (
-            <Link href="/42k/vision" className="k-head group flex items-end gap-4">
-              <span className="flex items-end gap-3">
-                <Hood pose="stand" size={34} />
-                <span>
-                  <span className="k-cap block">vision board</span>
-                  <span className="font-mono text-sm text-fog group-hover:text-white">pin the physique, the runner, the ironman →</span>
-                </span>
-              </span>
-            </Link>
-          )}
-        </section>
       </div>
     </>
   );
