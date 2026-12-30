@@ -557,7 +557,7 @@ input[type="date"] {
 .bs-floor { position: absolute; left: 50%; transform: translateX(-50%); pointer-events: none; top: calc(var(--cy) + var(--H) * 0.44); width: min(96%, calc(var(--H) * 3.8)); height: calc(var(--H) * 0.26);
   background: radial-gradient(50% 50% at 50% 40%, rgb(48 34 20 / 0.32), rgb(48 34 20 / 0.1) 55%, transparent 72%); }
 .bs-shelf { position: absolute; left: 0; right: 0; z-index: 10; top: calc(var(--cy) - var(--H) / 2 - 50px); height: calc(var(--H) + 100px); perspective: 1400px; perspective-origin: 50% 50%; touch-action: pan-y; user-select: none; }
-@media (pointer: fine) { .bs-shelf { cursor: none; } }
+.bs-bk { cursor: pointer; }
 .bs-stage { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; opacity: 0; }
 .bs.ready .bs-stage { opacity: 1; }
 .bs-bk { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; --ws: calc(var(--H) * var(--f)); --d: calc(var(--H) * 0.667); }

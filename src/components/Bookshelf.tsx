@@ -114,8 +114,7 @@ export function Bookshelf({
   const probe = useRef<HTMLDivElement>(null);
   const nodes = useRef<(HTMLDivElement | null)[]>([]);
   const ring = useRef<HTMLAnchorElement>(null);
-  const cur = useRef<HTMLDivElement>(null);
-  const st = useRef({ s: start, T: start, drag: false, moved: false, x0: 0, T0: 0, mx: 0, my: 0, tx: 0, ty: 0, cx: 0, cy: 0, hover: false });
+  const st = useRef({ s: start, T: start, drag: false, moved: false, x0: 0, T0: 0, mx: 0, my: 0, hover: false });
   const [active, setActive] = useState(start);
   const [cap, setCap] = useState<{ now: Swap; old: Swap | null }>({ now: { i: start, dir: 1, n: 0 }, old: null });
   const [ready, setReady] = useState(false);
@@ -243,14 +242,6 @@ export function Bookshelf({
         ring.current.style.left = `${cxs - d / 2 - 8}px`;
         ring.current.style.top = `${box.top - el.getBoundingClientRect().top + box.height / 2 + H * 0.36}px`;
         ring.current.style.setProperty("--k", String(books[ri]?.state === "reading" ? sstep(Math.max(0, 1 - Math.abs(s.T - s.s) * 3)) : 0));
-      }
-      if (cur.current) {
-        const k16 = 1 - Math.exp(-16 * dt);
-        s.cx += (s.mx - s.cx) * k16;
-        s.cy += (s.my - s.cy) * k16;
-        cur.current.style.transform = `translate(${s.cx}px,${s.cy}px)`;
-        cur.current.classList.toggle("open", onCover);
-        cur.current.classList.toggle("on", s.hover);
       }
       raf = requestAnimationFrame(frame);
     };
@@ -446,15 +437,6 @@ export function Bookshelf({
       {status && <div className="bs-status">{status}</div>}
       {ruler === "pages" ? <PagesRuler b={b} /> : <YearRuler b={b} books={books} todayAt={todayAt ?? 0} onPick={go} />}
 
-      <div ref={cur} className="bs-cur" aria-hidden>
-        <div className="rg" />
-        <div className="dt" />
-        <div className="lb">
-          OPEN
-          <br />
-          افتح
-        </div>
-      </div>
     </section>
   );
 }

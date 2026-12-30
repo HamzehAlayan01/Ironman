@@ -218,7 +218,7 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker") — he doesn'
   `tests/shelf.test.ts`): books on a curved arc receding into depth (spines smaller/darker/tighter toward the edges,
   thickness from page count); the front book turns 90° to show its cover. Drag, the arrows, ←/→ (when hovered/focused),
   sideways scroll or a click on another book move it (a spring, one rAF loop while on screen); the title/author/status
-  lines swap with a mask slide; a custom "OPEN / افتح" cursor over the shelf; clicking the front book grows a paper sheet
+  lines swap with a mask slide; the normal pointer over the books (the custom ring cursor was removed at his ask); clicking the front book grows a paper sheet
   out of the cover and opens `/read/book/[id]`. Spines and fallback covers are generated (cloth colour + one of three
   typeset styles, steady per title — `CLOTH`, `hash`); his chosen cover (`book.cover`) is used when there is one; a
   reading book has an oxblood ribbon; unread 2027 books are paper **proof copies**. Below the caption: a **status row**
