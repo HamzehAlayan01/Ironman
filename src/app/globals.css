@@ -1143,13 +1143,13 @@ html[data-life-veil="on"] .l-veil:hover, html[data-life-veil="on"] .l-veil:focus
 @media (min-width: 1024px) { .k-hero { height: max(620px, 88svh); } }
 .k-hero::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
   background: linear-gradient(180deg, rgb(2 3 4 / 0.35), transparent 26%, transparent 52%, rgb(2 3 4 / 0.86) 90%, var(--color-ink)); }
-.k-hero > * { position: relative; z-index: 2; }
-.k-word { position: absolute; left: 0; right: 0; bottom: calc(var(--fs, 24vw) * 0.2 + 52px); white-space: nowrap; overflow: visible;
+.k-hero > * { z-index: 2; }
+.k-word { position: absolute; left: 0; right: 0; bottom: calc(var(--fs, 24vw) * 0.2 + 94px); white-space: nowrap; overflow: visible;
   font: 900 var(--fs, 24vw)/0.8 var(--font-sans); letter-spacing: -0.065em; word-spacing: 0.14em; color: #f4f5f6; }
 .k-word > span { display: inline-block; animation: k-rise 1.05s cubic-bezier(0.16, 0.8, 0.2, 1) both; }
 .k-word i { font-style: normal; color: #4b535c; }
 @keyframes k-rise { from { transform: translateY(40%); opacity: 0; } to { transform: none; opacity: 1; } }
-.k-under { position: absolute; left: 0; right: 0; bottom: 22px; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+.k-under { position: absolute; left: 0; right: 0; bottom: 66px; display: flex; justify-content: space-between; align-items: center; gap: 12px;
   font: 700 11.5px/1.35 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-fog); }
 .k-under b { color: #fff; font-weight: 700; }
 .k-edge { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; display: flex; gap: 3px; z-index: 3; }

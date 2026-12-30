@@ -93,7 +93,8 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker") — he doesn'
 - **Unboxed (his trial from 30 Dec — "if I don't like it we'll roll back": revert that one commit):** no sidebar. A thin
   top bar floats over every page (`K42Top`: "42k." · spaced-caps tabs on desktop · level + streak · Rooms pill; phones
   keep the bottom nav + "more"). **Today's hero is the road itself** (`.k-hero`, ~88svh desktop / 66svh phone): date ·
-  week · phase and days to 42.2 top-left, day arrows + the jump-roping runner top-right, the day's session as one giant
+  week · phase and days to 42.2 top-left, day arrows top-right, the runner jump-roping on the phase line where today is
+  (his ask 30 Dec; tap for today's line), the day's session as one giant
   fitted word along the bottom (`K42Word`: "upper a." / "long run." / "8 km." / "rest."), what it is under it, the
   phase bar as a 3 px edge. Then full-width sections on ink split by hairlines, no cards (`.k-sec`, `.k-head`, `.k-h`,
   `.k-grid`, `.k-big` in `globals.css`). **Order (his call, 30 Dec): the plan → vision → to do + closest → habits →

@@ -134,9 +134,6 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
                 ›
               </Link>
             </div>
-            <SummonHood>
-              <Hood pose="rope" mood={runnerMood} size={40} title="The runner — tap for today's line" />
-            </SummonHood>
           </div>
         </div>
         <K42Word cap={0.28}>
@@ -165,6 +162,20 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
             now <b style={{ color: current?.color }}>{(current?.label ?? "").toLowerCase()}</b>
           </span>
         </div>
+        {/* the runner jump-ropes on the phase line, where today is */}
+        <div
+          className="absolute bottom-[3px] z-[4] -translate-x-1/2"
+          style={{ left: `clamp(24px, ${Math.min(1, Math.max(0, (diffDays(date, KEY.start) + 0.5) / total)) * 100}%, calc(100% - 24px))` }}
+        >
+          <SummonHood>
+            <Hood pose="rope" mood={runnerMood} size={40} title="The runner — tap for today's line" />
+          </SummonHood>
+        </div>
+        <div
+          className="absolute bottom-0 z-[5] h-[9px] w-[2px] -translate-x-1/2 rounded-full bg-white shadow-[0_0_10px_rgba(255,255,255,0.8)]"
+          style={{ left: `${Math.min(1, Math.max(0, (diffDays(date, KEY.start) + 0.5) / total)) * 100}%` }}
+          aria-hidden
+        />
         <div className="k-edge" aria-hidden>
           {TIMELINE.map((t) => {
             const w = (diffDays(t.to, t.from) + 1) / total;
