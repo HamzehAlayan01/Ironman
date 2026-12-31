@@ -27,6 +27,17 @@ export type AppData = {
 
 const num = (v: unknown): number | null => (v == null || v === "" ? null : Number(v));
 
+/** Meditation minutes per day; anything that isn't a date → 1–600 minutes is dropped. */
+function normSits(v: unknown): Record<string, number> {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return {};
+  const out: Record<string, number> = {};
+  for (const [d, m] of Object.entries(v as Record<string, unknown>)) {
+    const n = Math.round(Number(m));
+    if (/^\d{4}-\d{2}-\d{2}$/.test(d) && n > 0 && n <= 600) out[d] = n;
+  }
+  return out;
+}
+
 export function normLog(r: Record<string, unknown>): DayLog {
   return {
     date: String(r.date),
@@ -90,6 +101,7 @@ export function normSettings(s: Record<string, unknown> | null): Settings {
     calendar_script_version: s.calendar_script_version == null ? null : Number(s.calendar_script_version),
     calendar_keywords: cleanKeywords(s.calendar_keywords),
     reviews: cleanReviews(s.reviews),
+    sits: normSits(s.sits),
     slips: Array.isArray(s.slips) ? (s.slips as unknown[]).map(String).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)) : [],
   };
 }
@@ -198,7 +210,7 @@ export function demoData(): AppData {
     demo: true,
     email: "demo@example.com",
     today,
-    settings: { ...DEFAULT_SETTINGS, slips: ["2027-01-04"] }, // demo: one slip, so the stretch reads 4 of 8
+    settings: { ...DEFAULT_SETTINGS, slips: ["2027-01-04"], sits: { "2027-01-01": 30, "2027-01-02": 32, "2027-01-03": 12, "2027-01-05": 30 } }, // demo: one slip, so the stretch reads 4 of 8
     logs,
     strength,
     checkins: end >= "2026-12-19" ? [{ date: KEY.start, waist_cm: 102, body_fat: 24, notes: "Baseline" }] : [],

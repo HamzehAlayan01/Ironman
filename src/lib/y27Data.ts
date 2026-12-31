@@ -3,11 +3,13 @@ import { cache } from "react";
 import { addDays, todayISO, type ISODate } from "./dates";
 import { getApp } from "./load";
 import { jd, type JarView } from "./money";
+import { sitStats } from "./sit";
 import { getMoney } from "./moneyData";
 import { getRead } from "./readData";
 import { getCello } from "./celloData";
 import { createClient, supabaseConfigured } from "./supabase/server";
 import {
+  DAYS_IN_YEAR,
   EMPTY_ANSWERS,
   expected,
   isArea,
@@ -91,6 +93,8 @@ async function readings(): Promise<{ map: Map<string, Reading>; jars: JarView[] 
       const need = weight.start - weight.goal;
       map.set("42k.weight", { value: lost, target: need, label: `${weight.latestAvg.toFixed(1)} kg · goal ${weight.goal}`, done: weight.latestAvg <= weight.goal });
     } else map.set("42k.weight", { value: 0, target: 1, label: "no weigh-in yet", done: false });
+    const sit = sitStats(app.value.data.settings.sits, app.value.data.today);
+    map.set("42k.sit", { value: sit.year, target: DAYS_IN_YEAR, label: `${sit.year} days sat · ${sit.current} in a row`, done: false });
   }
   if (money.status === "fulfilled") {
     jars = money.value.goals;
@@ -116,7 +120,9 @@ export const getY27 = cache(async () => {
   const { today, goals, milestones, reviews } = data;
   const scores = lastScores(reviews);
   const views: GoalView[] = goals.map((g) => {
-    const reading = g.source ? (map.get(g.source) ?? null) : null;
+    // a meditation goal with no source reads from the sit (his 22 Dec list loaded before the sit existed)
+    const src = g.source ?? (/meditat/i.test(g.title) ? "42k.sit" : null);
+    const reading = src ? (map.get(src) ?? null) : null;
     const score = scores.get(g.id) ?? null;
     const p = progress(g, milestones, reading, score);
     return { ...g, p, e: expected(g, today), pace: pace(g, p, today), reading, ms: milestones.filter((m) => m.goal_id === g.id), score, rank: tierOf(g) };
@@ -162,7 +168,7 @@ export function demoY27(): Y27Data {
     G("g5", "Read more", "mind", "2027-12-31", { source: "read.books" }),
     G("g6", "Meet many more new people", "people", "2027-12-31", { target: 52, value: 3, unit: "people" }),
     G("g7", "Find my direction in IT", "work", "2027-06-30"),
-    G("g8", "Meditation in my routine", "inner", null),
+    G("g8", "Meditation in my routine", "inner", null, { source: "42k.sit" }),
     G("g9", "Get a car", "money", "2027-03-15", { tier: 1 }),
     G("g10", "Road bike", "money", "2027-06-30"),
     G("g11", "Learn dabkeh", "body", "2027-09-30"),

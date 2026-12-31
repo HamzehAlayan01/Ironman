@@ -11,6 +11,7 @@ import { cardPool, session } from "./cello/path";
 import { CHECKIN_DATES, KEY, planFor } from "./plan";
 import { STEP_GOAL } from "./game";
 import { LINE_START } from "./line";
+import { SIT_GOAL, SIT_START, sitStats } from "./sit";
 import { jd } from "./money";
 import { createClient, supabaseConfigured } from "./supabase/server";
 import { resolve, weekStart, type Auto, type Row, type Scope, type Tick } from "./todos";
@@ -74,6 +75,12 @@ export function weekAuto(r: Rooms, today: ISODate): Auto[] {
       out.push({ key: "42k.prep", room: "42k", title: "meal prep", note: "saturday", value: 0, target: null, href: "/42k", done: data.logs.some((l) => inWeek(l.date) && l.meal_prep) });
     const ci = CHECKIN_DATES.find((d) => inWeek(d));
     if (ci) out.push({ key: "42k.checkin", room: "42k", title: "check-in · photos + waist", note: wd(ci), value: 0, target: null, href: "/42k/progress", done: data.checkins.some((c) => c.date === ci) });
+
+    // the sit — 30 minutes a day, one storm day a week
+    if (days[6] >= SIT_START) {
+      const sit = sitStats(data.settings.sits, today);
+      out.push({ key: "mind.sit", room: "mind", title: "the sit", note: `${SIT_GOAL} min · waking up · ${sit.current} in a row`, value: sit.week, target: days.filter((d) => d >= SIT_START).length, unit: "days", href: "/42k", done: false });
+    }
 
     // the line — discreet on purpose: clean days this week so far
     if (days[6] >= LINE_START) {
@@ -161,6 +168,10 @@ export function dayAuto(r: Rooms, today: ISODate): Auto[] {
     out.push({ key: "42k.supps", room: "42k", title: "supplements", note: "creatine · magnesium · omega-3 · zinc", value: 0, target: null, href: "/42k", done: !!res?.habits.supplements });
     out.push({ key: "42k.acv", room: "42k", title: "ACV", value: 0, target: null, href: "/42k", done: !!res?.habits.acv });
     out.push({ key: "42k.window", room: "42k", title: p.ramadan ? "the fast" : "16:8 window", value: 0, target: null, href: "/42k", done: !!res?.habits.window });
+    if (today >= SIT_START) {
+      const sit = sitStats(data.settings.sits, today);
+      out.push({ key: "mind.sit", room: "mind", title: "the sit", note: "waking up", value: sit.today, target: SIT_GOAL, unit: "min", href: "/42k", done: sit.todayKind === "full" || sit.todayKind === "storm" });
+    }
     if (dow(today) === 6 && today <= KEY.race) out.push({ key: "42k.prep", room: "42k", title: "meal prep", value: 0, target: null, href: "/42k", done: !!log?.meal_prep });
   }
 

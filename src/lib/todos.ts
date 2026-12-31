@@ -4,10 +4,11 @@
 import { addDays, dow, type ISODate } from "./dates.ts";
 
 export type Scope = "day" | "week";
-export type Room = "42k" | "read" | "cello" | "life" | "money" | "2027" | "line" | "mine";
+export type Room = "42k" | "mind" | "read" | "cello" | "life" | "money" | "2027" | "line" | "mine";
 
 export const ROOM_HUE: Record<Room, string> = {
   "42k": "#3ddc84",
+  mind: "#a78bfa",
   read: "#5fae84",
   cello: "#c9a35b",
   life: "#d0574a",
@@ -63,11 +64,11 @@ export const weekStart = (d: ISODate): ISODate => addDays(d, -((dow(d) + 1) % 7)
 export const periodOf = (scope: Scope, today: ISODate): ISODate => (scope === "week" ? weekStart(today) : today);
 export const ownId = (rowId: string) => `own:${rowId}`;
 
-/** Done by the numbers: a check uses `done`; a count is done at its target; a limit only once the period is over. */
+/** Done by the numbers: a check uses `done`; a count is done at its target (or when the room says so, e.g. a storm-day sit); a limit only once the period is over. */
 export function measuredDone(a: { value: number; target: number | null; limit?: boolean; done: boolean }, over: boolean): boolean {
   if (a.target == null) return a.done;
   if (a.limit) return over && a.value <= a.target;
-  return a.value >= a.target;
+  return a.done || a.value >= a.target;
 }
 
 /**

@@ -9,8 +9,8 @@ import { addTodo, editTodo, removeTodo, restoreTodo, tickTodo } from "@/app/todo
 import { ROOM_HUE, type Item, type Room, type Scope } from "@/lib/todos";
 
 type List = { scope: Scope; period: string; items: Item[]; hidden: { id: string; title: string; always: boolean }[] };
-const ROOM_NAME: Record<Room, string> = { "42k": "42k", read: "read", cello: "cello", life: "life", money: "money", "2027": "2027", line: "private", mine: "yours" };
-const ORDER: Room[] = ["42k", "read", "cello", "life", "money", "2027", "line", "mine"];
+const ROOM_NAME: Record<Room, string> = { "42k": "42k", mind: "mind", read: "read", cello: "cello", life: "life", money: "money", "2027": "2027", line: "private", mine: "yours" };
+const ORDER: Room[] = ["42k", "mind", "read", "cello", "life", "money", "2027", "line", "mine"];
 
 function fmt(n: number) {
   return Math.round(n).toLocaleString("en");

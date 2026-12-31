@@ -320,6 +320,24 @@ export async function nextQuote(date: string): Promise<Result> {
 }
 
 /** "the line.": log or take back a slip for today or yesterday (the only days that can be marked). */
+/** "the sit.": meditation minutes for today or yesterday (0 = take it back). */
+export async function setSit(date: string, minutes: number): Promise<Result> {
+  const { getApp } = await import("@/lib/load");
+  const { data } = await getApp();
+  if (!isISODate(date) || (date !== data.today && date !== addDays(data.today, -1))) return { ok: false, error: "Only today or yesterday" };
+  const m = Math.round(Number(minutes));
+  if (!Number.isFinite(m) || m < 0 || m > 600) return { ok: false, error: "Minutes from 0 to 600" };
+  const c = await userClient();
+  if (!c) return DEMO;
+  const sits: Record<string, number> = { ...data.settings.sits };
+  if (m > 0) sits[date] = m;
+  else delete sits[date];
+  const { error } = await c.supabase.from("settings").upsert({ user_id: c.user.id, sits }, { onConflict: "user_id" });
+  if (error) return { ok: false, error: error.message };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
 export async function setSlip(date: string, slipped: boolean): Promise<Result> {
   const { getApp } = await import("@/lib/load");
   const { data } = await getApp();

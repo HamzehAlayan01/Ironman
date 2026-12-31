@@ -6,6 +6,8 @@ import { QuoteShuffle } from "@/components/QuoteShuffle";
 import { QuoteSky } from "@/components/QuoteSky";
 import { K42Word } from "@/components/K42Word";
 import { LineCard } from "@/components/LineCard";
+import { SitCard } from "@/components/SitCard";
+import { sitStats } from "@/lib/sit";
 import { JAZZ_DAYS, lineStats } from "@/lib/line";
 import { SummonHood } from "@/components/HoodSays";
 import { RaceMode } from "@/components/RaceMode";
@@ -349,6 +351,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
 
         <QuickLog key={date} initial={log} plan={plan} readOnly={future} />
 
+        {isToday && <SitCard s={sitStats(data.settings.sits, data.today)} today={data.today} yesterday={addDays(data.today, -1)} yesterdayMin={data.settings.sits[addDays(data.today, -1)] ?? 0} />}
         {isToday && <LineCard s={lineStats(data.settings.slips, data.today)} today={data.today} yesterday={addDays(data.today, -1)} goal={JAZZ_DAYS} />}
 
         {review && (reviewOpen || review.answered) && <ReviewCard r={review} open={reviewOpen} bare />}

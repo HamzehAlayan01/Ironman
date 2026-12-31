@@ -76,6 +76,7 @@ export const SOURCES: { id: string; label: string }[] = [
   { id: "42k.weight", label: "42k · weight toward the goal" },
   { id: "read.books", label: "read · books this year" },
   { id: "cello.lectures", label: "cello · lectures heard" },
+  { id: "42k.sit", label: "the sit · days meditated this year" },
 ];
 export const isSource = (s: unknown): s is string =>
   typeof s === "string" && (SOURCES.some((x) => x.id === s) || /^money\.jar:[0-9a-f-]{36}$/i.test(s));
@@ -200,7 +201,7 @@ export const MY_LIST: Seed[] = [
   { title: "Audiobooks and podcasts over music", area: "mind", due: null },
   { title: "Cello I can post", area: "mind", due: "2027-12-31", milestones: [["Back to weekly lessons", null], ["Learn The Swan", null], ["Post the first video", null]] },
   { title: "Storyworthy every day", area: "mind", due: null },
-  { title: "Meditation in my routine", area: "inner", due: null },
+  { title: "Meditation in my routine", area: "inner", due: null, source: "42k.sit" },
   { title: "Better self-esteem", area: "inner", due: null },
   { title: "Meet many more new people", area: "people", due: "2027-12-31", target: 52, unit: "people" },
   { title: "A better dating life", area: "people", due: null, milestones: [["Write what I actually want", "2027-01-31"]] },

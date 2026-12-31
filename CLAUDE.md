@@ -95,6 +95,15 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker") — he doesn'
   in a row / 100, clean days this year, longest — two numbers that never reset, and a slip restarts only the run toward
   the Jazzmaster (`RewardView.meter`). After a slip, the slip protocol in one line; no red. No meditation rewards (his
   call). Never touches the green day, streak or XP.
+- **"the sit."** (31 Dec, his ask — meditation, 30 min a day with Waking Up, from 1 Jan 2027): minutes per day in
+  `settings.sits` (jsonb `{date: minutes}`; `setSit` for today or yesterday, 0 takes it back). Rules in `src/lib/sit.ts`
+  (tested in `tests/sit.test.ts`): ≥ 30 min = a full sit; ≥ 10 min = the week's one **storm day** (Sat → Fri, the plan
+  doc's floor); a second short day that week is logged, not counted. Stats: this week (Sat → Fri dots: full / half =
+  storm / faint = short), in a row (through today once done, else through yesterday), longest, days this year,
+  minutes. `SitCard` sits right above `LineCard` on Today ("done · 30 min", "10 min · storm day", any minutes, "I sat
+  yesterday", take it back). Feeds the home lists (group "mind": daily 0/30 min, weekly n/7 days) and the 2027 goal
+  (source `42k.sit` = days sat / 365; a goal with "meditat" in its title and no source reads it automatically). No
+  rewards (his call), no red, never touches the green day, streak or XP.
 - Everything in `game.ts` is derived from logs at request time (nothing stored), so rule changes re-score history.
 - Colours: score 9 teal, 7–8 green, 5–6 amber, ≤4 red, unlogged grey (`src/lib/colors.ts`). He asked for colour coding
   explicitly.
