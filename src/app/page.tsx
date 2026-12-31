@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { Hood } from "@/components/Hood";
-import { diffDays, dow, TZ } from "@/lib/dates";
+import { addDays, diffDays, dow, TZ } from "@/lib/dates";
 import { getApp } from "@/lib/load";
 import { jd } from "@/lib/money";
 import { getMoney } from "@/lib/moneyData";
 import { getRead } from "@/lib/readData";
 import { getCello } from "@/lib/celloData";
 import { cardPool, nextUp, session } from "@/lib/cello/path";
+import type { ReactNode } from "react";
 import { KEY, planFor } from "@/lib/plan";
 import { getY27 } from "@/lib/y27Data";
 import { getLife } from "@/lib/lifeData";
@@ -36,76 +37,39 @@ export default async function Home() {
   const when = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, weekday: "long", day: "numeric", month: "long" }).format(new Date(`${today}T12:00:00Z`));
   const todayBits = [p.liftPlanned ? p.lift.replace(/\s*\(.*?\)/g, "").replace(/\s*·.*$/, "") : null, p.km ? `${p.run.split(" — ")[0]} · ${p.km} km` : null].filter(Boolean);
 
+  const last7 = [...Array(7)].map((_, i) => addDays(today, -i));
+  const lifeWeek = new Set(life.entries.filter((e) => e.kind === "day" && last7.includes(e.date)).map((e) => e.date)).size;
+  const lifeTold = life.entries.filter((e) => e.status === "told").length;
+  const celloWeek = last7.filter((d) => cello.active.has(d)).length;
+  const readWeek = read.rhythm.week.filter((d) => d.read).length;
+  const car = money.goals.find((g) => g.priority) ?? money.goals[0] ?? null;
+  const onPace = y27.count.ahead + y27.count.on;
+
   return (
-    <div className="relative min-h-dvh overflow-hidden">
+    <div className="relative min-h-dvh overflow-x-clip">
       <div aria-hidden className="pointer-events-none fixed inset-0 bg-[radial-gradient(120%_70%_at_50%_0%,#0d1116_0%,#020304_65%)]" />
       <div className="vignette" aria-hidden />
       <div className="grain" aria-hidden />
 
-      <main className="stagger relative z-10 mx-auto w-full max-w-5xl space-y-8 px-4 pb-16 pt-10 md:px-8 md:pt-16">
+      <main className="k-pad relative z-10 w-full space-y-6 pb-16 pt-8 md:space-y-8 md:pt-12">
         {data.demo && <p className="font-mono text-[11px] text-fog">demo mode — sample data, nothing is saved</p>}
         <header className="flex items-end justify-between gap-4">
           <div>
-            <h1 className="reveal display text-[3.6rem] text-white md:text-8xl">
+            <h1 className="reveal display text-[3.6rem] text-white md:text-[7.5rem] md:leading-[0.85]">
               hamzeh<span className="text-mute">.</span>
             </h1>
-            <p className="mt-2 font-mono text-xs tracking-wide text-mute md:text-sm">{when.toLowerCase()} · one room at a time</p>
+            <p className="mt-3 font-mono text-xs tracking-wide text-mute md:text-sm">
+              {when.toLowerCase()} · six rooms · {days} days to 42.2
+            </p>
           </div>
           <Hood pose="stand" size={44} />
         </header>
 
-        {/* today across the house — only 42k feeds it for now */}
-        <section className="rounded-2xl border border-white/[0.06] bg-panel/70 p-4 backdrop-blur-sm md:p-5">
-          <div className="label mb-3">today</div>
-          <ul className="space-y-1.5 font-mono text-sm text-fog">
-            <li>
-              <span className="text-mute">42k </span>
-              <span className="text-white">{todayBits.length ? todayBits.join(" · ") : "rest — walk and stretch"}</span>
-              {r ? <span className="text-mute"> · {r.score}/7 logged</span> : null}
-            </li>
-            <li>
-              <span className="text-mute">money </span>
-              <span className="text-white">
-                {wk.left >= 0 ? `${jd(wk.left)} / ${jd(weekly)} JD left this week` : `${jd(-wk.left)} JD over this week`}
-              </span>
-              {money.cycle.daysLeft <= 3 ? <span className="text-mute"> · payday in {money.cycle.daysLeft}</span> : null}
-            </li>
-            <li>
-              <span className="text-mute">read </span>
-              <span className="text-white">
-                {book
-                  ? book.today.readingDay && book.today.pages > 0
-                    ? `${book.today.pages} pages of ${book.book.title}`
-                    : `${book.book.title} — today's pages are read`
-                  : "nothing on the desk — pick a book"}
-              </span>
-            </li>
-            <li>
-              <span className="text-mute">cello </span>
-              <span className="text-white">{celloNext ? `next: ${celloNext.title}` : "all 120 lectures heard"}</span>
-              {celloCards ? <span className="text-mute"> · {celloCards} cards</span> : null}
-            </li>
-            <li>
-              <span className="text-mute">2027 </span>
-              <span className="text-white">
-                {y27Next ? `next: ${y27Next.title}` : y27.goals.length ? `${y27.active.length} goals in the sky` : "an empty sky — load your list"}
-              </span>
-              {y27.year.phase === "before" ? <span className="text-mute"> · {y27.year.left} days to go</span> : null}
-            </li>
-            <li>
-              <span className="text-mute">life </span>
-              <span className="text-white">
-                {life.missing ? "run the life SQL to open the room" : lifeToday ? `today's moment is kept${lifeToday.title ? ` — ${lifeToday.title}` : ""}` : "nothing kept yet today — one sentence is enough"}
-              </span>
-              {lifeSeeds ? <span className="text-mute"> · {lifeSeeds} story seeds</span> : null}
-            </li>
-          </ul>
-        </section>
-
         {[6, 0, 1].includes(dow(today)) && (
           <Link
             href="/saturday"
-            className="group relative block overflow-hidden rounded-2xl border border-[#ffb36b]/40 bg-[radial-gradient(80%_120%_at_50%_-30%,rgba(255,179,107,.35),transparent_70%),linear-gradient(180deg,#1a1426,#0b0b14)] p-5 transition hover:-translate-y-0.5 hover:border-[#ffb36b]/70"
+            className="h-rise group relative block overflow-hidden rounded-2xl border border-[#ffb36b]/40 bg-[radial-gradient(80%_120%_at_50%_-30%,rgba(255,179,107,.35),transparent_70%),linear-gradient(180deg,#1a1426,#0b0b14)] p-5 transition hover:border-[#ffb36b]/70"
+            style={{ ["--i" as string]: 0 }}
           >
             <span className="flex items-end justify-between gap-3">
               <span>
@@ -121,168 +85,213 @@ export default async function Home() {
           </Link>
         )}
 
-        <section>
-          <div className="label mb-3">rooms</div>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-            {/* 42k — live */}
-            <Link
-              href="/42k"
-              className="lit group relative col-span-full flex min-h-40 flex-col justify-between overflow-hidden rounded-2xl md:min-h-52 border border-white/10 bg-[linear-gradient(180deg,#0b1015_0%,#05070a_100%)] p-5 lg:col-span-2"
-            >
-              <span aria-hidden className="absolute inset-x-0 bottom-0 h-24 bg-[radial-gradient(60%_100%_at_50%_100%,rgba(255,207,150,.14),transparent)]" />
-              <span aria-hidden className="absolute bottom-0 left-1/2 h-24 w-[38%] -translate-x-1/2 bg-[linear-gradient(180deg,transparent,rgba(255,255,255,.05))] [clip-path:polygon(44%_0,56%_0,100%_100%,0_100%)]" />
-              <span className="relative flex items-start justify-between">
-                <span className="display text-6xl text-white md:text-7xl">
-                  42k<span className="text-mute">.</span>
-                </span>
-              </span>
-              <span className="relative mt-6 flex flex-wrap items-end justify-between gap-3 font-mono text-xs text-fog">
-                <span>
-                  <span className="block text-2xl font-bold tabular-nums text-white">{days} days</span>
-                  to the marathon · {game.streak} day streak
-                </span>
-                <span className="text-mute transition group-hover:text-white">enter →</span>
-              </span>
-            </Link>
+        <section className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-12">
+          {/* 42k — the road itself: dashes running toward you, two lamps, the runner skipping rope */}
+          <Link href="/42k" className="h-card h-42k group col-span-2 lg:col-span-8" style={{ ["--i" as string]: 1 }}>
+            <span aria-hidden className="h-road">
+              <span className="h-lane" />
+            </span>
+            <span aria-hidden className="h-lamp" style={{ left: "30%" }} />
+            <span aria-hidden className="h-lamp" style={{ left: "68%", animationDelay: "1.7s" }} />
+            <span aria-hidden className="absolute right-6 top-14 z-[2] hidden md:block">
+              <Hood pose="rope" size={40} />
+            </span>
+            <Top name={<span className="display text-6xl text-white md:text-8xl">42k<span className="text-mute">.</span></span>} brief="the cut, the lifts, the road to 42.2" />
+            <Today>
+              <span className="text-white">{todayBits.length ? todayBits.join(" · ") : "rest — walk and stretch"}</span>
+              <span className="text-mute"> · {r ? `${r.score}/7 logged` : "nothing logged yet"}</span>
+            </Today>
+            <Stats
+              cells={[
+                [`${days}`, "days to 42.2"],
+                [`${game.streak}`, "day streak"],
+                [game.weight.latestAvg != null ? `${game.weight.latestAvg}` : "—", "kg, 7-day avg"],
+                [`${game.level.level}`, game.level.name.toLowerCase()],
+              ]}
+            />
+          </Link>
 
-            {/* 2027 — "night almanac" (22 Dec): the year as a star chart — live */}
-            <Link
-              href="/2027"
-              className="group relative flex min-h-40 flex-col justify-between overflow-hidden rounded-2xl md:min-h-52 border border-[#d8b46a]/25 bg-[radial-gradient(90%_50%_at_50%_120%,rgba(236,138,94,.22),transparent_70%),radial-gradient(70%_60%_at_100%_0%,rgba(27,37,66,.9),transparent_70%),linear-gradient(180deg,#070b18,#04060c)] p-5 transition hover:-translate-y-0.5 hover:border-[#d8b46a]/60"
-            >
-              <svg aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 400 220" preserveAspectRatio="xMidYMid slice">
-                {[[40, 30], [92, 64], [150, 22], [210, 48], [268, 18], [330, 58], [372, 30], [120, 110], [300, 120], [60, 150], [250, 160], [360, 170]].map(([x, y], i) => (
-                  <circle key={i} cx={x} cy={y} r={i % 4 ? 0.9 : 1.5} fill={i % 5 ? "#f1e9d6" : "#d8b46a"} fillOpacity={i % 3 ? 0.45 : 0.8} />
+          {/* 2027 — stars twinkle, the rings turn, a shooting star now and then */}
+          <Link href="/2027" className="h-card h-y27 group col-span-2 lg:col-span-4" style={{ ["--i" as string]: 2 }}>
+            <svg aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+              {[[40, 30], [92, 64], [150, 22], [210, 48], [268, 18], [330, 58], [372, 30], [120, 110], [300, 120], [60, 150], [250, 160], [360, 170], [180, 90], [20, 210], [390, 240]].map(([x, y], i) => (
+                <circle key={i} className="h-star" style={{ animationDelay: `${(i * 0.7) % 5}s` }} cx={x} cy={y} r={i % 4 ? 0.9 : 1.6} fill={i % 5 ? "#f1e9d6" : "#d8b46a"} />
+              ))}
+              <g className="h-rings">
+                <circle cx="330" cy="-30" r="140" fill="none" stroke="#d8b46a" strokeOpacity="0.14" strokeDasharray="2 6" />
+                <circle cx="330" cy="-30" r="190" fill="none" stroke="#d8b46a" strokeOpacity="0.08" />
+              </g>
+            </svg>
+            <span aria-hidden className="h-shoot" />
+            <Top name={<span className="y-title text-5xl text-[#f1e9d6] md:text-6xl">2027<span className="text-[#d8b46a]">.</span></span>} brief="the year, written as a star chart" />
+            <Today>
+              <span className="font-instrument text-[15px] italic text-[#f1e9d6]/90 md:text-lg">
+                {y27Next ? `next: ${y27Next.title}` : y27.goals.length ? `${y27.active.length} goals in the sky` : "an empty sky — load your list"}
+              </span>
+            </Today>
+            <Stats
+              cells={[
+                [y27.year.phase === "in" ? `${y27.year.day}` : y27.year.phase === "before" ? `${y27.year.left}` : "365", y27.year.phase === "before" ? "days to go" : "day of 365"],
+                [`${y27.active.length}`, "goals"],
+                [`${y27.count.milestones}/${y27.count.milestonesAll}`, "milestones"],
+                [`${onPace}`, "on pace"],
+              ]}
+            />
+          </Link>
+
+          {/* Read — paper; the spines breathe in a slow wave, the finished ones in cloth colours */}
+          <Link href="/read" className="h-card h-read paper group col-span-1 lg:col-span-5" style={{ ["--i" as string]: 3 }}>
+            <span aria-hidden className="pointer-events-none absolute right-6 top-[16%] hidden h-[36%] items-end gap-[3px] border-b border-[#191612]/25 md:flex">
+              {[...Array(11)].map((_, i) => {
+                const lit = i < Math.round(((read.list.progress.done || 0) / 36) * 11);
+                const c = ["#1F4A36", "#5E1E17", "#1C2741", "#A87A2A", "#3E4A4C", "#8A3A1B", "#21494D", "#3F2433", "#5A5A2C", "#1F4A36", "#5E1E17"][i];
+                return <span key={i} className="h-spine block rounded-t-[1px]" style={{ animationDelay: `${i * 0.18}s`, width: 7 + ((i * 5) % 6), height: `${58 + ((i * 37) % 40)}%`, background: lit ? c : "#d6cdbb", boxShadow: "inset -1px 0 0 rgba(0,0,0,.18)" }} />;
+              })}
+            </span>
+            <Top name={<span className="display text-4xl text-[#191612] md:text-6xl">read<span className="text-[#1f4a36]">.</span></span>} brief="three books a month, 36 this year" tone="ink" />
+            <Today tone="ink">
+              <span className="font-serif text-[15px] italic text-[#191612] md:text-lg">
+                {book ? (book.today.readingDay && book.today.pages > 0 ? `${book.today.pages} pages of ${book.book.title}` : `${book.book.title} — today's pages are read`) : "the desk is empty"}
+              </span>
+            </Today>
+            <Stats
+              tone="ink"
+              cells={[
+                [read.list.has ? `${read.list.progress.done}/${read.list.progress.total}` : `${read.rhythm.booksYear}`, read.list.has ? "on the list" : "books this year", "list"],
+                [`${readWeek}/7`, "reading days", "days"],
+                [`${read.rhythm.pagesMonth}`, "pages this month"],
+                [read.rhythm.chapter.roman, "chapter"],
+              ]}
+            />
+          </Link>
+
+          {/* Cello — oxblood; a staff draws itself in, a candle moves across the velvet */}
+          <Link href="/cello" className="h-card h-cello group col-span-1 lg:col-span-7" style={{ ["--i" as string]: 4 }}>
+            <span aria-hidden className="h-candle" />
+            <svg aria-hidden className="pointer-events-none absolute inset-x-0 top-[38%] h-20 w-full" viewBox="0 0 400 64" preserveAspectRatio="none">
+              <g stroke="#f3eada" strokeOpacity="0.16" fill="none">
+                {[8, 20, 32, 44, 56].map((y, i) => (
+                  <path key={y} className="h-staff" style={{ animationDelay: `${0.3 + i * 0.12}s` }} pathLength={1} d={`M0 ${y} Q200 ${y + (i % 2 ? 1.5 : -1.5)} 400 ${y}`} />
                 ))}
-                <circle cx="330" cy="-40" r="140" fill="none" stroke="#d8b46a" strokeOpacity="0.1" />
-                <circle cx="330" cy="-40" r="180" fill="none" stroke="#d8b46a" strokeOpacity="0.06" />
-              </svg>
-              <span className="relative flex items-start justify-between">
-                <span className="y-title text-5xl text-[#f1e9d6] md:text-6xl">
-                  2027<span className="text-[#d8b46a]">.</span>
-                </span>
-              </span>
-              <span className="relative mt-4 space-y-1.5 md:mt-6 md:space-y-2">
-                <span className="block truncate font-instrument text-base italic text-[#f1e9d6]/90 md:text-lg">
-                  {y27.year.phase === "before" ? `${y27.year.left} days to the first page` : y27.year.phase === "in" ? `day ${y27.year.day} of 365` : "the year is written"}
-                </span>
-                <span className="flex items-center justify-between gap-2 font-mono text-[10px] md:text-[11px] text-[#f1e9d6]/50">
-                  <span>
-                    {y27.active.length} goals · {y27.count.milestones}/{y27.count.milestonesAll} milestones
-                  </span>
-                  <span className="hidden transition md:inline group-hover:text-[#f1e9d6]">enter →</span>
-                </span>
-              </span>
-            </Link>
+              </g>
+            </svg>
+            <Top name={<span className="c-title text-4xl text-[#f3eada] md:text-6xl">Violon<em>cel</em>lo<span className="text-[#c9a35b]">.</span></span>} brief="four centuries of music, a lecture at a time" tone="bone" />
+            <Today tone="bone">
+              <span className="font-garamond text-[15px] italic text-[#f3eada]/90 md:text-lg">{celloNext ? `next: ${celloNext.title}` : "all 120 lectures heard"}</span>
+            </Today>
+            <Stats
+              tone="bone"
+              cells={[
+                [`${heardSet.size}/120`, "lectures heard", "heard"],
+                [`${celloCards}`, "cards today", "cards"],
+                [`${cello.stamps.length}`, "passport stamps"],
+                [`${celloWeek}/7`, "days this week"],
+              ]}
+            />
+          </Link>
 
-            {/* Read — "paper" (his pick, 30 Dec): warm paper, ink, bottle green, a row of spines — live */}
-            <Link
-              href="/read"
-              className="paper group relative flex min-h-40 flex-col justify-between overflow-hidden rounded-2xl border border-black/10 bg-[#e8e2d5] p-3.5 transition hover:-translate-y-0.5 md:min-h-52 md:p-5"
-            >
-              {/* spines: the 2027 list's finished books in colour, the rest as paper proofs */}
-              <span aria-hidden className="pointer-events-none absolute bottom-0 right-3 flex h-[58%] items-end gap-[3px] md:right-5">
-                {[...Array(9)].map((_, i) => {
-                  const lit = i < Math.round(((read.list.progress.done || 0) / 36) * 9);
-                  const c = ["#1F4A36", "#5E1E17", "#1C2741", "#A87A2A", "#3E4A4C", "#8A3A1B", "#21494D", "#3F2433", "#5A5A2C"][i];
-                  return <span key={i} className="block rounded-t-[1px]" style={{ width: 7 + ((i * 5) % 6), height: `${62 + ((i * 37) % 38)}%`, background: lit ? c : "#d6cdbb", boxShadow: "inset -1px 0 0 rgba(0,0,0,.18)" }} />;
-                })}
+          {/* Life — the lamp flickers, the caret waits at the end of today's line */}
+          <Link href="/life" className="h-card h-life group col-span-1 lg:col-span-7" style={{ ["--i" as string]: 5 }}>
+            <span aria-hidden className="h-lampglow" />
+            <Top name={<span className="font-literata text-4xl font-semibold tracking-tight text-[#f4eddf] md:text-6xl">life<span className="text-[#a8382a]">.</span></span>} brief="a moment a day, stories worth telling" tone="cream" />
+            <span className="sheet relative z-[1] mt-4 block max-w-xl rotate-[-0.6deg] px-3 py-2 font-literata text-[13px] leading-snug !text-[#2a231c] transition group-hover:rotate-0 md:text-[15px]">
+              <span className="line-clamp-2">
+                {life.missing
+                  ? "run the life SQL to open the room"
+                  : lifeToday
+                    ? (lifeToday.title ?? (lifeToday.body ?? "").slice(0, 110))
+                    : lifeLast
+                      ? "today's page is still blank. one sentence is enough"
+                      : "one moment a day. a sentence is enough"}
+                <span className="h-caret" aria-hidden />
               </span>
-              <span className="relative flex items-start justify-between">
-                <span className="display text-4xl text-[#191612] md:text-5xl">
-                  read<span className="text-[#1f4a36]">.</span>
-                </span>
-              </span>
-              <span className="relative mt-4 space-y-1.5 md:mt-6 md:space-y-2">
-                <span className="block max-w-[60%] truncate font-serif text-base italic text-[#191612]/90 md:text-lg">{book ? book.book.title : "the desk is empty"}</span>
-                <span className="flex max-w-[62%] items-center justify-between gap-2 font-mono text-[10px] text-[#191612]/55 md:text-[11px]">
-                  <span>
-                    {read.list.has ? `${read.list.progress.done} of ${read.list.progress.total} on the 2027 list` : `${read.rhythm.booksYear} books this year`} · chapter {read.rhythm.chapter.roman}
-                  </span>
-                </span>
-              </span>
-            </Link>
+            </span>
+            <Stats
+              tone="cream"
+              cells={[
+                [`${life.entries.length}`, "moments kept", "moments"],
+                [`${lifeWeek}/7`, "days this week", "week"],
+                [`${lifeSeeds}`, "story seeds"],
+                [`${lifeTold}`, "told out loud"],
+              ]}
+            />
+          </Link>
 
-            {/* Life — "lamp-lit desk" (29 Dec): walnut at night, a cream sheet, ink, a ribbon-red full stop — live */}
-            <Link
-              href="/life"
-              className="group relative flex min-h-40 flex-col justify-between overflow-hidden rounded-2xl md:min-h-52 border border-[#f4eddf]/15 bg-[radial-gradient(70%_60%_at_90%_0%,rgba(255,190,110,.2),transparent_70%),repeating-linear-gradient(91deg,rgba(255,255,255,.015)_0_2px,transparent_2px_9px),linear-gradient(170deg,#221a12,#0f0b08)] p-5 transition hover:-translate-y-0.5 hover:border-[#f4eddf]/35"
-            >
-              <span className="flex items-start justify-between">
-                <span className="font-literata text-4xl font-semibold tracking-tight text-[#f4eddf] md:text-5xl">
-                  life<span className="text-[#a8382a]">.</span>
-                </span>
+          {/* Money — autumn; leaves drift down across the green */}
+          <Link href="/money" className="h-card h-money group col-span-1 lg:col-span-5" style={{ ["--i" as string]: 6 }}>
+            {[12, 30, 52, 70, 86].map((x, i) => (
+              <span key={x} aria-hidden className="h-leaf" style={{ left: `${x}%`, animationDelay: `${i * 1.9}s`, animationDuration: `${9 + (i % 3) * 2}s`, background: ["#d9773d", "#c2582a", "#e08a4b", "#b6773f", "#d9773d"][i] }} />
+            ))}
+            <Top name={<span className="display text-4xl text-cream md:text-6xl">money<span className="text-rust">.</span></span>} brief="the week, the jars, the car" tone="cream" />
+            <Today tone="cream">
+              <span className="font-mono text-xs tabular-nums text-cream md:text-sm">
+                {wk.left >= 0 ? `${jd(wk.left)} / ${jd(weekly)} JD left this week` : `${jd(-wk.left)} JD over this week`}
               </span>
-              <span className="mt-4 space-y-1.5 md:mt-6 md:space-y-2">
-                <span className="sheet line-clamp-2 block rotate-[-0.6deg] px-2.5 py-1.5 font-literata text-[12.5px] leading-snug md:line-clamp-none md:px-3 md:py-2 md:text-[14px] !text-[#2a231c] transition group-hover:rotate-0">
-                  {lifeToday ? (lifeToday.title ?? (lifeToday.body ?? "").slice(0, 90)) : lifeLast ? "today's page is still blank." : "one moment a day. a sentence is enough."}
-                </span>
-                <span className="flex items-center justify-between gap-2 font-mono text-[10px] md:text-[11px] text-[#f4eddf]/50">
-                  <span>{life.entries.length ? `${life.entries.length} moments · ${lifeSeeds} seeds` : "a moment a day · stories worth telling"}</span>
-                  <span className="hidden transition md:inline group-hover:text-[#f4eddf]">enter →</span>
-                </span>
-              </span>
-            </Link>
-
-            {/* Cello — "oxblood" (his pick, 30 Dec): oxblood velvet, gilt hairline, a faint hand-ruled staff — live */}
-            <Link
-              href="/cello"
-              className="group relative flex min-h-40 flex-col justify-between overflow-hidden rounded-2xl md:min-h-52 border border-[#c9a35b]/30 bg-[radial-gradient(80%_70%_at_15%_0%,rgba(140,40,36,.6),transparent_70%),linear-gradient(165deg,#4a0f12,#1c0507)] p-5 transition hover:-translate-y-0.5 hover:border-[#c9a35b]/70"
-            >
-              <svg aria-hidden className="pointer-events-none absolute inset-x-0 top-6 h-16 w-full" viewBox="0 0 400 64" preserveAspectRatio="none">
-                <g stroke="#f3eada" strokeOpacity="0.12">
-                  {[8, 20, 32, 44, 56].map((y) => (
-                    <line key={y} x1="0" x2="400" y1={y} y2={y} />
-                  ))}
-                </g>
-              </svg>
-              <span className="relative flex items-start justify-between">
-                <span className="c-title text-4xl text-[#f3eada] md:text-5xl">
-                  Violon<em>cel</em>lo<span className="text-[#c9a35b]">.</span>
-                </span>
-              </span>
-              <span className="relative mt-4 space-y-1.5 md:mt-6 md:space-y-2">
-                <span className="block truncate font-garamond text-base italic text-[#f3eada]/90 md:text-lg">{celloNext ? celloNext.title : "all 120 heard"}</span>
-                <span className="flex items-center justify-between gap-2 font-mono text-[10px] md:text-[11px] text-[#f3eada]/55">
-                  <span>
-                    {heardSet.size}/120 lectures · {celloCards} cards today
-                  </span>
-                  <span className="hidden transition md:inline group-hover:text-[#ece0cc]">enter →</span>
-                </span>
-              </span>
-            </Link>
-
-            {/* Money — "autumn ride" (his pick, 3 Dec): bottle green, rust leaves, wicker, cream — live */}
-            <Link
-              href="/money"
-              className="group relative flex min-h-40 flex-col justify-between overflow-hidden rounded-2xl md:min-h-52 border border-[#d9773d]/30 transition hover:-translate-y-0.5 hover:border-[#d9773d]/60 bg-[radial-gradient(14px_9px_at_82%_22%,rgba(217,119,61,.55),transparent),radial-gradient(10px_7px_at_70%_34%,rgba(194,88,42,.5),transparent),radial-gradient(12px_8px_at_90%_44%,rgba(224,138,75,.45),transparent),radial-gradient(9px_6px_at_76%_12%,rgba(182,119,63,.5),transparent),radial-gradient(60%_80%_at_100%_0%,rgba(217,119,61,.16),transparent),linear-gradient(160deg,#1d3a33,#0f201c)] p-3.5 md:p-5"
-            >
-              <span className="flex items-start justify-between">
-                <span className="display text-4xl text-cream md:text-5xl">
-                  money<span className="text-rust">.</span>
-                </span>
-              </span>
-              <span className="mt-4 space-y-1.5 md:mt-6 md:space-y-2">
-                <span className="block font-mono text-xs tabular-nums text-cream md:text-sm">
-                  {wk.left >= 0 ? (
-                    <>
-                      {jd(wk.left)} <span className="text-leaf">/ {jd(weekly)} JD</span> <span className="text-cream/50">left this week</span>
-                    </>
-                  ) : (
-                    <>
-                      {jd(-wk.left)} JD <span className="text-leaf">over</span> <span className="text-cream/50">this week</span>
-                    </>
-                  )}
-                </span>
-                <span className="flex items-center justify-between gap-2 font-mono text-[10px] md:text-[11px] text-cream/50">
-                  <span>payday {money.cycle.daysLeft === 0 ? "today" : `in ${money.cycle.daysLeft} days`}</span>
-                  <span className="hidden transition md:inline group-hover:text-cream">enter →</span>
-                </span>
-              </span>
-            </Link>
-          </div>
+            </Today>
+            <Stats
+              tone="cream"
+              cells={[
+                [`${jd(Math.max(0, wk.left))}`, "JD left", "JD left"],
+                [money.cycle.daysLeft === 0 ? "today" : `${money.cycle.daysLeft}`, money.cycle.daysLeft === 0 ? "payday" : "days to payday", "payday"],
+                [car ? `${Math.round(car.progress * 100)}%` : "—", car ? car.name.toLowerCase() : "no jar yet"],
+                [`${money.goals.length}`, "jars"],
+              ]}
+            />
+          </Link>
         </section>
       </main>
     </div>
+  );
+}
+
+type Tone = "fog" | "ink" | "bone" | "cream";
+const TONE: Record<Tone, { muted: string; line: string }> = {
+  fog: { muted: "text-white/45", line: "border-white/10" },
+  ink: { muted: "text-[#191612]/55", line: "border-[#191612]/15" },
+  bone: { muted: "text-[#f3eada]/50", line: "border-[#f3eada]/15" },
+  cream: { muted: "text-cream/50", line: "border-cream/15" },
+};
+
+function Top({ name, brief, tone = "fog" }: { name: ReactNode; brief: string; tone?: Tone }) {
+  return (
+    <span className="relative z-[1] mb-auto flex items-start justify-between gap-3">
+      <span>
+        {name}
+        <span className={`mt-2 block font-mono text-[10.5px] tracking-wide md:text-[11.5px] ${TONE[tone].muted}`}>{brief}</span>
+      </span>
+      <span className={`hidden font-mono text-[11px] transition group-hover:translate-x-0.5 md:inline ${TONE[tone].muted}`}>enter →</span>
+    </span>
+  );
+}
+
+function Today({ children, tone = "fog" }: { children: ReactNode; tone?: Tone }) {
+  return (
+    <span className="relative z-[1] mt-5 block truncate font-mono text-xs md:text-sm">
+      <span className={`mr-2 hidden text-[10px] uppercase tracking-[0.18em] md:inline ${TONE[tone].muted}`}>today</span>
+      {children}
+    </span>
+  );
+}
+
+/** Four numbers along the bottom of a card (two on phones), split by hairlines. */
+function Stats({ cells, tone = "fog" }: { cells: ([string, string] | [string, string, string])[]; tone?: Tone }) {
+  return (
+    <span className={`relative z-[1] mt-4 grid grid-cols-2 border-t md:grid-cols-4 ${TONE[tone].line}`}>
+      {cells.map(([v, l, short], i) => (
+        <span key={l + i} className={`block pt-3 ${["", "border-l pl-3", "hidden border-l pl-3 md:block", "hidden border-l pl-3 md:block"][i]} ${TONE[tone].line}`}>
+          <span className="h-num block text-xl font-extrabold tabular-nums tracking-tight md:text-3xl">{v}</span>
+          <span className={`mt-1 block truncate font-mono text-[9.5px] uppercase tracking-[0.14em] md:text-[10.5px] ${TONE[tone].muted}`}>
+            {short ? (
+              <>
+                <span className="md:hidden">{short}</span>
+                <span className="hidden md:inline">{l}</span>
+              </>
+            ) : (
+              l
+            )}
+          </span>
+        </span>
+      ))}
+    </span>
   );
 }

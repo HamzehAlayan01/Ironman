@@ -14,7 +14,15 @@ Shared across rooms: login (`/login`, middleware), Supabase project, `/api/*`, r
 (`/progress`, `/train`, …) redirect to `/42k/…` (`next.config.ts`). The installed PWA starts at **home `/`** (since 30 Dec;
 manifest shortcuts: 42k, log pages, spend, moment, highlight, saturday). **Room switcher** (`RoomSwitch.tsx`, 30 Dec):
 "⇄ rooms" next to "← all rooms" in every room's layout (and a grid icon on 42k's phone bar) opens a bottom sheet of all
-rooms; Saturday glows on Saturdays. Home on phones is a 2-column grid (42k full width), with a "saturday." banner Sat–Mon. New rooms: their own route + layout + look, their own tables, and they never affect
+rooms; Saturday glows on Saturdays. **Home** (`src/app/page.tsx`, redone 31 Dec at his ask): full width (`k-pad`), a
+"saturday." banner Sat–Mon, then a bento of room cards (12 columns on desktop: 42k 8 + 2027 4 / read 5 + cello 7 / life 7
++ money 5; phones: 42k and 2027 full width, the rest two by two). Every card = name + one-line brief, a "today" line,
+and four stats along its foot split by hairlines (two on phones, with short labels) — and its room's own motion (`.h-*`
+at the bottom of `globals.css`): 42k a perspective road with running lane dashes, pulsing lamps and the jump-roping
+runner; 2027 twinkling stars, turning rings, a shooting star; read spines breathing on a shelf; cello a moving candle and
+a staff that draws itself; life a flickering lamp and a blinking caret on today's sheet; money falling leaves. Cards rise
+in one after another; everything stops under reduced motion. The old "today" text box is gone (its lines live on the
+cards). New rooms: their own route + layout + look, their own tables, and they never affect
 42k's green day or streak.
 
 ## The athlete and the plan (source of truth for `src/lib/plan.ts`)
