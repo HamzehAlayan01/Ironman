@@ -10,7 +10,7 @@ export const GROUPS: Group[] = ["income", "bills", "subscriptions", "transport",
 export type Line = { id: string; name: string; grp: Group; amount: number; every: number; sort: number };
 
 export type JarKind = "goal" | "emergency";
-/** `reward` links a jar to a 42k reward: shoes · kit (watch) · jazzmaster · cello. */
+/** `reward` links a jar to a 42k reward: shoes · kit (watch) · bike · jazzmaster · cello. */
 export type Jar = {
   id: string;
   name: string;

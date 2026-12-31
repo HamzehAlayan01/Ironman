@@ -97,7 +97,7 @@ export default async function ProgressPage() {
         <CardTitle>xp over time</CardTitle>
         <XpChart
           data={game.series.filter((s) => !s.future).map((s) => ({ label: s.label, points: s.points }))}
-          thresholds={game.rewards.map((r) => ({ label: `${(r.points / 1000).toLocaleString()}k`, points: r.points }))}
+          thresholds={game.rewards.filter((r) => r.points > 0).map((r) => ({ label: `${(r.points / 1000).toLocaleString()}k`, points: r.points }))}
         />
       </Card>
 

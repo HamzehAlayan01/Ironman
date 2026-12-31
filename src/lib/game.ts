@@ -2,6 +2,7 @@
 // Everything is derived from the logs — nothing here is stored — so changing a
 // rule simply re-scores the whole history.
 
+import { JAZZ_DAYS, lineStats } from "./line.ts";
 import { addDays, dateRange, diffDays, fmtDay, fmtShort, type ISODate } from "./dates.ts";
 import { CHECKIN_DATES, KEY, planFor, planWith, weekEnd, weekOf, weekStart, type DayPlan } from "./plan.ts";
 import { ALL_QUOTES } from "./quotes.ts";
@@ -241,6 +242,8 @@ export type RewardView = {
   conditions: { label: string; done: boolean }[];
   unlocked: boolean;
   claimedAt: string | null;
+  /** A reward earned by something other than XP (the Jazzmaster: clean days in a row). */
+  meter?: { value: number; goal: number; unit: string };
 };
 
 export type SeriesPoint = {
@@ -287,6 +290,7 @@ export function targetWeight(d: ISODate, s: Settings): number {
 
 export function computeGame(input: GameInput) {
   const { today, settings: s } = input;
+  const line = lineStats(s.slips ?? [], today);
   const logMap = new Map(input.logs.map((l) => [l.date, l]));
   const last = today < KEY.start ? KEY.start : today;
   const days = dateRange(KEY.start, last > KEY.planEnd ? KEY.planEnd : last);
@@ -578,13 +582,22 @@ export function computeGame(input: GameInput) {
       conditions: [{ label: "Run 30 km+ (the peak run)", done: longestRun >= 30 }],
     },
     {
-      id: "jazzmaster",
-      title: "Hamilton Jazzmaster Open Heart",
+      // the marathon's reward since 31 Dec (his call): the next chapter's tool
+      id: "bike",
+      title: "Road bike",
       points: 9000,
       conditions: [
         { label: "Finish the marathon (42.2 km)", done: longestRun >= 42 },
         { label: "7-day avg ≤ 85 kg", done: bestAvg != null && bestAvg <= 85 },
       ],
+    },
+    {
+      // moved to "the line." on 31 Dec (his call): 100 clean days in a row, no XP needed
+      id: "jazzmaster",
+      title: "Hamilton Jazzmaster Open Heart",
+      points: 0,
+      conditions: [{ label: `${JAZZ_DAYS} clean days in a row (the line.)`, done: line.longest >= JAZZ_DAYS }],
+      meter: { value: Math.min(JAZZ_DAYS, Math.max(line.current, line.longest >= JAZZ_DAYS ? JAZZ_DAYS : 0)), goal: JAZZ_DAYS, unit: "clean days in a row" },
     },
     {
       id: "cello",
@@ -595,7 +608,7 @@ export function computeGame(input: GameInput) {
   ];
   const rewards: RewardView[] = rewardDefs.map((r) => ({
     ...r,
-    pointsProgress: Math.min(1, total / r.points),
+    pointsProgress: r.points > 0 ? Math.min(1, total / r.points) : "meter" in r && r.meter ? r.meter.value / r.meter.goal : 1,
     unlocked: total >= r.points && r.conditions.every((c) => c.done),
     claimedAt: claimMap.get(r.id) ?? null,
   }));

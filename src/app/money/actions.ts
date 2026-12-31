@@ -7,7 +7,7 @@ import { createClient, supabaseConfigured } from "@/lib/supabase/server";
 
 type Result = { ok: true } | { ok: false; error: string };
 const DEMO: Result = { ok: false, error: "Demo mode — connect Supabase to save." };
-const REWARDS = ["shoes", "kit", "jazzmaster", "cello"];
+const REWARDS = ["shoes", "kit", "bike", "jazzmaster", "cello"];
 
 async function userClient() {
   if (!supabaseConfigured()) return null;

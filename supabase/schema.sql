@@ -271,6 +271,8 @@ create unique index if not exists read_books_spotify on public.read_books (user_
 -- Let the API reach these tables (needed when "Grant API access to new tables" is off).
 -- Saturday check-in answers (calorie steps + the week's focus), 6 Dec
 alter table public.settings add column if not exists reviews jsonb not null default '[]'::jsonb;
+-- "the line." (31 Dec): days it slipped; every other day from 1 Jan 2027 counts as clean (src/lib/line.ts)
+alter table public.settings add column if not exists slips date[] not null default '{}';
 
 -- ---------------------------------------------------------------- the cello room (14 Dec): the Greenberg path
 create table if not exists public.cello_lectures (

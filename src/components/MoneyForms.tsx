@@ -415,7 +415,7 @@ export function JarActions({ jar, balance, rewardNote, others = [] }: { jar: Jar
   );
 }
 
-const REWARD_LABEL: Record<string, string> = { shoes: "running shoes", kit: "GPS watch", jazzmaster: "Jazzmaster", cello: "cello" };
+const REWARD_LABEL: Record<string, string> = { shoes: "running shoes", kit: "GPS watch", jazzmaster: "Jazzmaster", bike: "road bike", cello: "cello" };
 
 export function JarForm({ jar, onDone }: { jar?: Jar; onDone?: () => void }) {
   const { pending, run, note } = useAction();

@@ -73,8 +73,15 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker") — he doesn'
   row breaks the streak and costs the jar.
 - Punishment is **money in a jar** given away (missed long run, no meal prep, double miss) — never extra cardio or
   skipped meals.
-- Rewards need XP **and** a milestone: running shoes (2.5k, ≤ 90 kg) → GPS running watch (5k, 30 km run) → Hamilton Jazzmaster
-  Open Heart (9k, marathon + 85 kg) → new cello (13k, ≤ 10% body fat). He already owns a Tissot PRX.
+- Rewards need XP **and** a milestone: running shoes (2.5k, ≤ 90 kg) → GPS running watch (5k, 30 km run) → **road bike**
+  (9k, marathon + 85 kg — id `bike`, his swap on 31 Dec: the next chapter's tool) → **Hamilton Jazzmaster Open Heart (no
+  XP: 100 clean days in a row on "the line.")** → new cello (13k, ≤ 10% body fat). He already owns a Tissot PRX.
+- **"the line."** (31 Dec, his ask — a private 2027 goal; keep the wording on screen discreet): only slips are stored
+  (`settings.slips date[]`; `setSlip` can mark/undo today or yesterday, two taps); every other day from 1 Jan 2027 up to
+  yesterday counts as clean (`src/lib/line.ts`, tested in `tests/line.test.ts`). Shown on Today after the log (`LineCard`):
+  in a row / 100, clean days this year, longest — two numbers that never reset, and a slip restarts only the run toward
+  the Jazzmaster (`RewardView.meter`). After a slip, the slip protocol in one line; no red. No meditation rewards (his
+  call). Never touches the green day, streak or XP.
 - Everything in `game.ts` is derived from logs at request time (nothing stored), so rule changes re-score history.
 - Colours: score 9 teal, 7–8 green, 5–6 amber, ≤4 red, unlogged grey (`src/lib/colors.ts`). He asked for colour coding
   explicitly.

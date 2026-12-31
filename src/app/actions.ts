@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { isISODate } from "@/lib/dates";
+import { addDays, isISODate } from "@/lib/dates";
 import { createClient, supabaseConfigured } from "@/lib/supabase/server";
 import { BOOL_FIELDS, cleanKeywords, LIFTS, NUMBER_FIELDS, type DayPatch, type Settings } from "@/lib/types";
 
@@ -316,5 +316,19 @@ export async function nextQuote(date: string): Promise<Result> {
   const next = d === date ? (Number(n) || 0) + 1 : 1;
   jar.set("r42k-qskip", `${date}:${next}`, { path: "/", maxAge: 60 * 60 * 36, sameSite: "lax", httpOnly: true });
   revalidatePath("/42k", "layout");
+  return { ok: true };
+}
+
+/** "the line.": log or take back a slip for today or yesterday (the only days that can be marked). */
+export async function setSlip(date: string, slipped: boolean): Promise<Result> {
+  const { getApp } = await import("@/lib/load");
+  const { data } = await getApp();
+  if (!isISODate(date) || (date !== data.today && date !== addDays(data.today, -1))) return { ok: false, error: "Only today or yesterday" };
+  const c = await userClient();
+  if (!c) return DEMO;
+  const slips = [...new Set([...data.settings.slips.filter((d) => d !== date), ...(slipped ? [date] : [])])].sort().slice(-400);
+  const { error } = await c.supabase.from("settings").upsert({ user_id: c.user.id, slips }, { onConflict: "user_id" });
+  if (error) return { ok: false, error: error.message };
+  revalidatePath("/", "layout");
   return { ok: true };
 }

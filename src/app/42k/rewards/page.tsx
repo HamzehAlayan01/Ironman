@@ -90,7 +90,9 @@ export default async function RewardsPage() {
                   <div className="min-w-0 flex-1">
                     <div className="font-bold leading-tight">{r.title}</div>
                     <div className="font-mono text-[11px] tabular-nums text-mute">
-                      {Math.min(game.totalPoints, r.points).toLocaleString()} / {r.points.toLocaleString()} xp
+                      {r.meter
+                        ? `${r.meter.value} / ${r.meter.goal} ${r.meter.unit}`
+                        : `${Math.min(game.totalPoints, r.points).toLocaleString()} / ${r.points.toLocaleString()} xp`}
                     </div>
                   </div>
                   {r.claimedAt ? (

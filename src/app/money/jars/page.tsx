@@ -184,7 +184,9 @@ async function reward(id: string) {
   if (r.unlocked) return { line: "42k · earned — go get it", warn: null };
   const left = r.conditions.filter((c) => !c.done).map((c) => c.label);
   return {
-    line: `42k · ${Math.round(r.pointsProgress * 100)}% of ${r.points.toLocaleString()} xp${left.length ? ` · ${left.join(" · ")}` : ""}`,
+    line: r.meter
+      ? `${r.meter.value} of ${r.meter.goal} ${r.meter.unit}`
+      : `42k · ${Math.round(r.pointsProgress * 100)}% of ${r.points.toLocaleString()} xp${left.length ? ` · ${left.join(" · ")}` : ""}`,
     warn: "Not earned in 42k yet. The money can wait for you — that's the deal.",
   };
 }
