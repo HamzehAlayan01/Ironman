@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Counter, GoalForm, GoalStatus, Milestones } from "@/components/Y27Forms";
+import { Counter, GoalForm, GoalStatus, Milestones, TierPicker } from "@/components/Y27Forms";
 import { diffDays } from "@/lib/dates";
 import { areaOf, expected, PACE_WORD, SOURCES } from "@/lib/y27";
 import { getY27 } from "@/lib/y27Data";
@@ -81,6 +81,10 @@ export default async function GoalPage({ params }: { params: Promise<{ id: strin
       </div>
 
       <div className="space-y-5">
+        <section className="y-card p-5 md:p-6">
+          <div className="y-label mb-3">priority</div>
+          <TierPicker id={g.id} tier={g.rank} picked={g.tier != null} />
+        </section>
         <section className="y-card p-5 md:p-6">
           <div className="y-label mb-4">edit</div>
           <GoalForm goal={g} jars={v.jars} />

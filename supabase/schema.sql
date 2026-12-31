@@ -392,6 +392,7 @@ create table if not exists public.y27_milestones (
   created_at timestamptz not null default now()
 );
 alter table public.y27_goals add column if not exists avoid text;  -- "if I don't": the future to avoid (Future Authoring, 22 Dec)
+alter table public.y27_goals add column if not exists tier smallint check (tier between 1 and 3);  -- priority (31 Dec): 1 first · 2 steady · 3 when there's room; null = guessed
 create index if not exists y27_milestones_goal on public.y27_milestones (user_id, goal_id);
 create table if not exists public.y27_reviews (
   id         uuid primary key default gen_random_uuid(),

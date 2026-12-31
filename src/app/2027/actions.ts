@@ -87,6 +87,12 @@ export async function setGoalStatus(id: string, status: "active" | "done" | "dro
   return run(({ db }) => db.from("y27_goals").update({ status, done_on: status === "done" ? todayISO() : null }).eq("id", uuid(id)));
 }
 
+/** Priority (31 Dec): first · steady · when there's room. */
+export async function setTier(id: string, tier: number): Promise<Result> {
+  if (![1, 2, 3].includes(tier)) return { ok: false, error: "Bad priority" };
+  return run(({ db }) => db.from("y27_goals").update({ tier }).eq("id", uuid(id)));
+}
+
 export async function deleteGoal(id: string): Promise<Result> {
   return run(({ db }) => db.from("y27_goals").delete().eq("id", uuid(id)));
 }

@@ -42,7 +42,28 @@ export type Goal = {
   sort: number;
   created: ISODate;
   done_on: ISODate | null;
+  /** Priority (31 Dec): 1 first · 2 steady · 3 when there's room. null = not chosen yet → guessTier. */
+  tier: Tier | null;
 };
+// ------------------------------------------------------------------ priority (31 Dec, his ask: "prioritized goals")
+export type Tier = 1 | 2 | 3;
+export const TIERS: { id: Tier; label: string; line: string }[] = [
+  { id: 1, label: "first", line: "the big rocks — the year is judged on these" },
+  { id: 2, label: "steady", line: "all year, a little every week" },
+  { id: 3, label: "when there's room", line: "on the calendar, or bought when earned" },
+];
+export const isTier = (t: unknown): t is Tier => t === 1 || t === 2 || t === 3;
+
+/** Until he picks, a sensible first guess from the title (his plan doc's tiers, 31 Dec). */
+export function guessTier(title: string, area: Area): Tier {
+  const t = title.toLowerCase();
+  if (/marathon|physique|licen[cs]e|\bcar\b|swim|bach|cello i can|second income|business|suite/.test(t)) return 1;
+  if (/bike|jazzmaster|buy a|travel|hungary|dabkeh|trip/.test(t)) return 3;
+  if (area === "money" || area === "travel") return 3;
+  return 2;
+}
+export const tierOf = (g: { tier: Tier | null; title: string; area: Area }): Tier => g.tier ?? guessTier(g.title, g.area);
+
 export type Milestone = { id: string; goal_id: string; title: string; due: ISODate | null; done_on: ISODate | null; sort: number };
 export type ReviewAnswers = { proud: string; quiet: string; win: string; drop: string };
 export type Review = { week: ISODate; answers: ReviewAnswers; scores: Record<string, number> };

@@ -4,7 +4,7 @@ import { expected, isQuarterWeek, isSource, lastScores, MY_LIST, pace, progress,
 
 const goal = (extra: Partial<Goal> = {}): Goal => ({
   id: "g", title: "A goal", area: "body", why: null, avoid: null, due: "2027-12-31", status: "active", source: null,
-  target: null, value: 0, unit: null, sort: 0, created: "2026-12-22", done_on: null, ...extra,
+  target: null, value: 0, unit: null, sort: 0, created: "2026-12-22", done_on: null, tier: null, ...extra,
 });
 const ms = (id: string, done_on: string | null, due: string | null = null, goal_id = "g"): Milestone => ({ id, goal_id, title: id, due, done_on, sort: 0 });
 
@@ -83,4 +83,16 @@ test("sources are whitelisted; his list is valid", () => {
     if (s.source) assert.ok(isSource(s.source), s.source);
     for (const [, d] of s.milestones ?? []) if (d) assert.ok(d >= "2027-01-01" && d <= "2027-12-31", d);
   }
+});
+
+test("priority: a first guess from the title until he picks", async () => {
+  const { guessTier, tierOf } = await import("../src/lib/y27.ts");
+  assert.equal(guessTier("Run the marathon", "body"), 1);
+  assert.equal(guessTier("Driving licence", "money"), 1);
+  assert.equal(guessTier("Get a car", "money"), 1);
+  assert.equal(guessTier("Road bike", "money"), 3);
+  assert.equal(guessTier("Travel: Hungary or anywhere", "travel"), 3);
+  assert.equal(guessTier("Read more", "mind"), 2);
+  assert.equal(guessTier("Meditation in my routine", "inner"), 2);
+  assert.equal(tierOf({ tier: 3, title: "Run the marathon", area: "body" }), 3);
 });

@@ -9,7 +9,10 @@ import { getCello } from "./celloData";
 import { createClient, supabaseConfigured } from "./supabase/server";
 import {
   EMPTY_ANSWERS,
+  expected,
   isArea,
+  isTier,
+  tierOf,
   lastScores,
   pace,
   progress,
@@ -22,6 +25,7 @@ import {
   type Reading,
   type Review,
   type ReviewAnswers,
+  type Tier,
 } from "./y27";
 
 export type Y27Data = { demo: boolean; today: ISODate; goals: Goal[]; milestones: Milestone[]; reviews: Review[] };
@@ -46,6 +50,7 @@ function normGoal(r: Record<string, unknown>): Goal {
     sort: num(r.sort) ?? 0,
     created: String(r.created_at).slice(0, 10),
     done_on: day(r.done_on),
+    tier: isTier(Number(r.tier)) ? (Number(r.tier) as Tier) : null,
   };
 }
 
@@ -103,7 +108,7 @@ async function readings(): Promise<{ map: Map<string, Reading>; jars: JarView[] 
   return { map, jars };
 }
 
-export type GoalView = Goal & { p: number | null; pace: Pace; reading: Reading | null; ms: Milestone[]; score: number | null };
+export type GoalView = Goal & { p: number | null; e: number; pace: Pace; reading: Reading | null; ms: Milestone[]; score: number | null; rank: Tier };
 
 /** Everything the 2027 room shows, worked out once per request. */
 export const getY27 = cache(async () => {
@@ -114,7 +119,7 @@ export const getY27 = cache(async () => {
     const reading = g.source ? (map.get(g.source) ?? null) : null;
     const score = scores.get(g.id) ?? null;
     const p = progress(g, milestones, reading, score);
-    return { ...g, p, pace: pace(g, p, today), reading, ms: milestones.filter((m) => m.goal_id === g.id), score };
+    return { ...g, p, e: expected(g, today), pace: pace(g, p, today), reading, ms: milestones.filter((m) => m.goal_id === g.id), score, rank: tierOf(g) };
   });
   const active = views.filter((g) => g.status === "active");
   const week = weekOf(today);
@@ -147,7 +152,7 @@ export type Y27View = Awaited<ReturnType<typeof getY27>>;
 export function demoY27(): Y27Data {
   const today = process.env.DEMO_TODAY ?? todayISO();
   const G = (id: string, title: string, area: Goal["area"], due: ISODate | null, extra: Partial<Goal> = {}): Goal => ({
-    id, title, area, why: null, avoid: null, due, status: "active", source: null, target: null, value: 0, unit: null, sort: Number(id.slice(1)), created: "2026-12-22", done_on: null, ...extra,
+    id, title, area, why: null, avoid: null, due, status: "active", source: null, target: null, value: 0, unit: null, sort: Number(id.slice(1)), created: "2026-12-22", done_on: null, tier: null, ...extra,
   });
   const goals = [
     G("g1", "Run the marathon", "body", "2027-04-02", { source: "42k.race" }),
@@ -158,6 +163,11 @@ export function demoY27(): Y27Data {
     G("g6", "Meet many more new people", "people", "2027-12-31", { target: 52, value: 3, unit: "people" }),
     G("g7", "Find my direction in IT", "work", "2027-06-30"),
     G("g8", "Meditation in my routine", "inner", null),
+    G("g9", "Get a car", "money", "2027-03-15", { tier: 1 }),
+    G("g10", "Road bike", "money", "2027-06-30"),
+    G("g11", "Learn dabkeh", "body", "2027-09-30"),
+    G("g12", "Storyworthy every day", "mind", null),
+    G("g13", "Travel: Hungary or anywhere", "travel", "2027-05-20"),
   ];
   const M = (id: string, goal_id: string, title: string, due: ISODate | null, done_on: ISODate | null = null): Milestone => ({ id, goal_id, title, due, done_on, sort: Number(id.slice(1)) });
   const milestones = [
@@ -170,6 +180,14 @@ export function demoY27(): Y27Data {
     M("m7", "g7", "One paid client project", null, addDays(today, -2)),
     M("m8", "g7", "One small product", null),
     M("m9", "g7", "Decide the direction", "2027-06-30"),
+    M("m10", "g11", "Find a class or a teacher", "2027-04-30"),
+    M("m11", "g13", "Book it", "2027-03-31"),
+    M("m12", "g9", "Down payment saved", "2027-02-27"),
+    M("m13", "g4", "Five lessons", addDays(today, -3), addDays(today, -3)),
   ];
-  return { demo: true, today, goals, milestones, reviews: [] };
+  const reviews: Review[] = [
+    { week: "2026-12-26", answers: { ...EMPTY_ANSWERS }, scores: { g8: 3, g12: 6, g5: 5 } },
+    { week: "2027-01-02", answers: { ...EMPTY_ANSWERS, win: "Sit every morning" }, scores: { g8: 6, g12: 7, g5: 6, g6: 4 } },
+  ];
+  return { demo: true, today, goals, milestones, reviews };
 }

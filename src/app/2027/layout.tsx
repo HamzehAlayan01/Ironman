@@ -21,7 +21,7 @@ export default async function Y27Layout({ children }: { children: ReactNode }) {
             demo mode — sample data, nothing is saved
           </div>
         )}
-        <header className="mx-auto flex w-full max-w-[1280px] flex-wrap items-end justify-between gap-3 px-4 pt-6 md:px-8 md:pt-10">
+        <header className="yy-pad mx-auto flex w-full max-w-[1800px] flex-wrap items-end justify-between gap-3 pt-6 md:pt-10">
           <div>
             <RoomSwitch className="font-mono text-[11px] text-ivory/50" />
             <h1 className="reveal y-title mt-2 text-7xl text-ivory md:text-8xl">
@@ -30,7 +30,7 @@ export default async function Y27Layout({ children }: { children: ReactNode }) {
           </div>
           <Y27Tabs />
         </header>
-        <main className="stagger mx-auto w-full max-w-[1280px] space-y-5 px-4 pb-10 pt-6 md:px-8">{children}</main>
+        <main className="stagger yy-pad mx-auto w-full max-w-[1800px] space-y-5 pb-10 pt-6">{children}</main>
         <footer className="pb-10">
           <Y27BgToggle />
         </footer>

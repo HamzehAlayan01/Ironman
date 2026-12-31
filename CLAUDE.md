@@ -425,9 +425,18 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker") — he doesn'
   turning in the upper right, and a shooting star every ~9–23 s (the first within seconds). Gentle pointer parallax on
   desktop. ~30 fps, dpr ≤ 1.5, paused when hidden, still frame under reduced motion; footer switch "sky: moving · still ·
   off" (localStorage `y27-bg`); no WebGL → the SVG sky stays.
-- **The dial** (`Y27Dial`, server SVG): 365 ticks lit up to today, months, the four quarter-review diamonds, the dawn
-  ember + hand at today, every goal a four-point star at its due date (area colour, brighter with progress, glow when
-  done; undated goals orbit the centre; same-date goals stack inward). Stars link to the goal page.
+- **The main page (redone 31 Dec, his ask: "a cleaner bird view of the year, not just bordered cards, more graphs,
+  prioritized goals, full width"):** full width (`.yy-pad`, max 1800 px), no cards — sections split by hairlines
+  (`.yy-sec`, `YSec` in `Y27Charts.tsx`). Order: **hero** (day n / 365, the pace sentence, four stats, a ribbon of the
+  53 Sat→Fri weeks — reviewed ones gilt, quarter reviews marked, this week in dawn) → **first.** (priority-one goals big:
+  %, a bar with an ivory "should be" tick, days left, next milestone) → **the year.** (`YearMap`: every active goal as a
+  bar from Jan to its due date, grouped by priority, fill = progress, tick = expected, diamonds = milestones, dawn line =
+  today, dashed quarter lines) → **graphs.** (`PaceChart` done vs time used, `AreaBars`, `MonthBars` milestones by
+  month, `ReviewLine` Saturday score average) → **next stops.** + **saturday.** (review link, done/let-go chips) → add.
+  The dial (`Y27Dial.tsx`) is no longer on the page (file kept).
+- **Priority** (`y27_goals.tier` 1 first · 2 steady · 3 when there's room; `TIERS`, `guessTier`, `tierOf` in y27.ts,
+  tested): null = a guess from the title until he picks on the goal page (`TierPicker`, `setTier`). `GoalView` carries
+  `rank` (the tier in use) and `e` (expected progress today).
 - **Rules** (`src/lib/y27.ts`, pure, tested in `tests/y27.test.ts`): progress = done → another room's reading →
   manual counter (value/target) → milestones ticked → last review score/10 → unmeasured. Expected = even pace from
   1 Jan (or when the goal was set) to its due date. Pace words are kind: ahead / on pace / needs a nudge / not started /

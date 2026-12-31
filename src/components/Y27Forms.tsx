@@ -11,11 +11,12 @@ import {
   saveReview,
   setCount,
   setGoalStatus,
+  setTier,
   toggleMilestone,
   updateGoal,
   type GoalInput,
 } from "@/app/2027/actions";
-import { AREAS, REVIEW_QUESTIONS, SOURCES, type Goal, type Milestone, type ReviewAnswers } from "@/lib/y27";
+import { AREAS, REVIEW_QUESTIONS, SOURCES, TIERS, type Goal, type Milestone, type ReviewAnswers, type Tier } from "@/lib/y27";
 
 type R = { ok: true } | { ok: false; error: string };
 
@@ -269,6 +270,29 @@ const short = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-G
 // ------------------------------------------------------------------ status
 
 /** Mark done, let go, bring back, or delete (tap twice). */
+/** Priority: first · steady · when there's room (the guess shows until he picks). */
+export function TierPicker({ id, tier, picked }: { id: string; tier: Tier; picked: boolean }) {
+  const { pending, run, note } = useAction();
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {TIERS.map((t) => (
+        <button
+          key={t.id}
+          type="button"
+          disabled={pending}
+          onClick={() => run(() => setTier(id, t.id), `Priority: ${t.label}`)}
+          className={tier === t.id ? "y-btn" : "y-ghost"}
+          title={t.line}
+        >
+          {t.label}
+        </button>
+      ))}
+      {!picked && <span className="font-mono text-[11px] text-haze">a guess — tap to keep or change it</span>}
+      {note}
+    </div>
+  );
+}
+
 export function GoalStatus({ id, status }: { id: string; status: Goal["status"] }) {
   const { pending, run, note } = useAction();
   const router = useRouter();
