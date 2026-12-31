@@ -1371,3 +1371,34 @@ html[data-life-veil="on"] .l-veil:hover, html[data-life-veil="on"] .l-veil:focus
 @media (min-width: 1024px) { .yy-two { grid-template-columns: 1.2fr 1fr; } }
 @media (prefers-reduced-motion: reduce) { .ym-fill { animation: none; } }
 @media (max-width: 899px) { .ym-month { letter-spacing: 0; padding-left: 3px; font-size: 9px; } }
+
+/* ---------------------------------------------------------------- home to-do lists (31 Dec) */
+.td-panel { position: relative; border-radius: 18px; border: 1px solid rgb(255 255 255 / 0.1); padding: 18px;
+  background: radial-gradient(70% 60% at 0% 0%, rgb(61 220 132 / 0.05), transparent 70%), linear-gradient(180deg, #0b0e12, #050608); }
+@media (min-width: 768px) { .td-panel { padding: 24px 26px; } }
+.td-bar { height: 3px; border-radius: 9px; background: rgb(255 255 255 / 0.07); overflow: hidden; }
+.td-bar > span { display: block; height: 100%; border-radius: 9px; background: linear-gradient(90deg, #3ddc84, #2dd4bf); box-shadow: 0 0 12px rgb(61 220 132 / 0.5); transition: width .5s cubic-bezier(.2,.7,.2,1); }
+.td-cols { columns: 1; column-gap: 28px; }
+@media (min-width: 768px) { .td-cols { columns: 2; } }
+.td-group { break-inside: avoid; margin-bottom: 18px; }
+.td-room { display: flex; align-items: center; gap: 8px; font: 500 10px/1 var(--font-mono); letter-spacing: 0.18em; text-transform: uppercase; color: rgb(255 255 255 / 0.62); padding-bottom: 8px; border-bottom: 1px solid rgb(255 255 255 / 0.07); }
+.td-row { padding: 9px 0; border-bottom: 1px solid rgb(255 255 255 / 0.045); }
+.td-title { font-size: 14.5px; color: #fff; transition: color .3s; }
+.td-row.done .td-title { color: rgb(255 255 255 / 0.45); text-decoration: line-through; text-decoration-color: rgb(255 255 255 / 0.25); }
+.td-check { flex: none; width: 20px; height: 20px; margin-top: 1px; border-radius: 6px; border: 1.5px solid color-mix(in srgb, var(--hue) 55%, transparent); display: grid; place-items: center; transition: background .25s, border-color .25s, transform .15s; }
+.td-check:active { transform: scale(0.88); }
+.td-check svg { width: 13px; height: 13px; fill: none; stroke: #05070a; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 16; stroke-dashoffset: 16; transition: stroke-dashoffset .35s ease .05s; }
+.td-row.done .td-check { background: var(--hue); border-color: var(--hue); box-shadow: 0 0 10px color-mix(in srgb, var(--hue) 50%, transparent); }
+.td-row.done .td-check svg { stroke-dashoffset: 0; }
+.td-mini { height: 2px; border-radius: 9px; background: rgb(255 255 255 / 0.07); overflow: hidden; }
+.td-mini > span { display: block; height: 100%; border-radius: 9px; transition: width .5s; }
+.td-edit { margin: 10px 0 4px 32px; padding: 12px; border-radius: 12px; background: rgb(255 255 255 / 0.035); border: 1px solid rgb(255 255 255 / 0.07); }
+.td-input { height: 36px; border-radius: 10px; border: 1px solid rgb(255 255 255 / 0.12); background: rgb(0 0 0 / 0.35); padding: 0 12px; font-size: 14px; color: #fff; outline: none; }
+.td-input:focus { border-color: rgb(255 255 255 / 0.4); }
+.td-input::placeholder { color: rgb(255 255 255 / 0.35); }
+.td-btn { height: 36px; padding: 0 16px; border-radius: 999px; background: #fff; color: #05070a; font-weight: 700; font-size: 13px; transition: opacity .2s, transform .15s; }
+.td-btn:active { transform: scale(0.96); }
+.td-btn:disabled { opacity: 0.4; }
+.td-chip { height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid rgb(255 255 255 / 0.14); font: 500 11px/1 var(--font-mono); color: rgb(255 255 255 / 0.6); }
+.td-chip.on { border-color: rgb(61 220 132 / 0.6); color: #3ddc84; }
+@media (prefers-reduced-motion: reduce) { .td-bar > span, .td-mini > span, .td-check svg { transition: none; } }

@@ -11,6 +11,8 @@ import type { ReactNode } from "react";
 import { KEY, planFor } from "@/lib/plan";
 import { getY27 } from "@/lib/y27Data";
 import { getLife } from "@/lib/lifeData";
+import { getTodos } from "@/lib/todoData";
+import { HomeTodos } from "@/components/HomeTodos";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +21,7 @@ export const dynamic = "force-dynamic";
  * (SECOND-BRAIN.md). Each room keeps its own look — the house is the dark fog.
  */
 export default async function Home() {
-  const [{ data, game }, money, read, cello, y27, life] = await Promise.all([getApp(), getMoney(), getRead(), getCello(), getY27(), getLife()]);
+  const [{ data, game }, money, read, cello, y27, life, todos] = await Promise.all([getApp(), getMoney(), getRead(), getCello(), getY27(), getLife(), getTodos()]);
   const lifeToday = life.entries.find((e) => e.kind === "day" && e.date === life.today) ?? null;
   const lifeLast = life.entries[0] ?? null;
   const lifeSeeds = life.entries.filter((e) => e.status === "seed" || e.status === "progress" || e.status === "ready").length;
@@ -84,6 +86,15 @@ export default async function Home() {
             </span>
           </Link>
         )}
+
+        <HomeTodos
+          week={todos.week}
+          day={todos.day}
+          weekLabel={`${short(todos.week.period)} → ${short(todos.week.end)} · day ${todos.week.dayOf} of 7`}
+          dayLabel={when.toLowerCase()}
+          demo={todos.demo}
+          missing={todos.missing}
+        />
 
         <section className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-12">
           {/* 42k — the road itself: dashes running toward you, two lamps, the runner skipping rope */}
@@ -251,6 +262,8 @@ const TONE: Record<Tone, { muted: string; line: string }> = {
   bone: { muted: "text-[#f3eada]/50", line: "border-[#f3eada]/15" },
   cream: { muted: "text-cream/50", line: "border-cream/15" },
 };
+
+const short = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).toLowerCase();
 
 function Top({ name, brief, tone = "fog" }: { name: ReactNode; brief: string; tone?: Tone }) {
   return (

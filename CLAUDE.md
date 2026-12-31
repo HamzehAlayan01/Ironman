@@ -22,7 +22,20 @@ at the bottom of `globals.css`): 42k a perspective road with running lane dashes
 runner; 2027 twinkling stars, turning rings, a shooting star; read spines breathing on a shelf; cello a moving candle and
 a staff that draws itself; life a flickering lamp and a blinking caret on today's sheet; money falling leaves. Cards rise
 in one after another; everything stops under reduced motion. The old "today" text box is gone (its lines live on the
-cards). New rooms: their own route + layout + look, their own tables, and they never affect
+cards). **To-do lists on home (31 Dec, his ask — "the weekly one is the most important"):** right under the header,
+"this week." (Sat → Fri, 7 of 12 columns, two columns of room groups) beside "today." (5 of 12). Both are **pulled from
+the rooms' goals** (`src/lib/todoData.ts`: `weekAuto` — 42k runs / long run / lifts / steps days / supplements days /
+green days (6) / meal prep / check-in, read pages + audiobook minutes at this week's pace / podcasts, cello lectures (3)
+/ study days (5), life moments (7), money casual limit / payday transfer, 2027 Saturday review / milestones due this week
+or overdue, "the line." clean days (group labelled "private"); `dayAuto` — today's lift / run / rest, steps, protein,
+eat to plan, supplements, ACV, window, Saturday meal prep, each reading book's and the podcast's share, cello cards,
+today's moment, 2027 milestones due today) and **not locked** (`src/lib/todos.ts`, tested in `tests/todos.test.ts`):
+items tick themselves from the numbers, he can tick/untick by hand, rename or change a target (from now on; "original
+name" undoes), take off this day/week or for good ("n taken off · show" → put back), and add his own (just this one or
+every day/week). Tables `todos` (key = auto item, `own:<id>` overrides; period null = always) + `todo_ticks`; writes
+`src/app/todoActions.ts`; UI `components/HomeTodos.tsx` (`.td-*` in globals.css). Money's limit is never ticked
+automatically before its week ends. Never touches any room's data or 42k's score.
+New rooms: their own route + layout + look, their own tables, and they never affect
 42k's green day or streak.
 
 ## The athlete and the plan (source of truth for `src/lib/plan.ts`)

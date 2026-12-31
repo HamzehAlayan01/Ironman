@@ -610,3 +610,42 @@ begin
          using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id)', t);
   end loop;
 end $$;
+
+-- ---------------------------------------------------------------- home to-do lists (31 Dec): weekly + daily
+-- todos: his edits of the auto items (key = "42k.steps"…, period null = always, a date = only that day/week —
+-- a week is its Saturday) and his own items (key null; period null = repeats, a date = just that one).
+create table if not exists public.todos (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null references auth.users (id) on delete cascade default auth.uid(),
+  scope      text not null check (scope in ('day', 'week')),
+  key        text,
+  period     date,
+  title      text check (title is null or char_length(title) between 1 and 120),
+  target     numeric,
+  hidden     boolean not null default false,
+  sort       integer not null default 0,
+  created_at timestamptz not null default now()
+);
+create index if not exists todos_user on public.todos (user_id, scope, key);
+create table if not exists public.todo_ticks (
+  user_id uuid not null references auth.users (id) on delete cascade default auth.uid(),
+  scope   text not null check (scope in ('day', 'week')),
+  period  date not null,
+  item    text not null,
+  done    boolean not null,
+  primary key (user_id, scope, period, item)
+);
+grant select, insert, update, delete on public.todos, public.todo_ticks to authenticated;
+grant all on public.todos, public.todo_ticks to service_role;
+alter table public.todos enable row level security;
+alter table public.todo_ticks enable row level security;
+do $$
+declare t text;
+begin
+  foreach t in array array['todos', 'todo_ticks'] loop
+    execute format('drop policy if exists "own rows" on public.%I', t);
+    execute format(
+      'create policy "own rows" on public.%I for all to authenticated
+         using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id)', t);
+  end loop;
+end $$;
