@@ -326,10 +326,15 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker") — he doesn'
 - **Forgiving on purpose (his ask):** no streak to break, no red, no money rewards. A reading day = 20 pages or 15 min;
   the week shows dots; "chapters" (every 1,000 pages) instead of levels; marks (badges); "let it go" for books that
   don't deserve the end. Past a finish date, it slides quietly ("no rush").
-- **Three books a month (his rule since 29 Dec — the old Sun–Thu / Fri–Sat / 7-day windows are gone):** every day is a
-  reading day; a long book is spread over a month, a short book or an audiobook over two weeks (`defaultTarget`; books
-  started from the list get their slot's end). Podcast episodes keep their 7 days. Today's share = left at the start
-  of today ÷ days to the target; past it, length ÷ 30 or 15 and the date slides. Audiobooks are typed in hours, stored as minutes. Episodes carry `current/started/target/today_on/today_min`
+- **Three books a month (his rule since 29 Dec), read on his days (1 Jan 2027, his ask):** the **long book every day**;
+  every book that isn't long (**short books and audiobooks**) only **Sunday → Thursday**, so each takes **10 reading
+  days** (`isReadingDay(d, kind)`, `SPLIT` week/audio = 10; `defaultTarget` = the 10th reading day; list books still end
+  with their slot). On Fri/Sat a short book's share is 0 and Today says "Rests today — Sunday to Thursday" (unless he read
+  anyway). `weekShare` (tested) = a book's per-day share at the week's start × its reading days that Sat → Fri week —
+  the home weekly list shows **one item per book in hand** ("the long book · every day" / "short book · Sun → Thu"),
+  the daily list only the books whose day it is. Podcast episodes keep every day (`today(…, everyDay)`). Today's
+  share = left at the start of today ÷ reading days to the target; past it, length ÷ 30 or 10 and the date slides.
+  Audiobooks are typed in hours, stored as minutes. Episodes carry `current/started/target/today_on/today_min`
   (started on first log or "start"). Tested in `tests/read.test.ts`.
 - **Reading year:** he started in Dec 2026, so December counts toward 2027 (`readingYear`).
 - **No candle, no timer** (his ask, 30 Dec): the candle timer, its themes and `CandleGL.tsx` are gone, and so is "draw from
@@ -342,9 +347,13 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker") — he doesn'
 - **Old finish dates** (30 Dec bug: "310 pages today" on Monte Cristo — a target stored under the old weekend rule):
   `effectiveTarget` (readPlan.ts, tested) reads every reading book's target through today's rules — a list book ends
   with its slot, anything else gets at least the three-a-month length (a later target he set stays).
-- **Listen on Today shows ONE episode** (his ask): `listening().one` = the latest started, unfinished; "+ n more started"
-  links to the listen page. An episode heard to the end but never marked done counts as done (`heard`); the Spotify sync
-  treats "within a minute of the end" as finished.
+- **He picks the week's podcast himself** (1 Jan 2027, his ask: "don't take it automatically"): `read_episodes.pick_week`
+  = the Saturday (or month's 1st) it was picked for (`pickEpisode`, "pick for this week" / "this week ✓" on the listen
+  page and on Today when nothing is picked). `listening()` plans **only picked episodes** (split over the days left in the
+  week, every day); `one` = the picked one he's furthest into; `needsPick` when none → Today shows "Pick this week's
+  podcast" with the first four of the queue, and the home weekly list shows "pick this week's podcast". Nothing from
+  the queue is ever suggested as "next" any more. An episode heard to the end but never marked done counts as done
+  (`heard`); the Spotify sync treats "within a minute of the end" as finished.
 - **Book search** (`/api/read/books`): Open Library + Google Books together, merged, de-duplicated and ranked (exact
   title, edition count; summaries/study guides/colouring/manga pushed out). **Covers are never chosen for him** (his ask:
   "I've never seen this cover"): `CoverPicker` shows the real editions' covers (`/api/read/covers`: Open Library work

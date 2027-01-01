@@ -4,7 +4,7 @@ import { Cover } from "@/components/ReadBits";
 import { Bookshelf } from "@/components/Bookshelf";
 import { todayShelf } from "@/lib/shelf";
 import { OwlSays } from "@/components/OwlSays";
-import { EpisodeLog, HighlightForm, LogReading, ReviewButtons } from "@/components/ReadForms";
+import { EpisodeLog, HighlightForm, LogReading, PickEpisode, ReviewButtons } from "@/components/ReadForms";
 import { IBook, IBulb, ICalendar, IHeadphones, IQuote, RLabel } from "@/components/ReadIcons";
 import { CountUp } from "@/components/CountUp";
 import { addDays, DOW, fmtDay } from "@/lib/dates";
@@ -37,7 +37,7 @@ export default async function ReadToday() {
     ? `${listen.one.episode.title} — ${Math.max(0, (listen.one.episode.minutes ?? 0) - listen.one.episode.current)} min left`
     : (() => {
         const a = reading.find((r) => r.book.kind === "audio");
-        if (!a) return listen.next ? `next: ${listen.next.title}` : "nothing queued";
+        if (!a) return listen.next ? `picked: ${listen.next.title}` : listen.needsPick ? "pick this week's podcast" : "nothing queued";
         const left = Math.max(0, a.book.pages - a.book.current);
         return `${a.book.title} — ${Math.floor(left / 60)}h ${left % 60}m left`;
       })();
@@ -145,6 +145,8 @@ export default async function ReadToday() {
                       <span className="display text-4xl tabular-nums text-snow">{t.pages}</span>
                       <span className="font-mono text-sm text-snow/60">{unit} today</span>
                     </p>
+                  ) : !t.readingDay && !t.readToday ? (
+                    <p className="font-serif text-lg italic text-snow/85">Rests today — Sunday to Thursday.</p>
                   ) : (
                     <p className="font-serif text-lg italic text-snow/85">Today&apos;s share is in.</p>
                   )}
@@ -316,7 +318,7 @@ export default async function ReadToday() {
               <EpisodeLog id={listen.one.episode.id} started minutes={listen.one.episode.minutes} spotify={listen.one.episode.spotify} />
               {listen.plans.length > 1 && (
                 <Link href="/read/listen" className="block font-mono text-[11px] text-snow/40 hover:text-snow">
-                  + {listen.plans.length - 1} more started — on the listen page →
+                  + {listen.plans.length - 1} more picked — on the listen page →
                 </Link>
               )}
             </div>
@@ -324,14 +326,42 @@ export default async function ReadToday() {
           {!listen.one && listen.next && (
             <div className="mt-3 space-y-2">
               <p className="text-sm text-snow/85">
-                <span className="text-snow/45">{listen.longRun && listen.next.for_run ? "for today's long run: " : "next: "}</span>
+                <span className="text-snow/45">this {data.settings.podcast_per}: </span>
                 {listen.next.title}
                 {listen.next.show ? <span className="text-snow/45"> · {listen.next.show}</span> : null}
               </p>
               <EpisodeLog id={listen.next.id} started={!!listen.next.started} minutes={listen.next.minutes} spotify={listen.next.spotify} />
             </div>
           )}
-          {!listen.next && <p className="mt-2 text-sm text-snow/60">The queue is empty — find an episode.</p>}
+          {listen.needsPick && (
+            <div className="mt-3">
+              <p className="font-serif text-lg italic text-snow/85">Pick this {data.settings.podcast_per}&apos;s podcast.</p>
+              {listen.queue.length ? (
+                <ul className="mt-2 divide-y divide-lilac/[0.07]">
+                  {listen.queue.slice(0, 4).map((e) => (
+                    <li key={e.id} className="flex items-center justify-between gap-3 py-2">
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm text-snow/85">{e.title}</span>
+                        <span className="block truncate font-mono text-[11px] text-snow/45">
+                          {e.show ?? "—"}
+                          {e.minutes ? ` · ${e.minutes} min` : ""}
+                        </span>
+                      </span>
+                      <PickEpisode id={e.id} picked={false} />
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-2 text-sm text-snow/60">The queue is empty — find an episode.</p>
+              )}
+              {listen.queue.length > 4 && (
+                <Link href="/read/listen" className="mt-1 block font-mono text-[11px] text-snow/40 hover:text-snow">
+                  the whole queue →
+                </Link>
+              )}
+            </div>
+          )}
+          {!listen.needsPick && !listen.one && !listen.next && <p className="mt-2 text-sm text-snow/60">This {data.settings.podcast_per}&apos;s pick is heard.</p>}
         </section>
 
         <details className="r-card p-5">

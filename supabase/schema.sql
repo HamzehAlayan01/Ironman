@@ -226,6 +226,7 @@ alter table public.read_episodes add column if not exists started date;
 alter table public.read_episodes add column if not exists target  date;
 alter table public.read_episodes add column if not exists today_on date;
 alter table public.read_episodes add column if not exists today_min integer not null default 0;
+alter table public.read_episodes add column if not exists pick_week date;  -- he picks the week's podcast himself (1 Jan 2027): the Saturday (or month 1st) it was picked for
 
 -- Spotify link for the reading room: two playlists act as the podcast queue and the audiobook list.
 -- Tokens are only read server-side; RLS keeps them to their owner.

@@ -167,6 +167,7 @@ async function load(): Promise<ReadData> {
       today_on: d(r.today_on),
       today_min: n(r.today_min),
       spotify: !!r.spotify_id,
+      pick_week: d(r.pick_week),
     })),
   };
 }
@@ -262,7 +263,7 @@ export function demoRead(): ReadData {
   });
   const episodes = [
     E("e1", "Slow Talks", "On attention", "done", addDays(today, -2)),
-    E("e2", "Long Form", "The craft of drafts", "queue", null, true, 16, addDays(today, -2)),
+    { ...E("e2", "Long Form", "The craft of drafts", "queue", null, true, 16, addDays(today, -2)), pick_week: addDays(today, -((new Date(`${today}T12:00:00Z`).getUTCDay() + 1) % 7)) },
     E("e3", "Field Notes", "Walking cities", "queue", null),
   ];
   // his real 2027 list, with progress up to DEMO_TODAY: past windows finished (one left over), this month under way

@@ -16,6 +16,7 @@ import { SIT_GOAL, SIT_START, sitStats } from "./sit";
 import { jd } from "./money";
 import { createClient, supabaseConfigured } from "./supabase/server";
 import { resolve, weekStart, type Auto, type Row, type Scope, type Tick } from "./todos";
+import { weekShare } from "./read";
 
 const short = (s: string) => s.replace(/\s*\(.*?\)/g, "").replace(/\s*·.*$/, "").replace(/\s*\+.*$/, "").trim().toLowerCase();
 const wd = (d: ISODate) => ["sun", "mon", "tue", "wed", "thu", "fri", "sat"][dow(d)];
@@ -91,19 +92,38 @@ export function weekAuto(r: Rooms, today: ISODate): Auto[] {
     }
   }
 
-  // read — pages and audiobook minutes at this week's pace, podcasts
+  // read — each book in hand at this week's pace (the long book every day; the others Sun → Thu), the week's podcast
   if (r.read) {
     const { data, reading, listen } = r.read;
-    const kindOf = new Map(data.books.map((b) => [b.id, b.kind]));
-    const perDay = (audio: boolean) => reading.filter((x) => (x.book.kind === "audio") === audio && !x.today.done).reduce((a, x) => a + x.today.pages + x.today.readToday, 0);
-    const doneWeek = (audio: boolean) => data.sessions.filter((s) => inWeek(s.date) && (kindOf.get(s.book_id) === "audio") === audio).reduce((a, s) => a + (audio ? s.minutes || s.pages : s.pages), 0);
-    const pages = perDay(false);
-    if (pages)
-      out.push({ key: "read.pages", room: "read", title: "read", note: reading.filter((x) => x.book.kind !== "audio" && !x.today.done).map((x) => x.book.title).slice(0, 3).join(" · "), value: doneWeek(false), target: pages * 7, unit: "pages", href: "/read", done: false });
-    const mins = perDay(true);
-    if (mins) out.push({ key: "read.audio", room: "read", title: "audiobooks", value: doneWeek(true), target: mins * 7, unit: "min", href: "/read", done: false });
-    if (data.settings.podcast_per === "week" && listen.goal > 0)
-      out.push({ key: "read.podcast", room: "read", title: "podcasts", note: listen.one ? listen.one.episode.title : undefined, value: listen.done, target: listen.goal, unit: "episodes", href: "/read/listen", done: false });
+    for (const x of reading) {
+      const w = weekShare(x.book, data.sessions, ws, days[6]);
+      if (!w.goal && !w.read) continue;
+      const audio = x.book.kind === "audio";
+      out.push({
+        key: `read.week:${x.book.id}`,
+        room: "read",
+        title: x.book.title,
+        note: x.book.kind === "long" ? "the long book · every day" : `${audio ? "audiobook" : "short book"} · Sun → Thu`,
+        value: w.read,
+        target: Math.max(w.goal, 1),
+        unit: audio ? "min" : "pages",
+        href: `/read/book/${x.book.id}`,
+        done: x.today.done,
+      });
+    }
+    if (listen.needsPick) out.push({ key: "read.podcast.pick", room: "read", title: `pick this ${data.settings.podcast_per}'s podcast`, note: "nothing is picked for you", value: 0, target: null, href: "/read/listen", done: false });
+    else
+      out.push({
+        key: "read.podcast",
+        room: "read",
+        title: listen.picked.length === 1 ? listen.picked[0].title : `this ${data.settings.podcast_per}'s podcasts`,
+        note: listen.picked.length === 1 ? (listen.picked[0].show ?? "podcast") : listen.picked.map((e) => e.title).slice(0, 2).join(" · "),
+        value: listen.pickedDone,
+        target: listen.picked.length,
+        unit: listen.picked.length === 1 ? undefined : "heard",
+        href: "/read/listen",
+        done: false,
+      });
   }
 
   // cello — lectures heard, study days
@@ -190,10 +210,14 @@ export function dayAuto(r: Rooms, today: ISODate): Auto[] {
       const audio = x.book.kind === "audio";
       out.push({ key: `read.book:${x.book.id}`, room: "read", title: x.book.title, value: x.today.readToday, target: goal, unit: audio ? "min" : "pages", href: `/read/book/${x.book.id}`, done: false });
     }
+    // only the podcast he picked for the week — nothing chosen for him
     const one = r.read.listen.one;
     if (one) {
       const goal = one.today.pages + one.today.readToday;
       if (goal) out.push({ key: `read.ep:${one.episode.id}`, room: "read", title: one.episode.title, note: one.episode.show ?? "podcast", value: one.today.readToday, target: goal, unit: "min", href: "/read/listen", done: false });
+    } else if (r.read.listen.next) {
+      const e = r.read.listen.next;
+      out.push({ key: `read.ep:${e.id}`, room: "read", title: e.title, note: `${e.show ?? "podcast"} · this week's pick`, value: 0, target: null, href: "/read/listen", done: false });
     }
   }
 

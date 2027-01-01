@@ -12,6 +12,7 @@ import {
   deleteHighlight,
   episodeDone,
   episodeForRun,
+  pickEpisode,
   finishNotes,
   logEpisode,
   logReading,
@@ -699,6 +700,16 @@ export function PodcastFinder() {
       </details>
       {note}
     </div>
+  );
+}
+
+/** "this week" — he picks the week's podcast himself; nothing is chosen for him. */
+export function PickEpisode({ id, picked }: { id: string; picked: boolean }) {
+  const { pending, run } = useAction();
+  return (
+    <button className={`${ghost} ${picked ? "!border-lamp/60 !text-lamp" : ""}`} disabled={pending} onClick={() => run(() => pickEpisode(id, !picked))}>
+      {picked ? "this week ✓" : "pick for this week"}
+    </button>
   );
 }
 

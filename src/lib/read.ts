@@ -57,42 +57,49 @@ export type Episode = {
   today_min?: number;
   /** Came from his Spotify playlist (remove it there, not here). */
   spotify?: boolean;
+  /** He picked it for this week (the Saturday that starts the week, or the month's 1st) — 1 Jan 2027, his ask:
+   *  "I should select the podcast per week, don't take it automatically". */
+  pick_week?: ISODate | null;
 };
 /** `treats`: milestone ids whose real-life treat he has had; `fair_bought`: books bought at the October book fair. */
 export type ReadSettings = { podcast_goal: number; podcast_per: "week" | "month"; year_books: number; treats?: string[]; fair_bought?: number };
 export const DEFAULT_READ: ReadSettings = { podcast_goal: 1, podcast_per: "week", year_books: 60, treats: [], fair_bought: 0 };
 
 /**
- * His rule since 29 Dec: three books a month — the long one over the month, two short ones (or audiobooks) over two
- * weeks each. Every day is a reading day; the old Sun–Thu / Fri–Sat / 7-day windows are gone.
+ * His rule since 29 Dec: three books a month — the long one over the month, two short ones (or audiobooks) beside it.
+ * 1 Jan 2027 (his ask): the long book is read every day; the books that aren't long (short books and audiobooks) are
+ * only read **Sunday → Thursday**, so each one takes 10 reading days (two work weeks). Fri–Sat belong to the long book.
  */
 export const KIND_LABEL: Record<BookKind, string> = { week: "short book", long: "long book", audio: "audiobook" };
-/** Days a book is spread over when it has no date (or slid past it): the "slots" its length is divided by. */
-const SPLIT: Record<BookKind, number> = { week: 15, long: 30, audio: 15 };
+/** Reading days a book is spread over when it has no date (or slid past it): the "slots" its length is divided by. */
+const SPLIT: Record<BookKind, number> = { week: 10, long: 30, audio: 10 };
 /** A day counts as a reading day at 20 pages or 15 minutes. Anything less still counts toward the pages. */
 export const READ_DAY = { pages: 20, minutes: 15 };
 
-/** Every day is a reading day now (kept as a function so the callers stay simple). */
-export function isReadingDay(_d: ISODate, _kind: BookKind): boolean {
-  return true;
+/** The long book: every day. Everything else: Sunday → Thursday. `everyDay` is for podcast episodes (their own 7 days). */
+export function isReadingDay(d: ISODate, kind: BookKind, everyDay = false): boolean {
+  if (everyDay || kind === "long") return true;
+  return dow(d) <= 4; // 0 = Sun … 4 = Thu
 }
 
-/** Days from `from` to `to`, both included. */
-export function readingDays(from: ISODate, to: ISODate, kind: BookKind): ISODate[] {
+/** Reading days from `from` to `to`, both included. */
+export function readingDays(from: ISODate, to: ISODate, kind: BookKind, everyDay = false): ISODate[] {
   const out: ISODate[] = [];
-  for (let d = from, i = 0; d <= to && i < 1000; d = addDays(d, 1), i++) if (isReadingDay(d, kind)) out.push(d);
+  for (let d = from, i = 0; d <= to && i < 1000; d = addDays(d, 1), i++) if (isReadingDay(d, kind, everyDay)) out.push(d);
   return out;
 }
 
-/** The nth day from `from` (1 = `from` itself). */
-export function nthReadingDay(from: ISODate, n: number, _kind: BookKind): ISODate {
-  return addDays(from, Math.max(1, n) - 1);
+/** The nth reading day from `from` (1 = the first reading day on or after `from`). */
+export function nthReadingDay(from: ISODate, n: number, kind: BookKind, everyDay = false): ISODate {
+  let left = Math.max(1, n);
+  for (let d = from, i = 0; i < 2000; d = addDays(d, 1), i++) if (isReadingDay(d, kind, everyDay) && --left === 0) return d;
+  return addDays(from, n);
 }
 
-/** Default finish date when he starts a book off the list: a long book gets a month, the rest two weeks. */
+/** Default finish date when he starts a book off the list: a long book gets a month, the rest 10 reading days (Sun–Thu). */
 export function defaultTarget(start: ISODate, kind: BookKind, _pages?: number): ISODate {
   if (kind === "long") return addDays(addMonths(start, 1), -1);
-  return addDays(start, 14);
+  return nthReadingDay(start, 10, kind);
 }
 
 export function addMonths(d: ISODate, n: number): ISODate {
@@ -113,14 +120,14 @@ export function readingYear(d: ISODate): string {
  * Today's pages for a book: what's left at the start of today ÷ reading days until the target.
  * Past the target (or not enough days)? The finish date slides to what his usual pace allows — no "behind" anywhere.
  */
-export function today(book: Book, sessions: Session[], date: ISODate) {
+export function today(book: Book, sessions: Session[], date: ISODate, everyDay = false) {
   const readToday = sessions.filter((s) => s.book_id === book.id && s.date === date).reduce((a, s) => a + s.pages, 0);
   const leftNow = Math.max(0, book.pages - book.current);
   const leftAtStart = leftNow + readToday;
-  const readingDay = isReadingDay(date, book.kind);
+  const readingDay = isReadingDay(date, book.kind, everyDay);
   if (leftNow === 0) return { pages: 0, done: true, readToday, finish: date, slid: false, readingDay, left: 0 };
   const target = book.target && book.target >= date ? book.target : null;
-  const days = target ? readingDays(date, target, book.kind) : [];
+  const days = target ? readingDays(date, target, book.kind, everyDay) : [];
   let goal: number;
   let finish: ISODate;
   let slid = false;
@@ -130,11 +137,26 @@ export function today(book: Book, sessions: Session[], date: ISODate) {
   } else {
     goal = Math.max(1, Math.ceil(book.pages / SPLIT[book.kind]));
     const need = Math.ceil(leftAtStart / goal);
-    finish = nthReadingDay(date, Math.max(1, need), book.kind);
+    finish = nthReadingDay(date, Math.max(1, need), book.kind, everyDay);
     slid = !!book.target;
   }
   const pages = readingDay ? Math.max(0, Math.min(leftNow, goal - readToday)) : 0;
   return { pages, done: false, readToday, finish, slid, readingDay, left: leftNow };
+}
+
+/**
+ * This week's pages (or minutes) for a book, Sat → Fri: its per-day share at the start of the week × its reading days
+ * this week (up to its finish date), never more than what was left. `read` = what he's logged so far this week.
+ */
+export function weekShare(book: Book, sessions: Session[], weekStart: ISODate, weekEnd: ISODate) {
+  const read = sessions.filter((s) => s.book_id === book.id && s.date >= weekStart && s.date <= weekEnd).reduce((a, s) => a + s.pages, 0);
+  const leftAtStart = Math.max(0, book.pages - book.current) + read;
+  if (!leftAtStart) return { goal: read, read, days: 0 };
+  const target = book.target && book.target >= weekStart ? book.target : null;
+  const toTarget = target ? readingDays(weekStart, target, book.kind) : [];
+  const perDay = toTarget.length ? Math.ceil(leftAtStart / toTarget.length) : Math.max(1, Math.ceil(book.pages / SPLIT[book.kind]));
+  const days = readingDays(weekStart, target && target < weekEnd ? target : weekEnd, book.kind).length;
+  return { goal: Math.min(leftAtStart, perDay * days), read, days };
 }
 
 // ---------------------------------------------------------------- the rhythm (kind, not a streak)
@@ -246,25 +268,43 @@ export function review(h: Pick<Highlight, "interval">, keep: boolean, date: ISOD
 export function listening(episodes: Episode[], s: ReadSettings, date: ISODate) {
   // weeks run Sat → Fri, like 42k
   const start = s.podcast_per === "week" ? addDays(date, -((dow(date) + 1) % 7)) : `${date.slice(0, 7)}-01`;
+  const end = s.podcast_per === "week" ? addDays(start, 6) : addDays(addMonths(start, 1), -1);
   // an episode listened to the end but never marked done (e.g. it left the Spotify playlist first) counts as done
   const heard = (e: Episode) => e.status === "queue" && !!e.minutes && e.current >= e.minutes;
+  const finished = (e: Episode) => e.status === "done" || heard(e);
   const doneIn = episodes.filter((e) =>
     e.status === "done" ? !!e.done_on && e.done_on >= start && e.done_on <= date : heard(e) && !!e.today_on && e.today_on >= start && e.today_on <= date,
   ).length;
   const queue = episodes.filter((e) => e.status === "queue" && !heard(e));
-  const playing = queue.filter((e) => e.started);
-  const next = queue.find((e) => e.for_run && dow(date) === 5) ?? playing[0] ?? queue[0] ?? null;
-  // each started episode is split over its 7 days, like an audiobook
-  const plans = playing
-    .filter((e) => e.minutes)
-    .map((e) => ({
-      episode: e,
-      today: today(episodeAsBook(e), e.today_on === date && e.today_min ? [{ id: "t", book_id: e.id, date, pages: e.today_min, minutes: e.today_min }] : [], date),
-    }));
-  // Today shows ONE episode (his ask, 30 Dec): the latest one he started that isn't finished; else the next in the queue
-  const unfinished = plans.filter((p) => p.episode.current < (p.episode.minutes ?? Infinity));
-  const one = [...unfinished].sort((a, b) => (b.episode.started ?? "").localeCompare(a.episode.started ?? "") || b.episode.current - a.episode.current)[0] ?? null;
-  return { start, done: doneIn, goal: s.podcast_goal, met: doneIn >= s.podcast_goal, queue, next, longRun: dow(date) === 5, plans, one };
+  // 1 Jan 2027 (his ask): he picks the week's podcast himself — nothing is chosen for him any more
+  const picked = episodes.filter((e) => e.pick_week === start);
+  const pickedOpen = picked.filter((e) => !finished(e));
+  const todayFor = (e: Episode) =>
+    today(
+      episodeAsBook({ ...e, target: e.target && e.target <= end ? e.target : end }),
+      e.today_on === date && e.today_min ? [{ id: "t", book_id: e.id, date, pages: e.today_min, minutes: e.today_min }] : [],
+      date,
+      true,
+    );
+  const plans = pickedOpen.filter((e) => e.minutes).map((e) => ({ episode: e, today: todayFor(e) }));
+  // Today shows ONE episode: the picked one he's furthest into (else the first he picked)
+  const one = [...plans].sort((a, b) => b.episode.current - a.episode.current)[0] ?? null;
+  const next = pickedOpen.find((e) => !e.minutes) ?? null;
+  return {
+    start,
+    end,
+    done: doneIn,
+    goal: s.podcast_goal,
+    met: doneIn >= s.podcast_goal,
+    queue,
+    picked,
+    pickedDone: picked.filter(finished).length,
+    needsPick: picked.length === 0,
+    next,
+    longRun: dow(date) === 5,
+    plans,
+    one,
+  };
 }
 
 /** An episode, seen as a 7-day audiobook (pages = minutes). `current` already includes today's listening. */

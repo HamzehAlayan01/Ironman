@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { EpisodeActions, EpisodeLog, PodcastFinder, ReadSettingsForm } from "@/components/ReadForms";
+import { EpisodeActions, EpisodeLog, PickEpisode, PodcastFinder, ReadSettingsForm } from "@/components/ReadForms";
 import { fmtShort } from "@/lib/dates";
 import { getRead } from "@/lib/readData";
 import { SpotifyPanel } from "@/components/SpotifyBits";
@@ -52,7 +52,7 @@ export default async function Listen({ searchParams }: { searchParams: Promise<{
       <div className="space-y-4">
         <section className="r-card p-5">
           <div className="r-label">queue</div>
-          <p className="mt-1 font-mono text-[11px] text-snow/45">“For a run” episodes come up on Fridays — something to look forward to at km 20.</p>
+          <p className="mt-1 font-mono text-[11px] text-snow/45">Pick this {settings.podcast_per}&apos;s podcast yourself — only picked episodes come up on Today and on the home lists.</p>
           <ul className="mt-3 divide-y divide-lilac/[0.07]">
             {listen.queue.map((e) => (
               <li key={e.id} className="flex flex-wrap items-center gap-3 py-3">
@@ -70,6 +70,7 @@ export default async function Listen({ searchParams }: { searchParams: Promise<{
                     {e.target ? ` · by ${fmtShort(e.target)}` : ""}
                   </span>
                 </span>
+                <PickEpisode id={e.id} picked={e.pick_week === listen.start} />
                 <EpisodeActions e={e} />
                 <div className="w-full pl-14">
                   <EpisodeLog id={e.id} started={!!e.started} minutes={e.minutes} spotify={e.spotify} />

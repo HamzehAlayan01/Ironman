@@ -255,6 +255,16 @@ export async function logEpisode(id: string, minutes: number) {
   });
 }
 
+/** He picks the week's podcast himself (1 Jan 2027). Picking stamps the current week (Sat → Fri) or month; unpick clears it. */
+export async function pickEpisode(id: string, on: boolean) {
+  return run(async ({ db }) => {
+    const { data: st } = await db.from("read_settings").select("podcast_per").maybeSingle();
+    const today = todayISO();
+    const start = st?.podcast_per === "month" ? `${today.slice(0, 7)}-01` : addDays(today, -((new Date(`${today}T12:00:00Z`).getUTCDay() + 1) % 7));
+    return db.from("read_episodes").update({ pick_week: on ? start : null }).eq("id", uuid(id));
+  });
+}
+
 export async function episodeForRun(id: string, on: boolean) {
   return run(({ db }) => db.from("read_episodes").update({ for_run: on }).eq("id", uuid(id)));
 }
