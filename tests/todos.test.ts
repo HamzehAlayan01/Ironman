@@ -22,7 +22,7 @@ test("done by the numbers: counts, checks, limits", () => {
   assert.equal(measuredDone({ value: 60, target: 50, limit: true, done: false }, true), false);
 });
 
-test("standing edits rename and retarget; a tick overrides the numbers", () => {
+test("standing edits rename and retarget; auto items follow their room, never a home-only tick", () => {
   const auto = [A("42k.steps", { value: 4, target: 7 }), A("read.pages", { room: "read", value: 100, target: 210 })];
   const rows = [R("1", { key: "42k.steps", title: "walk", target: 4 })];
   const ticks: Tick[] = [{ scope: "week", period: "2027-01-02", item: "read.pages", done: true }];
@@ -31,8 +31,8 @@ test("standing edits rename and retarget; a tick overrides the numbers", () => {
   assert.equal(items[0].target, 4);
   assert.equal(items[0].done, true);
   assert.equal(items[0].renamed, true);
-  assert.equal(items[1].done, true);
-  assert.equal(items[1].manual, true);
+  assert.equal(items[1].done, false); // an old home tick is ignored: the room says 100 of 210
+  assert.equal(items[1].manual, false);
 });
 
 test("removed always, or only this period", () => {

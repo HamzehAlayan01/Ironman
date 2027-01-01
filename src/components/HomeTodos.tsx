@@ -6,7 +6,33 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { addTodo, editTodo, removeTodo, restoreTodo, tickTodo } from "@/app/todoActions";
-import { ROOM_HUE, type Item, type Room, type Scope } from "@/lib/todos";
+import { saveDay, setSit } from "@/app/actions";
+import { learnBar } from "@/app/cello/actions";
+import { toggleMilestone } from "@/app/2027/actions";
+import { logEpisode, logReading, undoToday } from "@/app/read/actions";
+import { ROOM_HUE, type Act, type Item, type Room, type Scope } from "@/lib/todos";
+import type { DayPatch } from "@/lib/types";
+
+/** A tick on home writes to the item's room (1 Jan 2027: "synced both ways, for all"). */
+async function perform(act: Act, done: boolean, n?: number): Promise<{ ok: boolean; error?: string }> {
+  switch (act.kind) {
+    case "day":
+      return saveDay(act.date, Object.fromEntries(act.fields.map((f) => [f, done])) as DayPatch);
+    case "num":
+      return saveDay(act.date, { [act.field]: n ?? null } as DayPatch);
+    case "sit":
+      return setSit(act.date, done ? 30 : 0);
+    case "bach":
+      return learnBar(act.piece, act.bar, done);
+    case "ms":
+      return toggleMilestone(act.id, done);
+    case "read":
+      if (!done) return undoToday(act.bookId);
+      return act.amount > 0 ? logReading(act.bookId, { pages: act.amount }) : { ok: true };
+    case "ep":
+      return done ? logEpisode(act.id, act.minutes) : { ok: true };
+  }
+}
 
 type List = { scope: Scope; period: string; items: Item[]; hidden: { id: string; title: string; always: boolean }[] };
 const ROOM_NAME: Record<Room, string> = { "42k": "42k", mind: "mind", read: "read", cello: "cello", life: "life", money: "money", "2027": "2027", line: "private", mine: "yours" };
@@ -52,11 +78,31 @@ function TodoList({ list, title, sub, className = "", columns = false, demo, mis
       }
     });
 
+  const [ask, setAsk] = useState<string | null>(null);
+  const buzz = () => typeof navigator !== "undefined" && "vibrate" in navigator && navigator.vibrate?.(8);
   const tick = (it: Item) => {
+    // a count or something the room has to ask for: the box opens the room
+    if (!it.own && (!it.act || (it.act.kind === "ep" && it.done))) {
+      if (it.href) router.push(it.href);
+      return;
+    }
+    // a number (steps, protein, km): ask for it right here
+    if (it.act?.kind === "num") {
+      setAsk(ask === it.id ? null : it.id);
+      return;
+    }
     const done = !it.done;
-    setItems((xs) => xs.map((x) => (x.id === it.id ? { ...x, done, manual: true } : x)));
-    if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate?.(8);
-    save(() => tickTodo(list.scope, list.period, it.id, done));
+    setItems((xs) => xs.map((x) => (x.id === it.id ? { ...x, done, manual: true, value: it.act?.kind === "read" || it.act?.kind === "ep" ? (done ? (it.target ?? x.value) : 0) : x.value } : x)));
+    buzz();
+    save(() => (it.own ? tickTodo(list.scope, list.period, it.id, done) : perform(it.act!, done)));
+  };
+  const setNumber = (it: Item, n: number | null) => {
+    if (it.act?.kind !== "num") return;
+    const act = it.act;
+    setAsk(null);
+    setItems((xs) => xs.map((x) => (x.id === it.id ? { ...x, value: n ?? 0, done: act.field === "run_km" ? (n ?? 0) >= act.suggest * 0.8 : x.target != null && (n ?? 0) >= x.target } : x)));
+    buzz();
+    save(() => perform(act, true, n ?? undefined));
   };
 
   const done = items.filter((i) => i.done).length;
@@ -105,6 +151,8 @@ function TodoList({ list, title, sub, className = "", columns = false, demo, mis
                   open={open === it.id}
                   onOpen={() => setOpen(open === it.id ? null : it.id)}
                   onTick={() => tick(it)}
+                  asking={ask === it.id}
+                  onNumber={(n) => setNumber(it, n)}
                   onEdit={(t, n) => {
                     setItems((xs) => xs.map((x) => (x.id === it.id ? { ...x, title: t || x.title, target: n ?? x.target } : x)));
                     save(() => editTodo(list.scope, it.id, t, n), () => setOpen(null));
@@ -161,8 +209,32 @@ function TodoList({ list, title, sub, className = "", columns = false, demo, mis
   );
 }
 
-function Row({ it, open, onOpen, onTick, onEdit, onRemove, unit, pending }: { it: Item; open: boolean; onOpen: () => void; onTick: () => void; onEdit: (title: string, target: number | null) => void; onRemove: (always: boolean) => void; unit: string; pending: boolean }) {
+function Row({
+  it,
+  open,
+  onOpen,
+  onTick,
+  onEdit,
+  onRemove,
+  unit,
+  pending,
+  asking,
+  onNumber,
+}: {
+  it: Item;
+  open: boolean;
+  onOpen: () => void;
+  onTick: () => void;
+  onEdit: (title: string, target: number | null) => void;
+  onRemove: (always: boolean) => void;
+  unit: string;
+  pending: boolean;
+  asking: boolean;
+  onNumber: (n: number | null) => void;
+}) {
   const [t, setT] = useState(it.title);
+  const [num, setNum] = useState("");
+  const passive = !it.own && !it.act; // follows its room; the box opens the room
   const [n, setN] = useState(it.target != null ? String(it.target) : "");
   const hue = ROOM_HUE[it.room];
   const frac = it.target ? Math.min(1, it.value / it.target) : 0;
@@ -170,7 +242,14 @@ function Row({ it, open, onOpen, onTick, onEdit, onRemove, unit, pending }: { it
   return (
     <li className={`td-row ${it.done ? "done" : ""}`} style={{ ["--hue" as string]: hue }}>
       <div className="flex items-start gap-3">
-        <button type="button" aria-label={it.done ? "mark not done" : "mark done"} aria-pressed={it.done} onClick={onTick} className="td-check">
+        <button
+          type="button"
+          aria-label={passive ? `open ${it.room}` : it.done ? "mark not done" : "mark done"}
+          aria-pressed={it.done}
+          onClick={onTick}
+          className={`td-check ${passive ? "passive" : ""}`}
+          title={passive ? "fills itself from the room — tap to open it" : undefined}
+        >
           <svg viewBox="0 0 16 16" aria-hidden>
             <path d="M3.5 8.5 6.6 11.4 12.5 4.8" />
           </svg>
@@ -193,6 +272,30 @@ function Row({ it, open, onOpen, onTick, onEdit, onRemove, unit, pending }: { it
           )}
         </button>
       </div>
+      {asking && it.act?.kind === "num" && (
+        <form
+          className="td-edit flex flex-wrap items-center gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const n = Number(num || (it.act?.kind === "num" ? it.act.suggest : 0));
+            if (Number.isFinite(n) && n >= 0) onNumber(n);
+          }}
+        >
+          <input
+            autoFocus
+            className="td-input w-28"
+            inputMode="decimal"
+            placeholder={String(it.act.suggest)}
+            value={num}
+            onChange={(e) => setNum(e.target.value.replace(/[^0-9.]/g, "").slice(0, 7))}
+            aria-label={`${it.act.field} today`}
+          />
+          <span className="font-mono text-[11px] text-mute">{it.act.unit} today · saves to 42k</span>
+          <button type="submit" disabled={pending} className="td-btn ml-auto">
+            save
+          </button>
+        </form>
+      )}
       {open && (
         <form
           className="td-edit"

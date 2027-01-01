@@ -74,7 +74,10 @@ export function weekAuto(r: Rooms, today: ISODate): Auto[] {
     out.push({ key: "42k.supps", room: "42k", title: "supplements", note: "creatine · magnesium · omega-3 · zinc", value: count("supplements"), target: 7, unit: "days", href: "/42k", done: false });
     out.push({ key: "42k.green", room: "42k", title: "green days", note: "5 of 7 habits, diet one of them", value: days.filter((d) => res[d]?.green).length, target: 6, unit: "days", href: "/42k/progress", done: false });
     if (ws <= KEY.race)
-      out.push({ key: "42k.prep", room: "42k", title: "meal prep", note: "saturday", value: 0, target: null, href: "/42k", done: data.logs.some((l) => inWeek(l.date) && l.meal_prep) });
+      {
+        const prepDay = data.logs.find((l) => inWeek(l.date) && l.meal_prep)?.date ?? today;
+        out.push({ key: "42k.prep", room: "42k", title: "meal prep", note: "saturday", value: 0, target: null, href: "/42k", done: data.logs.some((l) => inWeek(l.date) && l.meal_prep), act: { kind: "day", fields: ["meal_prep"], date: prepDay } });
+      }
     const ci = CHECKIN_DATES.find((d) => inWeek(d));
     if (ci) out.push({ key: "42k.checkin", room: "42k", title: "check-in · photos + waist", note: wd(ci), value: 0, target: null, href: "/42k/progress", done: data.checkins.some((c) => c.date === ci) });
 
@@ -163,7 +166,7 @@ export function weekAuto(r: Rooms, today: ISODate): Auto[] {
     y.data.milestones
       .filter((m) => live.has(m.goal_id) && m.due && (inWeek(m.due) || (!m.done_on && m.due < ws)))
       .forEach((m) =>
-        out.push({ key: `2027.ms:${m.id}`, room: "2027", title: m.title, note: `${live.get(m.goal_id)} · ${m.due! < ws ? `was ${day(m.due!)}` : wd(m.due!)}`, value: 0, target: null, href: `/2027/g/${m.goal_id}`, done: !!m.done_on }),
+        out.push({ key: `2027.ms:${m.id}`, room: "2027", title: m.title, note: `${live.get(m.goal_id)} · ${m.due! < ws ? `was ${day(m.due!)}` : wd(m.due!)}`, value: 0, target: null, href: `/2027/g/${m.goal_id}`, done: !!m.done_on, act: { kind: "ms", id: m.id } }),
       );
   }
   return out;
@@ -177,11 +180,12 @@ export function dayAuto(r: Rooms, today: ISODate): Auto[] {
     const p = planFor(today);
     const res = game.results[today];
     const log = data.logs.find((l) => l.date === today);
-    if (p.liftPlanned) out.push({ key: "42k.lift", room: "42k", title: short(p.lift), note: "log the top sets", value: 0, target: null, href: "/42k/train", done: !!res?.liftDone });
-    if (p.km) out.push({ key: "42k.run", room: "42k", title: `${p.run.split(" — ")[0].toLowerCase()} · ${p.km} km`, value: 0, target: null, href: "/42k", done: !!res?.runDone });
-    if (!p.liftPlanned && !p.km) out.push({ key: "42k.rest", room: "42k", title: "walk + mobility", note: "rest day", value: 0, target: null, href: "/42k", done: !!res?.habits.training });
-    out.push({ key: "42k.steps", room: "42k", title: "steps", value: log?.steps ?? 0, target: STEP_GOAL, href: "/42k", done: false });
-    out.push({ key: "42k.protein", room: "42k", title: "protein", value: log?.protein ?? 0, target: p.macros.protein, unit: "g", href: "/42k", done: false });
+    const dayAct = (...fields: string[]) => ({ kind: "day" as const, fields, date: today });
+    if (p.liftPlanned) out.push({ key: "42k.lift", room: "42k", title: short(p.lift), note: "log the top sets", value: 0, target: null, href: "/42k/train", done: !!log?.lift_done, act: dayAct("lift_done") });
+    if (p.km) out.push({ key: "42k.run", room: "42k", title: `${p.run.split(" — ")[0].toLowerCase()} · ${p.km} km`, value: log?.run_km ?? 0, target: null, href: "/42k", done: !!res?.runDone, act: { kind: "num", field: "run_km", date: today, suggest: p.km, unit: "km" } });
+    if (!p.liftPlanned && !p.km) out.push({ key: "42k.rest", room: "42k", title: "walk + mobility", note: "rest day", value: 0, target: null, href: "/42k", done: !!log?.lift_done, act: dayAct("lift_done") });
+    out.push({ key: "42k.steps", room: "42k", title: "steps", value: log?.steps ?? 0, target: STEP_GOAL, href: "/42k", done: false, act: { kind: "num", field: "steps", date: today, suggest: STEP_GOAL, unit: "steps" } });
+    out.push({ key: "42k.protein", room: "42k", title: "protein", value: log?.protein ?? 0, target: p.macros.protein, unit: "g", href: "/42k", done: false, act: { kind: "num", field: "protein", date: today, suggest: p.macros.protein, unit: "g" } });
     out.push({
       key: "42k.diet",
       room: "42k",
@@ -192,14 +196,14 @@ export function dayAuto(r: Rooms, today: ISODate): Auto[] {
       href: "/42k",
       done: !!res?.habits.diet,
     });
-    out.push({ key: "42k.supps", room: "42k", title: "supplements", note: "creatine · magnesium · omega-3 · zinc", value: 0, target: null, href: "/42k", done: !!res?.habits.supplements });
-    out.push({ key: "42k.acv", room: "42k", title: "ACV", value: 0, target: null, href: "/42k", done: !!res?.habits.acv });
-    out.push({ key: "42k.window", room: "42k", title: p.ramadan ? "the fast" : "16:8 window", value: 0, target: null, href: "/42k", done: !!res?.habits.window });
+    out.push({ key: "42k.supps", room: "42k", title: "supplements", note: "creatine · magnesium · omega-3 · zinc", value: 0, target: null, href: "/42k", done: !!log?.creatine && !!log?.magnesium && !!log?.omega3 && !!log?.zinc, act: dayAct("creatine", "magnesium", "omega3", "zinc") });
+    out.push({ key: "42k.acv", room: "42k", title: "ACV", value: 0, target: null, href: "/42k", done: !!log?.acv, act: dayAct("acv") });
+    out.push({ key: "42k.window", room: "42k", title: p.ramadan ? "the fast" : "16:8 window", value: 0, target: null, href: "/42k", done: !!log?.window_kept, act: dayAct("window_kept") });
     if (today >= SIT_START) {
       const sit = sitStats(data.settings.sits, today);
-      out.push({ key: "mind.sit", room: "mind", title: "the sit", note: "waking up", value: sit.today, target: SIT_GOAL, unit: "min", href: "/42k", done: sit.todayKind === "full" || sit.todayKind === "storm" });
+      out.push({ key: "mind.sit", room: "mind", title: "the sit", note: "waking up", value: sit.today, target: SIT_GOAL, unit: "min", href: "/42k", done: sit.todayKind === "full" || sit.todayKind === "storm", act: { kind: "sit", date: today } });
     }
-    if (dow(today) === 6 && today <= KEY.race) out.push({ key: "42k.prep", room: "42k", title: "meal prep", value: 0, target: null, href: "/42k", done: !!log?.meal_prep });
+    if (dow(today) === 6 && today <= KEY.race) out.push({ key: "42k.prep", room: "42k", title: "meal prep", value: 0, target: null, href: "/42k", done: !!log?.meal_prep, act: dayAct("meal_prep") });
   }
 
   if (r.read) {
@@ -208,13 +212,13 @@ export function dayAuto(r: Rooms, today: ISODate): Auto[] {
       const goal = x.today.pages + x.today.readToday;
       if (!goal) continue;
       const audio = x.book.kind === "audio";
-      out.push({ key: `read.book:${x.book.id}`, room: "read", title: x.book.title, value: x.today.readToday, target: goal, unit: audio ? "min" : "pages", href: `/read/book/${x.book.id}`, done: false });
+      out.push({ key: `read.book:${x.book.id}`, room: "read", title: x.book.title, value: x.today.readToday, target: goal, unit: audio ? "min" : "pages", href: `/read/book/${x.book.id}`, done: false, act: { kind: "read", bookId: x.book.id, amount: x.today.pages } });
     }
     // only the podcast he picked for the week — nothing chosen for him
     const one = r.read.listen.one;
     if (one) {
       const goal = one.today.pages + one.today.readToday;
-      if (goal) out.push({ key: `read.ep:${one.episode.id}`, room: "read", title: one.episode.title, note: one.episode.show ?? "podcast", value: one.today.readToday, target: goal, unit: "min", href: "/read/listen", done: false });
+      if (goal) out.push({ key: `read.ep:${one.episode.id}`, room: "read", title: one.episode.title, note: one.episode.show ?? "podcast", value: one.today.readToday, target: goal, unit: "min", href: "/read/listen", done: false, act: one.today.pages > 0 ? { kind: "ep", id: one.episode.id, minutes: one.today.pages } : undefined });
     } else if (r.read.listen.next) {
       const e = r.read.listen.next;
       out.push({ key: `read.ep:${e.id}`, room: "read", title: e.title, note: `${e.show ?? "podcast"} · this week's pick`, value: 0, target: null, href: "/read/listen", done: false });
@@ -232,7 +236,7 @@ export function dayAuto(r: Rooms, today: ISODate): Auto[] {
   if (r.bach && !r.bach.missing && today >= BACH_START) {
     const b = bachStats(r.bach.rows, today);
     const bar = b.doneToday ? b.today[b.today.length - 1] : b.next;
-    if (bar) out.push({ key: "cello.bach", room: "cello", title: `bach · ${bar.name.toLowerCase()}, bar ${bar.bar}`, note: "slowly · from memory · join it", value: 0, target: null, href: "/cello", done: b.doneToday });
+    if (bar) out.push({ key: "cello.bach", room: "cello", title: `bach · ${bar.name.toLowerCase()}, bar ${bar.bar}`, note: "slowly · from memory · join it", value: 0, target: null, href: "/cello", done: b.doneToday, act: { kind: "bach", piece: bar.piece, bar: bar.bar } });
   }
 
   if (r.life && !r.life.missing) {
@@ -243,7 +247,7 @@ export function dayAuto(r: Rooms, today: ISODate): Auto[] {
     const live = new Map(r.y27.active.map((g) => [g.id, g.title]));
     r.y27.data.milestones
       .filter((m) => live.has(m.goal_id) && m.due === today)
-      .forEach((m) => out.push({ key: `2027.ms:${m.id}`, room: "2027", title: m.title, note: live.get(m.goal_id), value: 0, target: null, href: `/2027/g/${m.goal_id}`, done: !!m.done_on }));
+      .forEach((m) => out.push({ key: `2027.ms:${m.id}`, room: "2027", title: m.title, note: live.get(m.goal_id), value: 0, target: null, href: `/2027/g/${m.goal_id}`, done: !!m.done_on, act: { kind: "ms", id: m.id } }));
   }
   return out;
 }

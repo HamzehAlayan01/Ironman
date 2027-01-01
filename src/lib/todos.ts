@@ -18,6 +18,21 @@ export const ROOM_HUE: Record<Room, string> = {
   mine: "#e8ecf1",
 };
 
+/**
+ * What ticking an auto item does in its room (1 Jan 2027, his ask: "if I cross it from the home screen it should be
+ * crossed in the 42k room, and the other way round — for all"). Auto items have no tick of their own any more: their
+ * state is always the room's, and a tick writes to the room. Items without an `act` can't be ticked from home (they
+ * count or need numbers the room asks for) — their box is dashed and opens the room.
+ */
+export type Act =
+  | { kind: "day"; fields: string[]; date: ISODate } // 42k daily log booleans (ACV, window, supplements, lift/walk, meal prep)
+  | { kind: "num"; field: "steps" | "protein" | "run_km"; date: ISODate; suggest: number; unit: string } // asks for the number
+  | { kind: "sit"; date: ISODate } // the sit: 30 minutes / take it back
+  | { kind: "bach"; piece: string; bar: number } // learn today's bar / take it back
+  | { kind: "ms"; id: string } // a 2027 milestone
+  | { kind: "read"; bookId: string; amount: number } // log today's share / undo today's pages
+  | { kind: "ep"; id: string; minutes: number }; // log today's podcast minutes (one way)
+
 /** One item worked out from a room. `target` null = a plain check; `limit` = keep under target (money). */
 export type Auto = {
   key: string;
@@ -32,6 +47,7 @@ export type Auto = {
   href?: string;
   /** done by the numbers (a check uses this alone) */
   done: boolean;
+  act?: Act;
 };
 
 /** A stored row: an override of an auto item (key set) or one of his own (key null). period null = always. */
@@ -50,8 +66,9 @@ export type Item = {
   limit?: boolean;
   href?: string;
   done: boolean;
-  /** he ticked/unticked it by hand this time */
+  /** his own item ticked by hand this time (auto items never are: they follow their room) */
   manual: boolean;
+  act?: Act;
   own: boolean;
   /** his own item that only lives this day/week */
   once: boolean;
@@ -91,8 +108,8 @@ export function resolve(scope: Scope, period: ISODate, auto: Auto[], rows: Row[]
       return;
     }
     const target = a.target != null && s?.target != null && s.target > 0 ? s.target : a.target;
+    // the room is the single source of truth: no home-only ticks for auto items
     const byNumbers = measuredDone({ ...a, target }, over);
-    const t = tick.get(a.key);
     items.push({
       id: a.key,
       room: a.room,
@@ -103,8 +120,9 @@ export function resolve(scope: Scope, period: ISODate, auto: Auto[], rows: Row[]
       unit: a.unit,
       limit: a.limit,
       href: a.href,
-      done: t ?? byNumbers,
-      manual: t != null,
+      done: byNumbers,
+      manual: false,
+      act: a.act,
       own: false,
       once: false,
       renamed: !!s?.title?.trim(),

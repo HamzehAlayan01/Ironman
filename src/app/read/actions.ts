@@ -157,6 +157,28 @@ export async function logReading(bookId: string, p: { page?: number; pages?: num
   });
 }
 
+/** Undo today's pages for a book (the home list's untick, 1 Jan 2027): today's sessions go, the page goes back. */
+export async function undoToday(bookId: string) {
+  return run(async ({ db }) => {
+    const id = uuid(bookId);
+    const today = todayISO();
+    const [{ data: b, error }, { data: ss, error: e2 }] = await Promise.all([
+      db.from("read_books").select("current,status,finished").eq("id", id).single(),
+      db.from("read_sessions").select("id,pages").eq("book_id", id).eq("date", today),
+    ]);
+    if (error) return { error };
+    if (e2) return { error: e2 };
+    const read = (ss ?? []).reduce((a, x) => a + Number(x.pages), 0);
+    if (!ss?.length) return { error: null };
+    const back = b.status === "done" && String(b.finished).slice(0, 10) === today ? { status: "reading", finished: null } : {};
+    const [r1, r2] = await Promise.all([
+      db.from("read_sessions").delete().eq("book_id", id).eq("date", today),
+      db.from("read_books").update({ current: Math.max(0, Number(b.current) - read), ...back }).eq("id", id),
+    ]);
+    return r1.error ? r1 : r2;
+  });
+}
+
 export async function finishNotes(bookId: string, takeaway: string, change: string) {
   return run(({ db }) => db.from("read_books").update({ takeaway: text(takeaway, 280), change: text(change, 280) }).eq("id", uuid(bookId)));
 }

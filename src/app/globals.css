@@ -1387,6 +1387,7 @@ html[data-life-veil="on"] .l-veil:hover, html[data-life-veil="on"] .l-veil:focus
 .td-row.done .td-title { color: rgb(255 255 255 / 0.45); text-decoration: line-through; text-decoration-color: rgb(255 255 255 / 0.25); }
 .td-check { flex: none; width: 20px; height: 20px; margin-top: 1px; border-radius: 6px; border: 1.5px solid color-mix(in srgb, var(--hue) 55%, transparent); display: grid; place-items: center; transition: background .25s, border-color .25s, transform .15s; }
 .td-check:active { transform: scale(0.88); }
+.td-check.passive { border-style: dashed; }
 .td-check svg { width: 13px; height: 13px; fill: none; stroke: #05070a; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 16; stroke-dashoffset: 16; transition: stroke-dashoffset .35s ease .05s; }
 .td-row.done .td-check { background: var(--hue); border-color: var(--hue); box-shadow: 0 0 10px color-mix(in srgb, var(--hue) 50%, transparent); }
 .td-row.done .td-check svg { stroke-dashoffset: 0; }

@@ -30,7 +30,15 @@ green days (6) / meal prep / check-in, read pages + audiobook minutes at this we
 or overdue, "the line." clean days (group labelled "private"); `dayAuto` — today's lift / run / rest, steps, protein,
 eat to plan, supplements, ACV, window, Saturday meal prep, each reading book's and the podcast's share, cello cards,
 today's moment, 2027 milestones due today) and **not locked** (`src/lib/todos.ts`, tested in `tests/todos.test.ts`):
-items tick themselves from the numbers, he can tick/untick by hand, rename or change a target (from now on; "original
+items tick themselves from the numbers and **sync both ways with their rooms** (1 Jan 2027, his ask: "if I cross ACV
+on home it's crossed in 42k, and the other way, for all"): an auto item has no home-only tick any more — its state is
+always the room's, and ticking it on home writes to the room (`Act` in todos.ts → `perform` in `HomeTodos`: 42k log
+booleans ACV / window / supplements (all four) / lift or walk + mobility / meal prep via `saveDay`; steps, protein and
+run km ask for the number inline and save it to the day log; the sit → `setSit` 30/0; today's Bach bar → `learnBar`;
+2027 milestones → `toggleMilestone`; a book's share → `logReading` / untick = `undoToday` (today's sessions removed, page
+back); a podcast's minutes → `logEpisode`, one way). Items that count or need the room (weekly counts, eat to plan,
+cello cards, today's moment, check-in, payday, the review, pick a podcast) have a dashed box that opens the room. His
+own items keep their ticks in `todo_ticks`. He can rename or change a target (from now on; "original
 name" undoes), take off this day/week or for good ("n taken off · show" → put back), and add his own (just this one or
 every day/week). Tables `todos` (key = auto item, `own:<id>` overrides; period null = always) + `todo_ticks`; writes
 `src/app/todoActions.ts`; UI `components/HomeTodos.tsx` (`.td-*` in globals.css). Money's limit is never ticked
