@@ -424,6 +424,19 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker") — he doesn'
   and basses first play it, D major), Dvořák 9 Largo theme (transposed), and a chant-book Kyrie in square notes (labelled
   "drawn for the room, not a real folio"). Framed in gilt or pinned. **Never fake an autograph or signature** — each
   label says what it is and that it's a copy. No engraved score or note boxes in the hero (he said remove them).
+- **"one bar a day."** (1 Jan 2027, his ask — the first practice piece): Bach Suite No. 1 in G, BWV 1007, one bar a
+  day: practised slowly, memorised, repeated, joined to the bars before. Bar counts without repeats in `SUITE`
+  (`src/lib/cello/bach.ts`, tested in `tests/bach.test.ts`): Prélude 42 · Allemande 32 · Courante 42 · Sarabande 16 ·
+  Menuet I 24 · Menuet II 24 · Gigue 36 = **216** (check against his edition; change `SUITE` if his score differs).
+  Table `cello_bars` (pk user+piece+bar, `learned_on`, `known`). `BachBar` is the first section on the path page, right
+  after the hero: today's bar as the heading, a four-step ritual to tick (slowly with the score · from memory · join
+  it · once more, singing — per phone in localStorage, not stored), "bar n learned" (`learnBar`, today only, "take it
+  back"), "I already know some" (`knowUpTo`: marks bars known — they count toward the 216, not the run), bars n/216,
+  **in a row** + longest, this week's Sat → Fri dots, the suite as seven boxes sized by their bars, and the finish date at
+  one bar a day. **He asked for a streak here, so this is the cello room's one counted run** — still kind: a missed day
+  restarts only the run, never the bars, no red. Feeds the home lists (daily "bach · prélude, bar n", weekly "one bar
+  of Bach a day" n/7) and the 2027 goal (source `cello.bach` = bars/216; a goal with "bach" in its title and no source
+  reads it automatically).
 - The 3D strings (`CelloStrings`/`CelloBackdrop`) are gone (30 Dec), and so is the moving/still/off switch.
 - **Forgiving, like read:** week dots, no streak, no red; never touches 42k's score, streak or green day.
 - Tables `cello_lectures`, `cello_cards`, `cello_mycards`, `cello_stamps`, `cello_compares`, `cello_tellings`,

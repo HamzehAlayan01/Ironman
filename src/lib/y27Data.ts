@@ -4,9 +4,10 @@ import { addDays, todayISO, type ISODate } from "./dates";
 import { getApp } from "./load";
 import { jd, type JarView } from "./money";
 import { sitStats } from "./sit";
+import { bachStats } from "./cello/bach";
 import { getMoney } from "./moneyData";
 import { getRead } from "./readData";
-import { getCello } from "./celloData";
+import { getBach, getCello } from "./celloData";
 import { createClient, supabaseConfigured } from "./supabase/server";
 import {
   DAYS_IN_YEAR,
@@ -83,7 +84,7 @@ async function load(): Promise<Y27Data> {
 async function readings(): Promise<{ map: Map<string, Reading>; jars: JarView[] }> {
   const map = new Map<string, Reading>();
   let jars: JarView[] = [];
-  const [app, money, read, cello] = await Promise.allSettled([getApp(), getMoney(), getRead(), getCello()]);
+  const [app, money, read, cello, bach] = await Promise.allSettled([getApp(), getMoney(), getRead(), getCello(), getBach()]);
   if (app.status === "fulfilled") {
     const { running, weight } = app.value.game;
     const longest = running.longestRun;
@@ -95,6 +96,10 @@ async function readings(): Promise<{ map: Map<string, Reading>; jars: JarView[] 
     } else map.set("42k.weight", { value: 0, target: 1, label: "no weigh-in yet", done: false });
     const sit = sitStats(app.value.data.settings.sits, app.value.data.today);
     map.set("42k.sit", { value: sit.year, target: DAYS_IN_YEAR, label: `${sit.year} days sat · ${sit.current} in a row`, done: false });
+  }
+  if (bach.status === "fulfilled" && !bach.value.missing) {
+    const b = bachStats(bach.value.rows, bach.value.today);
+    map.set("cello.bach", { value: b.learned, target: b.total, label: `${b.learned} of ${b.total} Bach bars · ${b.current} in a row`, done: b.learned >= b.total });
   }
   if (money.status === "fulfilled") {
     jars = money.value.goals;
@@ -121,7 +126,7 @@ export const getY27 = cache(async () => {
   const scores = lastScores(reviews);
   const views: GoalView[] = goals.map((g) => {
     // a meditation goal with no source reads from the sit (his 22 Dec list loaded before the sit existed)
-    const src = g.source ?? (/meditat/i.test(g.title) ? "42k.sit" : null);
+    const src = g.source ?? (/meditat/i.test(g.title) ? "42k.sit" : /bach/i.test(g.title) ? "cello.bach" : null);
     const reading = src ? (map.get(src) ?? null) : null;
     const score = scores.get(g.id) ?? null;
     const p = progress(g, milestones, reading, score);

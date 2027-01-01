@@ -650,3 +650,20 @@ begin
          using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id)', t);
   end loop;
 end $$;
+
+-- ---------------------------------------------------------------- cello: one bar a day (1 Jan 2027)
+-- Bach Suite No. 1, one bar a day: a row per bar learned; known = "I already knew it" (counts toward the suite, not the run).
+create table if not exists public.cello_bars (
+  user_id    uuid not null references auth.users (id) on delete cascade default auth.uid(),
+  piece      text not null check (piece in ('prelude','allemande','courante','sarabande','menuet1','menuet2','gigue')),
+  bar        smallint not null check (bar between 1 and 64),
+  learned_on date not null default current_date,
+  known      boolean not null default false,
+  primary key (user_id, piece, bar)
+);
+grant select, insert, update, delete on public.cello_bars to authenticated;
+grant all on public.cello_bars to service_role;
+alter table public.cello_bars enable row level security;
+drop policy if exists "own rows" on public.cello_bars;
+create policy "own rows" on public.cello_bars for all to authenticated
+  using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);

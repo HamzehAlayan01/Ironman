@@ -5,6 +5,7 @@ import { isISODate, todayISO } from "@/lib/dates";
 import { lecture, review, type Grade } from "@/lib/cello/path";
 import { piece } from "@/lib/cello/pieces";
 import { FORMS, story } from "@/lib/cello/world";
+import { isMovement, knownUpTo, movement } from "@/lib/cello/bach";
 import { createClient, supabaseConfigured } from "@/lib/supabase/server";
 
 type Result = { ok: true } | { ok: false; error: string };
@@ -202,3 +203,30 @@ export async function saveEar(drill: string, level: number, right: number, total
   });
 }
 
+
+// ---------------------------------------------------------------- one bar a day (1 Jan 2027)
+/** Today's bar learned (or taken back). Only today — the run is honest. */
+export async function learnBar(piece: string, bar: number, learned: boolean): Promise<Result> {
+  if (!isMovement(piece)) return { ok: false, error: "Which movement?" };
+  const b = Math.round(Number(bar));
+  if (!Number.isFinite(b) || b < 1 || b > movement(piece).bars) return { ok: false, error: "That bar isn't in the movement" };
+  return run(({ db, uid }) =>
+    learned
+      ? db.from("cello_bars").upsert({ user_id: uid, piece, bar: b, learned_on: todayISO(), known: false }, { onConflict: "user_id,piece,bar" })
+      : db.from("cello_bars").delete().eq("piece", piece).eq("bar", b).eq("learned_on", todayISO()).eq("known", false),
+  );
+}
+
+/** "I already know up to…": every bar up to there marked known (counts toward the suite, not the run). */
+export async function knowUpTo(piece: string, bar: number): Promise<Result> {
+  if (!isMovement(piece)) return { ok: false, error: "Which movement?" };
+  const bars = knownUpTo(piece, Math.round(Number(bar)) || 0);
+  if (!bars.length) return { ok: false, error: "That bar isn't in the movement" };
+  return run(async ({ db, uid }) => {
+    const have = await db.from("cello_bars").select("piece,bar");
+    if (have.error) return have;
+    const got = new Set((have.data ?? []).map((r) => `${r.piece}:${r.bar}`));
+    const add = bars.filter((x) => !got.has(`${x.piece}:${x.bar}`)).map((x) => ({ user_id: uid, piece: x.piece, bar: x.bar, learned_on: todayISO(), known: true }));
+    return add.length ? db.from("cello_bars").insert(add) : undefined;
+  });
+}

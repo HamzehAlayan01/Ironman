@@ -3,7 +3,9 @@ import { MarkHeard } from "@/components/CelloForms";
 import { CelloHead, CSec, roman } from "@/components/CelloHead";
 import { Medallion } from "@/components/CelloMedallion";
 import { Manuscript } from "@/components/Manuscript";
-import { getCello } from "@/lib/celloData";
+import { getBach, getCello } from "@/lib/celloData";
+import { BachBar } from "@/components/BachBar";
+import { bachStats } from "@/lib/cello/bach";
 import { ALL_LECTURES, cardPool, COURSES, eraProgress, lecture, nextUp, PATH, session, unlocked, weekDots } from "@/lib/cello/path";
 import { CELLO_THREAD, piece } from "@/lib/cello/pieces";
 import { courseSearch, courseShort, lectureNo } from "@/lib/cello/ui";
@@ -22,7 +24,7 @@ const ERA_NOTE: Record<string, string> = {
 const KIND: Record<string, string> = { lecture: "from a lecture", term: "a word", composer: "a composer", story: "a story", mine: "your own" };
 
 export default async function CelloPath() {
-  const d = await getCello();
+  const [d, bach] = await Promise.all([getCello(), getBach()]);
   const heard = new Set([...d.heard.values()].filter((h) => h.heard_on).map((h) => h.lecture_id));
   const next = nextUp(heard);
   const pool = cardPool(heard, d.mine);
@@ -72,6 +74,9 @@ export default async function CelloPath() {
           </>
         }
       />
+
+      {/* one bar a day: Bach Suite No. 1 (1 Jan 2027) */}
+      <BachBar s={bachStats(bach.rows, bach.today)} today={bach.today} missing={bach.missing} />
 
       {/* the folio: the next lecture */}
       {next ? (

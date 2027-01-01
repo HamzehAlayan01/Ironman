@@ -4,7 +4,8 @@ import { addDays, dow, type ISODate } from "./dates";
 import { getApp } from "./load";
 import { getMoney } from "./moneyData";
 import { getRead } from "./readData";
-import { getCello } from "./celloData";
+import { getBach, getCello } from "./celloData";
+import { BACH_START, bachStats } from "./cello/bach";
 import { getLife } from "./lifeData";
 import { getY27 } from "./y27Data";
 import { cardPool, session } from "./cello/path";
@@ -22,9 +23,9 @@ const day = (d: ISODate) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB
 
 /** Each room read on its own: one failing never takes the lists down. */
 async function rooms() {
-  const [app, money, read, cello, life, y27] = await Promise.allSettled([getApp(), getMoney(), getRead(), getCello(), getLife(), getY27()]);
+  const [app, money, read, cello, life, y27, bach] = await Promise.allSettled([getApp(), getMoney(), getRead(), getCello(), getLife(), getY27(), getBach()]);
   const v = <T,>(r: PromiseSettledResult<T>) => (r.status === "fulfilled" ? r.value : null);
-  return { app: v(app), money: v(money), read: v(read), cello: v(cello), life: v(life), y27: v(y27) };
+  return { app: v(app), money: v(money), read: v(read), cello: v(cello), life: v(life), y27: v(y27), bach: v(bach) };
 }
 type Rooms = Awaited<ReturnType<typeof rooms>>;
 
@@ -112,6 +113,12 @@ export function weekAuto(r: Rooms, today: ISODate): Auto[] {
     out.push({ key: "cello.days", room: "cello", title: "cello study days", note: "cards, a lecture, the ear", value: days.filter((d) => r.cello!.active.has(d)).length, target: 5, unit: "days", href: "/cello/cards", done: false });
   }
 
+  // cello — one bar of the Bach a day
+  if (r.bach && !r.bach.missing && days[6] >= BACH_START) {
+    const b = bachStats(r.bach.rows, today);
+    out.push({ key: "cello.bach", room: "cello", title: "one bar of Bach a day", note: `${b.learned}/${b.total} bars · ${b.current} in a row`, value: b.week, target: days.filter((d) => d >= BACH_START).length, unit: "days", href: "/cello", done: false });
+  }
+
   // life — a moment a day
   if (r.life && !r.life.missing) {
     const kept = new Set(r.life.entries.filter((e) => e.kind === "day" && inWeek(e.date)).map((e) => e.date)).size;
@@ -196,6 +203,12 @@ export function dayAuto(r: Rooms, today: ISODate): Auto[] {
     const left = session(cardPool(heardSet, c.mine), c.cards, c.today, c.newToday).queue.length;
     const doneToday = [...c.cards.values()].filter((s) => s.last_on === today).length;
     if (left + doneToday > 0) out.push({ key: "cello.cards", room: "cello", title: "cello cards", value: doneToday, target: left + doneToday, unit: "cards", href: "/cello/cards", done: false });
+  }
+
+  if (r.bach && !r.bach.missing && today >= BACH_START) {
+    const b = bachStats(r.bach.rows, today);
+    const bar = b.doneToday ? b.today[b.today.length - 1] : b.next;
+    if (bar) out.push({ key: "cello.bach", room: "cello", title: `bach · ${bar.name.toLowerCase()}, bar ${bar.bar}`, note: "slowly · from memory · join it", value: 0, target: null, href: "/cello", done: b.doneToday });
   }
 
   if (r.life && !r.life.missing) {

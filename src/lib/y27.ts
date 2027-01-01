@@ -77,6 +77,7 @@ export const SOURCES: { id: string; label: string }[] = [
   { id: "read.books", label: "read · books this year" },
   { id: "cello.lectures", label: "cello · lectures heard" },
   { id: "42k.sit", label: "the sit · days meditated this year" },
+  { id: "cello.bach", label: "cello · Bach Suite No. 1 bars learned (/216)" },
 ];
 export const isSource = (s: unknown): s is string =>
   typeof s === "string" && (SOURCES.some((x) => x.id === s) || /^money\.jar:[0-9a-f-]{36}$/i.test(s));

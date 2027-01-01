@@ -3,6 +3,7 @@ import { cache } from "react";
 import { addDays, todayISO, type ISODate } from "./dates";
 import { lecture, PATH, quizFor, type CardState, type Mine } from "./cello/path";
 import { createClient, supabaseConfigured } from "./supabase/server";
+import { BACH_START, isMovement, knownUpTo, type BarRow, type Movement } from "./cello/bach";
 
 export type Heard = { lecture_id: string; heard_on: ISODate | null; source: "hand" | "spotify"; note: string | null; quiz_best: number | null; quiz_total: number | null; quiz_on: ISODate | null; pre_score: number | null; pre_total: number | null; pre_on: ISODate | null; pre_picks: Record<string, string> | null };
 export type Stamp = { id: string; piece_id: string | null; title: string; by: string | null; recording: string | null; note: string | null; stars: number | null; heard_on: ISODate };
@@ -115,3 +116,30 @@ function demo(): CelloData {
 }
 
 export const getCello = cache(load);
+
+/** "one bar a day." — Bach Suite No. 1 bars learned (table cello_bars). Read on its own: a missing table never breaks
+ *  the room, it just shows the "run the SQL" line. */
+export const getBach = cache(async (): Promise<{ today: ISODate; rows: BarRow[]; missing: boolean; demo: boolean }> => {
+  if (!supabaseConfigured()) {
+    const today = process.env.DEMO_TODAY && /^\d{4}-\d{2}-\d{2}$/.test(process.env.DEMO_TODAY) ? process.env.DEMO_TODAY : todayISO();
+    const rows: BarRow[] = knownUpTo("prelude", 8).map((b) => ({ ...b, learned_on: BACH_START, known: true }));
+    for (let i = 0, day = BACH_START; day < today && i < 6; i++, day = addDays(day, 1)) if (i !== 2) rows.push({ piece: "prelude", bar: 9 + rows.length - 8, learned_on: day, known: false });
+    return { today, rows, missing: false, demo: true };
+  }
+  const today = todayISO();
+  try {
+    const db = await createClient();
+    const { data, error } = await db.from("cello_bars").select("piece,bar,learned_on,known");
+    if (error) return { today, rows: [], missing: true, demo: false };
+    return {
+      today,
+      rows: (data ?? [])
+        .filter((r) => isMovement(r.piece))
+        .map((r) => ({ piece: r.piece as Movement, bar: Number(r.bar), learned_on: String(r.learned_on).slice(0, 10), known: !!r.known })),
+      missing: false,
+      demo: false,
+    };
+  } catch {
+    return { today, rows: [], missing: true, demo: false };
+  }
+});
