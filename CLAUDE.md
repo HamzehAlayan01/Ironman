@@ -143,11 +143,13 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker") — he doesn'
   fitted word along the bottom (`K42Word`: "upper a." / "long run." / "8 km." / "rest."), what it is under it, the
   phase bar as a 3 px edge. Then full-width sections on ink split by hairlines, no cards (`.k-sec`, `.k-head`, `.k-h`,
   `.k-grid`, `.k-big` in `globals.css`). **Order (his call, 30 Dec): the plan → vision → to do + closest → habits →
-  fuel → run → last week → quote → you vs you → earned**, and smaller type than the first cut (his ask). **the plan.** =
-  a timetable sorted by calendar time; **habits.** = seven columns, tap to tick; DIET/PROT/STEP — and TRAIN on run-only
-  days — have dashed ticks and tick themselves from the numbers, tapping focuses the number; score in the corner,
-  supplements as a row under; **fuel.** = calories / protein / net carbs as big numbers you type into, thin coloured
-  bars; weight, steps, energy; carb lookup; notes; **run.** only with a planned or logged run; the quote is a
+  last week → quote → you vs you → earned**, and smaller type than the first cut (his ask). **the plan.** =
+  a timetable sorted by calendar time; **habits.** = **the whole day on one screen** (2 Jan, his ask: "too much scrolling, everything is
+  scattered" — fuel, run, the sit and the line used to be separate sections): seven tiles (7 across on desktop; phones 3
+  rows — diet and supplements wide) with the numbers typed **inside** their tile (kcal + net carbs in DIET, protein, km
+  in TRAIN + a lift/walk chip, steps; supplements as four chips; FAST and ACV tap), dashed ticks fill themselves; score
+  in the corner; one row under them for weight · energy · run time + pace · notes; the carb lookup folded; then "the
+  sit." and "the line." side by side (`SitCard compact`, `LineCard compact`, passed in as QuickLog's `extra`); the quote is a
   full-width 90s-night band (`QuoteSky where="both"`); **last week.** = the check-in (`ReviewCard bare`).
   Other pages keep their cards for now (full width up to 1600 px) — they get the same treatment only if he keeps it.
   The old sidebar code (`SideToggle`, `StatusBlock`, `Header`, `PhaseTimeline`) is unused but still in the repo.

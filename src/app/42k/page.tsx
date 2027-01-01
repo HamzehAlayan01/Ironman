@@ -349,10 +349,20 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
           )}
         </div>
 
-        <QuickLog key={date} initial={log} plan={plan} readOnly={future} />
-
-        {isToday && <SitCard s={sitStats(data.settings.sits, data.today)} today={data.today} yesterday={addDays(data.today, -1)} yesterdayMin={data.settings.sits[addDays(data.today, -1)] ?? 0} />}
-        {isToday && <LineCard s={lineStats(data.settings.slips, data.today)} today={data.today} yesterday={addDays(data.today, -1)} goal={JAZZ_DAYS} />}
+        <QuickLog
+          key={date}
+          initial={log}
+          plan={plan}
+          readOnly={future}
+          extra={
+            isToday ? (
+              <div className="k-pair">
+                <SitCard compact s={sitStats(data.settings.sits, data.today)} today={data.today} yesterday={addDays(data.today, -1)} yesterdayMin={data.settings.sits[addDays(data.today, -1)] ?? 0} />
+                <LineCard compact s={lineStats(data.settings.slips, data.today)} today={data.today} yesterday={addDays(data.today, -1)} goal={JAZZ_DAYS} />
+              </div>
+            ) : undefined
+          }
+        />
 
         {review && (reviewOpen || review.answered) && <ReviewCard r={review} open={reviewOpen} bare />}
 

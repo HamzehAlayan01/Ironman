@@ -6,7 +6,7 @@ import type { LineStats } from "@/lib/line";
 /** "the line." on Today (31 Dec): the private 2027 goal, worded so a glance at the screen gives nothing away.
  *  Two numbers that never reset (clean days, longest) + the run toward the Jazzmaster. A slip is logged with two taps,
  *  can be taken back (today or yesterday only), and brings up the slip protocol — no red, no shame. */
-export function LineCard({ s, today, yesterday, goal }: { s: LineStats; today: string; yesterday: string; goal: number }) {
+export function LineCard({ s, today, yesterday, goal, compact = false }: { s: LineStats; today: string; yesterday: string; goal: number; compact?: boolean }) {
   const [armed, setArmed] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const [err, setErr] = useState<string | null>(null);
@@ -19,6 +19,58 @@ export function LineCard({ s, today, yesterday, goal }: { s: LineStats; today: s
       setArmed(null);
     });
   const tap = (date: string) => (armed === date ? send(date, true) : setArmed(date));
+
+  // compact: one cell beside "the sit." inside the day's log (2 Jan) — still discreet
+  if (compact)
+    return (
+      <div>
+        <div className="flex items-baseline justify-between gap-3">
+          <p className="k-cap">
+            the line<span className="text-white">.</span>
+          </p>
+          <p className="k-note">{s.started ? `${s.clean}/${s.daysIn} clean · longest ${s.longest}` : "from 1 jan"}</p>
+        </div>
+        <div className="mt-2 flex items-center gap-3">
+          <span className="text-[26px] font-extrabold leading-none tracking-[-0.04em] tabular-nums" style={{ color: s.current >= goal ? "#facc15" : "#2dd4bf" }}>
+            {s.current}
+            <span className="text-[0.45em] text-[#4b535c]"> / {goal}</span>
+          </span>
+          <span className="k-rule block flex-1">
+            <i style={{ width: `${Math.min(1, s.current / goal) * 100}%`, background: "#2dd4bf", boxShadow: "0 0 12px #2dd4bf" }} />
+          </span>
+        </div>
+        {s.started && (
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5">
+            {s.slippedToday ? (
+              <button type="button" disabled={pending} onClick={() => send(today, false)} className="k-link">
+                take back today
+              </button>
+            ) : (
+              <button type="button" disabled={pending} onClick={() => tap(today)} className="k-link">
+                {armed === today ? "tap again — today" : "log a slip"}
+              </button>
+            )}
+            {s.daysIn > 0 &&
+              (yesterdaySlipped ? (
+                <button type="button" disabled={pending} onClick={() => send(yesterday, false)} className="k-link">
+                  take back yesterday
+                </button>
+              ) : (
+                <button type="button" disabled={pending} onClick={() => tap(yesterday)} className="k-link">
+                  {armed === yesterday ? "tap again — yesterday" : "yesterday"}
+                </button>
+              ))}
+            {armed && (
+              <button type="button" onClick={() => setArmed(null)} className="k-note">
+                cancel
+              </button>
+            )}
+            {err && <span className="font-mono text-[11px] text-bad">{err}</span>}
+          </div>
+        )}
+        {(s.slippedToday || yesterdaySlipped) && <p className="k-note mt-2 !text-fog">a slip is data, not a verdict: what happened, what came right before, one change — then the smallest version of the day.</p>}
+      </div>
+    );
 
   return (
     <section className="k-sec">

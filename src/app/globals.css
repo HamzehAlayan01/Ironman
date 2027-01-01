@@ -1403,3 +1403,37 @@ html[data-life-veil="on"] .l-veil:hover, html[data-life-veil="on"] .l-veil:focus
 .td-chip { height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid rgb(255 255 255 / 0.14); font: 500 11px/1 var(--font-mono); color: rgb(255 255 255 / 0.6); }
 .td-chip.on { border-color: rgb(61 220 132 / 0.6); color: #3ddc84; }
 @media (prefers-reduced-motion: reduce) { .td-bar > span, .td-mini > span, .td-check svg { transition: none; } }
+
+/* ---------------------------------------------------------------- 42k: the day on one screen (2 Jan, his ask) */
+.k-log { padding-bottom: 8px; }
+.k-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid #22272d; border-left: 1px solid #16191d; }
+/* phones: 3 rows — diet wide + protein / train · steps · fast / supplements wide + acv */
+@media (max-width: 767px) { .k-tiles > :nth-child(1), .k-tiles > :nth-child(6) { grid-column: span 2; } .k-tile { min-height: 96px; padding: 9px 9px 10px; gap: 4px; } .k-tile .lbl { font-size: 11px; } }
+@media (min-width: 768px) { .k-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 767px) { .k-tiles > :nth-child(1) .k-tnum { display: inline-flex; margin-right: 10px; } }
+@media (min-width: 1200px) { .k-tiles { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
+.k-tile { position: relative; display: flex; flex-direction: column; gap: 6px; min-height: 118px; padding: 11px 12px 12px; border-right: 1px solid #16191d; border-bottom: 1px solid #16191d; text-align: left; transition: background 0.2s; min-width: 0; }
+@media (min-width: 1200px) { .k-tile { min-height: 136px; } }
+.k-tile.tap { cursor: pointer; }
+.k-tile.tap:hover { background: rgb(255 255 255 / 0.02); }
+.k-tile .code { font: 900 clamp(15px, 1.3vw, 19px)/1 var(--font-sans); letter-spacing: -0.03em; color: #3b424a; transition: color 0.25s; }
+.k-tile .lbl { font-size: 12px; line-height: 1.3; color: var(--color-mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.k-tile .sub { font: 700 10.5px/1.4 var(--font-mono); color: var(--color-mute); letter-spacing: 0.03em; }
+.k-tile .tk { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid #3b424a; display: grid; place-items: center; color: var(--color-ink); transition: background 0.25s, border-color 0.25s; flex: none; }
+.k-tile .tk.auto { border-style: dashed; }
+.k-tile.on .code { color: var(--c); }
+.k-tile.on .lbl { color: var(--color-fog); }
+.k-tile.on .tk { background: var(--c); border-color: var(--c); border-style: solid; }
+.k-tile.on::before { content: ""; position: absolute; left: 0; right: 0; top: -1px; height: 2px; background: var(--c); box-shadow: 0 0 14px var(--c); }
+.k-tnum { display: flex; align-items: baseline; font: 800 clamp(20px, 1.7vw, 26px)/1.05 var(--font-sans); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.k-tnum small { font-size: 0.45em; color: #4b535c; margin-left: 3px; letter-spacing: 0; white-space: nowrap; }
+.k-chip { font: 700 10.5px/1 var(--font-mono); letter-spacing: 0.04em; color: var(--color-mute); border: 1px solid #22272d; border-radius: 999px; padding: 4px 7px; transition: color .2s, border-color .2s; align-self: flex-start; }
+.k-chip.on { color: var(--color-gem); border-color: rgb(45 212 191 / 0.5); }
+.k-row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 24px; padding: 14px 0 10px; border-bottom: 1px solid #22272d; }
+@media (min-width: 768px) { .k-row2 { grid-template-columns: 0.8fr 1fr 1.2fr 2fr; align-items: start; } }
+.k-row2 .k-span2 { grid-column: span 2; }
+.k-pair { display: grid; grid-template-columns: 1fr; border-top: 1px solid #22272d; }
+@media (min-width: 768px) { .k-pair { grid-template-columns: 1fr 1fr; } .k-pair > :first-child { border-right: 1px solid #16191d; padding-right: 24px; } .k-pair > :last-child { padding-left: 24px; } }
+.k-pair > * { padding-top: 12px; padding-bottom: 12px; }
+@media (max-width: 767px) { .k-pair > :first-child { border-bottom: 1px solid #16191d; } }
+.k-row2 .k-cap { display: block; }
