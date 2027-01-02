@@ -213,3 +213,43 @@ export async function saveWeek(week: string, pick: string | null, note: string |
     return fail(r.error) ?? { ok: true };
   });
 }
+
+// ---------------------------------------------------------------- pictures (2 Jan 2027): a snapshot (or a few) per day
+const PHOTO_SQL = "Pictures need the life_photos table — run its block at the end of supabase/schema.sql.";
+const pfail = (e: { message: string } | null): Res | null => (e ? { ok: false, error: /life_photos/.test(e.message) ? PHOTO_SQL : e.message } : null);
+
+/** After the browser uploaded the files to <uid>/life/photos/<date>/…, keep the row. Never a future day. */
+export async function addLifePhoto(p: { date: string; path: string; thumb: string | null; caption: string | null }): Promise<Res> {
+  return run(async ({ db, uid }) => {
+    if (!isISODate(p.date) || p.date > todayISO()) throw new Error("Bad day");
+    const dir = `${uid}/life/photos/${p.date}/`;
+    if (typeof p.path !== "string" || !p.path.startsWith(dir) || (p.thumb != null && (typeof p.thumb !== "string" || !p.thumb.startsWith(dir)))) throw new Error("Bad picture path");
+    const r = await db.from("life_photos").insert({ user_id: uid, date: p.date, path: p.path, thumb: p.thumb, caption: text(p.caption, 200) });
+    return pfail(r.error) ?? { ok: true };
+  });
+}
+
+/** The day's picture: star one, the others on that day lose theirs. */
+export async function setLifeCover(id: string): Promise<Res> {
+  return run(async ({ db }) => {
+    const { data, error } = await db.from("life_photos").select("date").eq("id", uuid(id)).maybeSingle();
+    if (error || !data) return pfail(error) ?? { ok: false, error: "Not found" };
+    const off = await db.from("life_photos").update({ cover: false }).eq("date", data.date);
+    if (off.error) return pfail(off.error)!;
+    return pfail((await db.from("life_photos").update({ cover: true }).eq("id", id)).error) ?? { ok: true };
+  });
+}
+
+export async function captionLifePhoto(id: string, caption: string): Promise<Res> {
+  return run(async ({ db }) => pfail((await db.from("life_photos").update({ caption: text(caption, 200) }).eq("id", uuid(id))).error) ?? { ok: true });
+}
+
+/** Remove a picture and its files. */
+export async function deleteLifePhoto(id: string): Promise<Res> {
+  return run(async ({ db, uid }) => {
+    const { data } = await db.from("life_photos").select("path,thumb").eq("id", uuid(id)).maybeSingle();
+    const files = [data?.path, data?.thumb].filter((x): x is string => typeof x === "string" && x.startsWith(`${uid}/`));
+    if (files.length) await db.storage.from("r42k").remove(files);
+    return pfail((await db.from("life_photos").delete().eq("id", id)).error) ?? { ok: true };
+  });
+}

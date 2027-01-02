@@ -2,9 +2,10 @@ import Link from "next/link";
 import { EntryCard } from "@/components/LifeLibrary";
 import { LifeCapture } from "@/components/LifeCapture";
 import { ReminderCard } from "@/components/LifeBits";
+import { DayPhotos } from "@/components/LifePhotos";
 import { isISODate } from "@/lib/dates";
 import { daysOnly, gapBefore, promptsFor, resurfaceOne, strip, weekOf } from "@/lib/life";
-import { getLife } from "@/lib/lifeData";
+import { getLife, getLifePhotos } from "@/lib/lifeData";
 
 const long = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).toLowerCase();
 const short = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "narrow", timeZone: "UTC" });
@@ -16,6 +17,7 @@ export default async function LifeToday({ searchParams }: { searchParams: Promis
   const days_ = daysOnly(entries);
   const date = isISODate(d) && d <= today ? d : today;
   const entry = days_.find((e) => e.date === date) ?? null;
+  const pics = await getLifePhotos(date, date);
   const dates = days_.map((e) => e.date);
   const days = strip(new Set(dates), today, 21);
   const gap = gapBefore(dates, today);
@@ -41,6 +43,7 @@ export default async function LifeToday({ searchParams }: { searchParams: Promis
       <div className="space-y-4">
         {hello && <p className="l-on-desk max-w-2xl font-literata text-[16px] italic">{hello}</p>}
         <LifeCapture key={date} date={date} dayLabel={date === today ? `today · ${long(date)}` : long(date)} entry={entry} prompts={promptsFor(date)} demo={life.demo} />
+        <DayPhotos key={`p${date}`} date={date} photos={pics.photos} demo={life.demo} missing={pics.missing} />
 
         <section aria-label="the last three weeks" className="pt-1">
           <div className="mb-2 flex items-baseline justify-between font-mono text-[11px] l-on-desk">

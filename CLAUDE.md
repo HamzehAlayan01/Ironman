@@ -598,6 +598,21 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker") — he doesn'
   the day written (for sorting) but never filling a day — `daysOnly()` for the strip, the week and the home line. Library
   shows "from any time · <happened>", a kind filter (`?k=memory`), "just a memory"; the workshop works the same.
   Entry points: "+ a story from any time" by the day strip, a card on Today, the library.
+- **Pictures** (2 Jan 2027, his ask: "a picture (or pictures) so each day has a snapshot I can look at the end of each
+  week / month / year"): table `life_photos` (date, path, thumb, caption, cover; RLS own rows; block at the end of
+  `schema.sql`). Pictures belong to the **date**, not the entry (a day can have pictures and no words; deleting the words
+  keeps them). The browser compresses each file twice (≤ 1600 px + a ≤ 480 px thumb, `compress` exported from
+  `PhotoUploader`) and uploads to `r42k/<uid>/life/photos/<date>/…`; `addLifePhoto` checks the path and never takes a
+  future day. The day's picture = the starred one (`setLifeCover`), else the first (`coverOf`). Pure rules
+  `src/lib/lifePhotos.ts` (tested in `tests/lifePhotos.test.ts`: `byDay`, `coverOf`, `reel`, `monthWeeks` Sat → Fri,
+  `daysWithPictures`); data `getLifePhotos(from, to)` in lifeData (signed URLs, demo = soft colour fields, no people).
+  UI `components/LifePhotos.tsx`: **"the day in pictures"** sheet under the writing on Today (thumbs, the cover ringed in
+  ribbon, "a line under it", + add pictures, several at once); **`WeekStrip`** (seven days, the day's picture in each) on
+  the week page and in the Saturday ritual's life step; **album** tab (`/life/album`): a month as a Sat → Fri calendar of
+  pictures (`?m=YYYY-MM`; empty past days open that day's page) and the year at a glance (`?y=YYYY`, twelve little
+  calendars, tap a month). **`Viewer`**: full size, ← → / swipe, Esc, step through the week or month; star as the day's
+  picture, add/change the line, remove (tap twice — deletes the files too); portalled to `<body>`. All thumbs wear
+  `l-veil`, so the privacy screen blurs them.
 - Later ideas: transcription of rehearsals, highlights from the read room as prompts.
 
 A Secret Santa page for his friends lived at `/santa` on 15–16 Dec 2026; removed entirely at his ask (code, photos,

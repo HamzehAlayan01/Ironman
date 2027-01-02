@@ -6,14 +6,14 @@ import { addPhoto } from "@/app/actions";
 import { browserClient } from "@/lib/supabase/browser";
 
 /** Shrinks a phone photo to ≤ 1600 px JPEG before upload (fast on mobile data, small storage). */
-async function compress(file: File, max = 1600): Promise<Blob> {
+export async function compress(file: File, max = 1600, quality = 0.82): Promise<Blob> {
   const bmp = await createImageBitmap(file, { imageOrientation: "from-image" } as ImageBitmapOptions);
   const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
   const c = document.createElement("canvas");
   c.width = Math.round(bmp.width * k);
   c.height = Math.round(bmp.height * k);
   c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
-  return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("Couldn't read the image"))), "image/jpeg", 0.82));
+  return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("Couldn't read the image"))), "image/jpeg", quality));
 }
 
 type Tag = { id: string; label: string };

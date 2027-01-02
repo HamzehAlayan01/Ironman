@@ -1443,3 +1443,25 @@ html[data-life-veil="on"] .l-veil:hover, html[data-life-veil="on"] .l-veil:focus
 .yy-q { padding: 18px 0 22px; border-top: 1px solid rgb(216 180 106 / 0.12); min-width: 0; }
 .yy-q.closed { opacity: 0.62; }
 .yy-ideas summary::-webkit-details-marker { display: none; }
+
+/* life · pictures (2 Jan 2027): thumbs on the day sheet, the week strip, the album calendar, the viewer */
+.lp-thumb { position: relative; flex: none; width: 84px; height: 104px; overflow: hidden; border-radius: 3px; background: rgb(0 0 0 / 0.08); box-shadow: 0 1px 0 rgb(0 0 0 / 0.08); transition: transform .15s ease; }
+.lp-thumb:hover { transform: translateY(-1px); }
+.lp-thumb img, .lp-cell img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lp-cover { outline: 2px solid var(--color-ribbon); outline-offset: 2px; }
+.lp-star { position: absolute; right: 4px; top: 2px; font-size: 12px; color: #fff; text-shadow: 0 1px 3px rgb(0 0 0 / .6); }
+.lp-cell { position: relative; display: block; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 3px; background: rgb(0 0 0 / .25); transition: transform .15s ease; }
+.lp-cell:hover { transform: translateY(-1px); }
+.lp-big { aspect-ratio: 1; }
+.lp-empty { border: 1px dashed rgb(241 233 214 / .16); background: transparent; }
+.lp-today { box-shadow: 0 0 0 2px var(--color-ribbon); }
+.lp-day { position: absolute; left: 5px; bottom: 3px; font-family: var(--font-mono); font-size: 10px; color: rgb(241 233 214 / .85); text-shadow: 0 1px 3px rgb(0 0 0 / .7); }
+.lp-empty .lp-day { color: rgb(241 233 214 / .4); text-shadow: none; }
+.lp-n { position: absolute; right: 5px; top: 3px; font-family: var(--font-mono); font-size: 9.5px; color: #fff; text-shadow: 0 1px 3px rgb(0 0 0 / .7); }
+.lp-view { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 56px 12px 20px; background: rgb(12 9 7 / .96); }
+.lp-top { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; padding: 16px 18px; gap: 12px; }
+.lp-img { max-width: min(100%, 1100px); max-height: calc(100dvh - 190px); object-fit: contain; border-radius: 3px; box-shadow: 0 20px 60px rgb(0 0 0 / .5); }
+.lp-nav { position: absolute; top: 50%; translate: 0 -50%; width: 44px; height: 44px; border-radius: 999px; color: rgb(241 233 214 / .75); font-family: var(--font-mono); font-size: 18px; background: rgb(255 255 255 / .06); }
+.lp-nav:hover { color: #fff; background: rgb(255 255 255 / .12); }
+@media (max-width: 639px) { .lp-nav { display: none; } }
+.lp-foot { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; min-height: 60px; }

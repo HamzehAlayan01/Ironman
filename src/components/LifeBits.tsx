@@ -68,6 +68,7 @@ const TABS = [
   { href: "/life", label: "today" },
   { href: "/life/library", label: "library" },
   { href: "/life/week", label: "the week" },
+  { href: "/life/album", label: "album" },
   { href: "/life/guide", label: "guide" },
 ];
 export function LifeTabs() {

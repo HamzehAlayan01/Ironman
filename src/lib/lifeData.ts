@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { addDays, todayISO, type ISODate } from "./dates";
 import { isStatus, type Beats, type Coach, type Entry, type Telling, type Version } from "./life";
+import type { LifePhoto } from "./lifePhotos";
 import { createClient, supabaseConfigured } from "./supabase/server";
 
 export type LifeData = {
@@ -137,4 +138,47 @@ function demoLife(): LifeData {
 function demoVersions(e: Entry): Version[] {
   if (!e.story) return [];
   return [{ id: "00000000-0000-4000-9000-000000000001", entry_id: e.id, label: "first try", story: e.story.split(" ").slice(0, 12).join(" "), spoken: null, beats: {}, created_at: `${e.date}T21:00:00Z` }];
+}
+
+// ---------------------------------------------------------------- pictures (2 Jan 2027)
+/** A day's pictures in a range, with signed links (full + thumb). `missing` = the life_photos table isn't there yet. */
+export async function getLifePhotos(from: ISODate, to: ISODate): Promise<{ photos: LifePhoto[]; missing: boolean }> {
+  if (!supabaseConfigured()) return { photos: demoPhotos(todayISO()).filter((p) => p.date >= from && p.date <= to), missing: false };
+  const db = await createClient();
+  const { data, error } = await db.from("life_photos").select("id,date,path,thumb,caption,cover,created_at").gte("date", from).lte("date", to).order("date").order("created_at").limit(3000);
+  if (error) return { photos: [], missing: true };
+  if (!data?.length) return { photos: [], missing: false };
+  const paths = [...new Set(data.flatMap((p) => [String(p.path), p.thumb ? String(p.thumb) : null]).filter((x): x is string => !!x))];
+  const urls = new Map<string, string>();
+  for (let i = 0; i < paths.length; i += 500) {
+    const { data: signed } = await db.storage.from("r42k").createSignedUrls(paths.slice(i, i + 500), 60 * 60 * 6);
+    for (const x of signed ?? []) if (x.path && x.signedUrl) urls.set(x.path, x.signedUrl);
+  }
+  return {
+    missing: false,
+    photos: data
+      .map((p) => {
+        const url = urls.get(String(p.path)) ?? "";
+        return { id: String(p.id), date: String(p.date).slice(0, 10), url, thumb: (p.thumb && urls.get(String(p.thumb))) || url, caption: s(p.caption), cover: !!p.cover, created: String(p.created_at) };
+      })
+      .filter((p) => p.url),
+  };
+}
+
+/** Demo: soft colour fields, no people, no real photos. */
+function demoPhotos(today: ISODate): LifePhoto[] {
+  const tones = [["#3b2a1e", "#d9a35f"], ["#1f2a33", "#8fb0c2"], ["#2b2f22", "#b9b072"], ["#3a1f1c", "#d4765e"], ["#22262e", "#c9c2b4"], ["#2c2430", "#b596b8"]];
+  const svg = (a: string, b: string, k: number) =>
+    `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500"><defs><linearGradient id="g" x1="0" y1="0" x2="${k % 2}" y2="1"><stop offset="0" stop-color="${b}"/><stop offset="1" stop-color="${a}"/></linearGradient></defs><rect width="400" height="500" fill="url(#g)"/><circle cx="${120 + ((k * 70) % 180)}" cy="${140 + ((k * 40) % 120)}" r="${40 + ((k * 13) % 50)}" fill="#fff" opacity=".18"/><rect y="360" width="400" height="140" fill="${a}" opacity=".55"/></svg>`)}`;
+  const out: LifePhoto[] = [];
+  [0, 1, 2, 4, 5, 7, 9, 10, 12, 15, 16, 19, 22, 25, 28, 33, 40].forEach((back, i) => {
+    const date = addDays(today, -back);
+    const n = i % 4 === 0 ? 2 : 1;
+    for (let j = 0; j < n; j++) {
+      const [a, b] = tones[(i + j) % tones.length];
+      const url = svg(a, b, i + j);
+      out.push({ id: `p${i}-${j}`, date, url, thumb: url, caption: j === 0 && i % 3 === 0 ? "the light on the way home" : null, cover: false, created: `${date}T1${j}:00:00Z` });
+    }
+  });
+  return out;
 }

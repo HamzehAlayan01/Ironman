@@ -669,3 +669,23 @@ alter table public.cello_bars enable row level security;
 drop policy if exists "own rows" on public.cello_bars;
 create policy "own rows" on public.cello_bars for all to authenticated
   using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+
+-- ── life room pictures (2 Jan 2027): a snapshot (or a few) per day, looked back on by week, month and year.
+--    Files in the private bucket under <user id>/life/photos/<date>/… (a full image ≤ 1600 px + a small thumb).
+create table if not exists public.life_photos (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null references auth.users (id) on delete cascade default auth.uid(),
+  date       date not null,
+  path       text not null,
+  thumb      text,
+  caption    text,
+  cover      boolean not null default false,   -- the day's picture (else the first one)
+  created_at timestamptz not null default now()
+);
+create index if not exists life_photos_day on public.life_photos (user_id, date);
+grant select, insert, update, delete on public.life_photos to authenticated;
+grant all on public.life_photos to service_role;
+alter table public.life_photos enable row level security;
+drop policy if exists "own rows" on public.life_photos;
+create policy "own rows" on public.life_photos for all to authenticated
+  using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);

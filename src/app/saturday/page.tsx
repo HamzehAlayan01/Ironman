@@ -2,13 +2,14 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { LessonReview } from "@/components/BookNotebook";
 import { WeekReview } from "@/components/LifeWeek";
+import { WeekStrip } from "@/components/LifePhotos";
 import { SplitForm, TransferDone } from "@/components/MoneyForms";
 import { ReviewCard } from "@/components/ReviewCard";
 import { RoomSwitch } from "@/components/RoomSwitch";
 import { ReviewForm } from "@/components/Y27Forms";
 import { addDays, dow, fmtShort, TZ, type ISODate } from "@/lib/dates";
 import { daysOnly, resurfaceOne, shownPeople } from "@/lib/life";
-import { getLife } from "@/lib/lifeData";
+import { getLife, getLifePhotos } from "@/lib/lifeData";
 import { getApp } from "@/lib/load";
 import { extraSplit, jd } from "@/lib/money";
 import { getMoney } from "@/lib/moneyData";
@@ -61,6 +62,7 @@ export default async function Saturday() {
 
   // life
   const lifeWeek = daysOnly(life.entries).filter((e) => e.date >= wk.start && e.date <= wk.end);
+  const lifePics = await getLifePhotos(wk.start, wk.end).catch(() => ({ photos: [], missing: true }));
   const lifeSaved = life.weeks.find((w) => w.week === wk.start);
   const back = resurfaceOne(life.entries.filter((e) => e.date < wk.start), today);
   const backEntry = back ? life.entries.find((e) => e.id === back.id) : null;
@@ -208,6 +210,7 @@ export default async function Saturday() {
               <p className="text-sm text-sheet/80">The life room&apos;s tables aren&apos;t there yet.</p>
             ) : (
               <>
+                <WeekStrip days={wk.days} photos={lifePics.photos} today={today} />
                 <WeekReview key={wk.start} week={wk.start} days={wk.days} entries={lifeWeek} today={today} pick={lifeSaved?.pick ?? null} note={lifeSaved?.note ?? null} demo={life.demo} />
                 {backEntry && (
                   <p className="mt-4 font-literata text-sm italic text-sheet/70">

@@ -2,9 +2,10 @@ import Link from "next/link";
 import { BookTip } from "@/components/LifeBits";
 import { EntryCard } from "@/components/LifeLibrary";
 import { WeekReview } from "@/components/LifeWeek";
+import { WeekStrip } from "@/components/LifePhotos";
 import { addDays, isISODate } from "@/lib/dates";
 import { daysOnly, resurfaceOne, weekOf } from "@/lib/life";
-import { getLife } from "@/lib/lifeData";
+import { getLife, getLifePhotos } from "@/lib/lifeData";
 
 const fmt = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).toLowerCase();
 
@@ -19,6 +20,7 @@ export default async function Week({ searchParams }: { searchParams: Promise<{ w
   const backEntry = back ? entries.find((e) => e.id === back.id) : null;
   const prev = addDays(wk.start, -7);
   const next = addDays(wk.start, 7);
+  const pics = await getLifePhotos(wk.start, wk.end);
   const past = weeks.filter((x) => x.week < wk.start && x.pick).slice(0, 6);
 
   return (
@@ -46,6 +48,7 @@ export default async function Week({ searchParams }: { searchParams: Promise<{ w
             )}
           </div>
         </div>
+        <WeekStrip days={wk.days} photos={pics.photos} today={today} />
         <WeekReview key={wk.start} week={wk.start} days={wk.days} entries={inWeek} today={today} pick={saved?.pick ?? null} note={saved?.note ?? null} demo={life.demo} />
       </div>
 
