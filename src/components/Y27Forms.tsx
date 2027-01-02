@@ -5,6 +5,9 @@ import { useOptimistic, useState, useTransition } from "react";
 import {
   addGoal,
   addMilestone,
+  addQuest,
+  addReadyQuest,
+  setSide,
   deleteGoal,
   deleteMilestone,
   loadMyList,
@@ -395,5 +398,104 @@ export function ReviewForm({ answers, goals, scores, quarter }: { answers: Revie
         {note}
       </div>
     </form>
+  );
+}
+
+// ------------------------------------------------------------------ side quests (2 Jan 2027)
+
+/** A quest's next few steps, ticked right on the year page (optimistic). */
+export function QuestSteps({ ms, today, show = 3 }: { ms: Milestone[]; today: string; show?: number }) {
+  const [list, toggle] = useOptimistic(ms, (cur: Milestone[], id: string) => cur.map((m) => (m.id === id ? { ...m, done_on: m.done_on ? null : today } : m)));
+  const [, start] = useTransition();
+  // the open steps in order, plus the one just ticked so it doesn't vanish under his thumb
+  const open = list.filter((m) => !m.done_on || m.done_on === today).slice(0, show);
+  if (!list.length) return null;
+  return (
+    <ul className="mt-4 space-y-0.5">
+      {open.map((m) => (
+        <li key={m.id}>
+          <button
+            type="button"
+            onClick={() =>
+              start(async () => {
+                toggle(m.id);
+                await toggleMilestone(m.id, !m.done_on);
+              })
+            }
+            className="group flex w-full items-start gap-2.5 py-1 text-left"
+          >
+            <span className={`mt-[3px] grid h-3.5 w-3.5 shrink-0 place-items-center rotate-45 border transition ${m.done_on ? "border-gilt bg-gilt" : "border-haze/50 group-hover:border-gilt"}`} />
+            <span className={`text-[13.5px] leading-snug ${m.done_on ? "text-haze line-through decoration-gilt/40" : "text-ivory/85"}`}>{m.title}</span>
+          </button>
+        </li>
+      ))}
+      {!open.length && <li className="font-mono text-[11px] text-haze">every step ticked — mark it done on its page</li>}
+    </ul>
+  );
+}
+
+/** A new side quest: a name, an area, an optional by-when. */
+export function AddQuest() {
+  const [t, setT] = useState("");
+  const [a, setA] = useState<string>("inner");
+  const [due, setDue] = useState("");
+  const { pending, run, note } = useAction();
+  const router = useRouter();
+  return (
+    <form
+      className="space-y-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        run(() => addQuest(t, a, due), "A new side quest", () => {
+          setT("");
+          setDue("");
+          router.refresh();
+        });
+      }}
+    >
+      <div className="flex flex-wrap gap-2">
+        <input className="y-input min-w-0 flex-1 text-sm" placeholder="a side quest, e.g. learn to make a proper V60" value={t} onChange={(e) => setT(e.target.value)} maxLength={120} required />
+        <input type="date" className="y-input w-auto font-mono text-sm" value={due} onChange={(e) => setDue(e.target.value)} aria-label="by (optional)" />
+        <button className="y-btn" disabled={pending}>
+          add
+        </button>
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        {AREAS.map((x) => (
+          <button key={x.id} type="button" className={chip(a === x.id)} onClick={() => setA(x.id)}>
+            {x.label}
+          </button>
+        ))}
+      </div>
+      {note}
+    </form>
+  );
+}
+
+/** One tap: a ready-made quest with its steps. */
+export function ReadyQuest({ id }: { id: string }) {
+  const { pending, run, note } = useAction();
+  const router = useRouter();
+  return (
+    <span className="flex shrink-0 items-center gap-2">
+      {note}
+      <button type="button" className="y-ghost whitespace-nowrap" disabled={pending} onClick={() => run(() => addReadyQuest(id), "Added", () => router.refresh())}>
+        {pending ? "adding…" : "+ add"}
+      </button>
+    </span>
+  );
+}
+
+/** Move a goal between the main sky and the side quests. */
+export function SideToggle({ id, side }: { id: string; side: boolean }) {
+  const { pending, run, note } = useAction();
+  const router = useRouter();
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <button type="button" className="y-ghost" disabled={pending} onClick={() => run(() => setSide(id, !side), side ? "Now a main goal" : "Now a side quest", () => router.refresh())}>
+        {side ? "make it a main goal" : "make it a side quest"}
+      </button>
+      {note}
+    </div>
   );
 }

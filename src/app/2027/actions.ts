@@ -3,10 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { isISODate, todayISO } from "@/lib/dates";
 import { createClient, supabaseConfigured } from "@/lib/supabase/server";
-import { BJJ_PLAN, BJJ_TITLE, isArea, isSource, MY_LIST, REVIEW_QUESTIONS, weekOf, type Area } from "@/lib/y27";
+import { BJJ_PLAN, BJJ_TITLE, hasQuest, isArea, isSource, MY_LIST, QUESTS, REVIEW_QUESTIONS, weekOf, type Area } from "@/lib/y27";
 
 type Result = { ok: true } | { ok: false; error: string };
 type Done = { error: { message: string } | null } | void;
+const SIDE_SQL = "Side quests need one line of SQL first: alter table public.y27_goals add column if not exists side boolean not null default false;";
 const DEMO: Result = { ok: false, error: "Demo mode — connect Supabase to save." };
 
 async function userClient() {
@@ -24,7 +25,7 @@ async function run(fn: (c: C) => PromiseLike<Done> | Promise<Done>): Promise<Res
     const c = await userClient();
     if (!c) return DEMO;
     const r = await fn(c);
-    if (r && r.error) return { ok: false, error: r.error.message };
+    if (r && r.error) return { ok: false, error: /\bside\b/.test(r.error.message) ? SIDE_SQL : r.error.message };
     revalidatePath("/2027", "layout");
     revalidatePath("/");
     return { ok: true };
@@ -192,4 +193,38 @@ export async function loadMyList(): Promise<Result> {
     ).filter((m) => m.goal_id);
     return ms.length ? db.from("y27_milestones").insert(ms) : undefined;
   });
+}
+
+// ---------------------------------------------------------------- side quests (2 Jan 2027)
+/** A new side quest: a name, an area, an optional "by". Steps are added on its page. */
+export async function addQuest(t: string, a: string, due: string): Promise<Result> {
+  return run(async ({ db, uid }) => {
+    const { count } = await db.from("y27_goals").select("id", { count: "exact", head: true });
+    return db.from("y27_goals").insert({ user_id: uid, title: title(t), area: area(a), due: date(due), side: true, sort: (count ?? 0) + 1 });
+  });
+}
+
+/** A ready-made quest with its steps, once (skipped if a goal with that title is already there). */
+export async function addReadyQuest(key: string): Promise<Result> {
+  const q = QUESTS.find((x) => x.key === key);
+  if (!q) return { ok: false, error: "Unknown quest" };
+  return run(async ({ db, uid }) => {
+    const { data: have, error: e1 } = await db.from("y27_goals").select("title");
+    if (e1) return { error: e1 };
+    if (hasQuest(q, have ?? [])) return;
+    const { count } = await db.from("y27_goals").select("id", { count: "exact", head: true });
+    const { data: made, error } = await db
+      .from("y27_goals")
+      .insert({ user_id: uid, title: q.title, area: q.area, due: q.due, why: q.pitch, target: q.target ?? null, unit: q.unit ?? null, side: true, sort: (count ?? 0) + 1 })
+      .select("id")
+      .single();
+    if (error || !made) return { error: error ?? { message: "Couldn't add it" } };
+    const steps = (q.milestones ?? []).map(([t, d], i) => ({ user_id: uid, goal_id: made.id, title: t, due: d, sort: i + 1 }));
+    return steps.length ? db.from("y27_milestones").insert(steps) : undefined;
+  });
+}
+
+/** Move a goal between the main sky and the side quests. */
+export async function setSide(id: string, side: boolean): Promise<Result> {
+  return run(({ db }) => db.from("y27_goals").update({ side: !!side }).eq("id", uuid(id)));
 }

@@ -16,6 +16,10 @@ import {
   isArea,
   isTier,
   tierOf,
+  byStage,
+  QUESTS,
+  questStage,
+  type QuestStage,
   lastScores,
   pace,
   progress,
@@ -54,6 +58,7 @@ function normGoal(r: Record<string, unknown>): Goal {
     created: String(r.created_at).slice(0, 10),
     done_on: day(r.done_on),
     tier: isTier(Number(r.tier)) ? (Number(r.tier) as Tier) : null,
+    side: r.side === true,
   };
 }
 
@@ -117,6 +122,7 @@ async function readings(): Promise<{ map: Map<string, Reading>; jars: JarView[] 
   return { map, jars };
 }
 
+export type QuestView = GoalView & { stage: QuestStage };
 export type GoalView = Goal & { p: number | null; e: number; pace: Pace; reading: Reading | null; ms: Milestone[]; score: number | null; rank: Tier };
 
 /** Everything the 2027 room shows, worked out once per request. */
@@ -132,16 +138,23 @@ export const getY27 = cache(async () => {
     const p = progress(g, milestones, reading, score);
     return { ...g, p, e: expected(g, today), pace: pace(g, p, today), reading, ms: milestones.filter((m) => m.goal_id === g.id), score, rank: tierOf(g) };
   });
-  const active = views.filter((g) => g.status === "active");
+  // side quests live apart: no pace, no year map, no review score, not on the home lists
+  const main = views.filter((g) => !g.side);
+  const mainIds = new Set(main.map((g) => g.id));
+  const quests = views.filter((g) => g.side).map((g) => ({ ...g, stage: questStage(g, milestones) })).sort(byStage);
+  const active = main.filter((g) => g.status === "active");
   const week = weekOf(today);
+  const mainMs = milestones.filter((m) => mainIds.has(m.goal_id));
   return {
     data,
     year: yearDay(today),
-    goals: views,
+    goals: main,
+    all: views,
+    quests,
     active,
-    done: views.filter((g) => g.status === "done"),
-    dropped: views.filter((g) => g.status === "dropped"),
-    next: upcoming(milestones, goals, today, 6),
+    done: main.filter((g) => g.status === "done"),
+    dropped: main.filter((g) => g.status === "dropped"),
+    next: upcoming(mainMs, goals.filter((g) => !g.side), today, 6),
     week,
     thisReview: reviews.find((r) => r.week === week) ?? null,
     reviews: [...reviews].sort((a, b) => b.week.localeCompare(a.week)),
@@ -150,9 +163,11 @@ export const getY27 = cache(async () => {
       ahead: active.filter((g) => g.pace === "ahead").length,
       on: active.filter((g) => g.pace === "on").length,
       nudge: active.filter((g) => g.pace === "nudge").length,
-      done: views.filter((g) => g.status === "done").length,
-      milestones: milestones.filter((m) => m.done_on).length,
-      milestonesAll: milestones.length,
+      done: main.filter((g) => g.status === "done").length,
+      milestones: mainMs.filter((m) => m.done_on).length,
+      milestonesAll: mainMs.length,
+      quests: quests.filter((q) => q.stage === "on" || q.stage === "idea").length,
+      questsDone: quests.filter((q) => q.stage === "done").length,
     },
   };
 });
@@ -163,7 +178,7 @@ export type Y27View = Awaited<ReturnType<typeof getY27>>;
 export function demoY27(): Y27Data {
   const today = process.env.DEMO_TODAY ?? todayISO();
   const G = (id: string, title: string, area: Goal["area"], due: ISODate | null, extra: Partial<Goal> = {}): Goal => ({
-    id, title, area, why: null, avoid: null, due, status: "active", source: null, target: null, value: 0, unit: null, sort: Number(id.slice(1)), created: "2026-12-22", done_on: null, tier: null, ...extra,
+    id, title, area, why: null, avoid: null, due, status: "active", source: null, target: null, value: 0, unit: null, sort: Number(id.slice(1)), created: "2026-12-22", done_on: null, tier: null, side: false, ...extra,
   });
   const goals = [
     G("g1", "Run the marathon", "body", "2027-04-02", { source: "42k.race" }),
@@ -179,6 +194,10 @@ export function demoY27(): Y27Data {
     G("g11", "Learn dabkeh", "body", "2027-09-30"),
     G("g12", "Storyworthy every day", "mind", null),
     G("g13", "Travel: Hungary or anywhere", "travel", "2027-05-20"),
+    G("g14", "Redecorate my room", "inner", "2027-06-30", { side: true, why: QUESTS[0].pitch }),
+    G("g15", "Start the reading circle", "people", "2027-12-31", { side: true, why: QUESTS[1].pitch, target: 40, unit: "challenges" }),
+    G("g16", "A new corner of Jordan every month", "travel", "2027-12-31", { side: true, target: 12, value: 1, unit: "places" }),
+    G("g17", "A night in Wadi Rum", "travel", "2027-10-31", { side: true }),
   ];
   const M = (id: string, goal_id: string, title: string, due: ISODate | null, done_on: ISODate | null = null): Milestone => ({ id, goal_id, title, due, done_on, sort: Number(id.slice(1)) });
   const milestones = [
@@ -195,6 +214,8 @@ export function demoY27(): Y27Data {
     M("m11", "g13", "Book it", "2027-03-31"),
     M("m12", "g9", "Down payment saved", "2027-02-27"),
     M("m13", "g4", "Five lessons", addDays(today, -3), addDays(today, -3)),
+    ...QUESTS[0].milestones!.map(([t, due], i) => M(`m${20 + i}`, "g14", t, due, i === 0 ? addDays(today, -1) : null)),
+    ...QUESTS[1].milestones!.slice(0, 5).map(([t, due], i) => M(`m${30 + i}`, "g15", t, due)),
   ];
   const reviews: Review[] = [
     { week: "2026-12-26", answers: { ...EMPTY_ANSWERS }, scores: { g8: 3, g12: 6, g5: 5 } },

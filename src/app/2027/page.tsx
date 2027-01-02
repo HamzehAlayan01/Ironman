@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { AddGoal, LoadBjj, LoadMyList } from "@/components/Y27Forms";
+import { AddGoal, AddQuest, Counter, LoadBjj, LoadMyList, QuestSteps, ReadyQuest } from "@/components/Y27Forms";
 import { AreaBars, day, MonthBars, PACE_TONE, PaceChart, ReviewLine, YearMap, YSec } from "@/components/Y27Charts";
 import { addDays, diffDays } from "@/lib/dates";
-import { areaOf, BJJ_PLAN, BJJ_TITLE, isQuarterWeek, MY_LIST, PACE_WORD, QUARTER_REVIEWS, weekOf, YEAR_END, YEAR_START } from "@/lib/y27";
-import { getY27, type GoalView } from "@/lib/y27Data";
+import { areaOf, BJJ_PLAN, BJJ_TITLE, hasQuest, isQuarterWeek, MY_LIST, PACE_WORD, QUARTER_REVIEWS, QUEST_WORD, QUESTS, weekOf, YEAR_END, YEAR_START } from "@/lib/y27";
+import { getY27, type GoalView, type QuestView } from "@/lib/y27Data";
 
 /** The 2027 room, redone 31 Dec at his ask: "a cleaner bird view of the year, not just bordered cards for each goal,
  *  more graphs, prioritized goals, full width". Unboxed sections on the night sky, split by hairlines. */
@@ -15,6 +15,7 @@ export default async function YearPage() {
   const reviewed = !!v.thisReview;
   const started = year.phase !== "before";
   const first = active.filter((g) => g.rank === 1);
+  const ideas = QUESTS.filter((q) => !hasQuest(q, v.all));
 
   const sentence = !started
     ? `${active.length} goals waiting for the first page. Nothing is behind yet.`
@@ -219,6 +220,57 @@ export default async function YearPage() {
         </>
       )}
 
+      {/* ---------------------------------------------------------------- side quests */}
+      <YSec
+        cap="for the fun of it · no pace, no score"
+        title="side quests"
+        side={
+          <span className="yy-cap hidden md:block">
+            {count.quests ? `${count.quests} open` : "none yet"}
+            {count.questsDone ? ` · ${count.questsDone} done` : ""}
+          </span>
+        }
+      >
+        {v.quests.length > 0 && (
+          <div className="yy-quests">
+            {v.quests.map((q) => (
+              <QuestTile key={q.id} q={q} today={today} />
+            ))}
+          </div>
+        )}
+        <div className={`grid gap-10 lg:grid-cols-[1fr_1.3fr] ${v.quests.length ? "mt-10 border-t border-gilt/10 pt-8" : ""}`}>
+          <div>
+            <p className="yy-cap mb-3">a new one</p>
+            <AddQuest />
+          </div>
+          {ideas.length > 0 && (
+            <details className="yy-ideas" open={!v.quests.length}>
+              <summary className="yy-cap cursor-pointer list-none">
+                ideas · {ideas.length} ready-made, with their steps <span className="text-gilt">↓</span>
+              </summary>
+              <ul className="mt-3 divide-y divide-gilt/[0.08]">
+                {ideas.map((q) => (
+                  <li key={q.key} className="flex items-start justify-between gap-4 py-3">
+                    <span className="min-w-0">
+                      <span className="flex items-center gap-2 text-[15px] text-ivory">
+                        <span className="h-1.5 w-1.5 shrink-0 rotate-45" style={{ background: areaOf(q.area).hue }} />
+                        {q.title}
+                      </span>
+                      <span className="mt-0.5 block text-[13px] leading-snug text-haze">{q.pitch}</span>
+                      <span className="mt-1 block font-mono text-[10.5px] text-haze/70">
+                        {q.milestones?.length ? `${q.milestones.length} steps` : `a counter: ${q.target} ${q.unit}`}
+                        {q.due ? ` · by ${day(q.due)}` : ""}
+                      </span>
+                    </span>
+                    <ReadyQuest id={q.key} />
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </div>
+      </YSec>
+
       {!empty && !v.goals.some((g) => BJJ_TITLE.test(g.title) && g.target === BJJ_PLAN.target) && (
         <section className="yy-sec">
           <p className="yy-cap">ready-made</p>
@@ -300,5 +352,49 @@ function FirstGoal({ g, today, started }: { g: GoalView; today: string; started:
         )}
       </span>
     </Link>
+  );
+}
+
+/** A side quest: where it stands, the next steps to tick, a counter if it counts. No pace, no "should be". */
+function QuestTile({ q, today }: { q: QuestView; today: string }) {
+  const a = areaOf(q.area);
+  const done = q.ms.filter((m) => m.done_on).length;
+  const closed = q.stage === "done" || q.stage === "dropped";
+  return (
+    <div className={`yy-q ${closed ? "closed" : ""}`}>
+      <span className="flex items-center justify-between gap-3">
+        <span className="flex items-center gap-2 font-mono text-[10.5px] uppercase tracking-[0.2em] text-haze">
+          <span className="h-1.5 w-1.5 rotate-45" style={{ background: a.hue, boxShadow: `0 0 8px ${a.hue}` }} />
+          {a.label}
+        </span>
+        <span className={`font-mono text-[11px] ${q.stage === "on" ? "text-gilt" : q.stage === "done" ? "text-gilt" : "text-haze"}`}>{QUEST_WORD[q.stage]}</span>
+      </span>
+      <Link href={`/2027/g/${q.id}`} className={`y-title mt-3 block text-[clamp(24px,2vw,32px)] leading-[1.02] transition hover:text-gilt ${q.stage === "dropped" ? "text-haze line-through" : "text-ivory"}`}>
+        {q.title}
+      </Link>
+      {q.why && !closed && <p className="mt-2 text-[13px] italic leading-snug text-ivory/60">{q.why}</p>}
+      {q.ms.length > 0 && (
+        <span className="mt-4 flex items-center gap-[3px]" aria-label={`${done} of ${q.ms.length} steps`}>
+          {q.ms.map((m) => (
+            <span key={m.id} className={`h-[3px] flex-1 rounded-full ${m.done_on ? "" : "bg-ivory/[0.09]"}`} style={m.done_on ? { background: a.hue } : undefined} />
+          ))}
+          <span className="ml-2 font-mono text-[10.5px] text-haze">
+            {done}/{q.ms.length}
+          </span>
+        </span>
+      )}
+      {!closed && q.target != null && !q.source && (
+        <div className="mt-4">
+          <Counter id={q.id} value={q.value} target={q.target} unit={q.unit} />
+        </div>
+      )}
+      {!closed && <QuestSteps ms={q.ms} today={today} />}
+      {!closed && !q.ms.length && q.target == null && (
+        <Link href={`/2027/g/${q.id}`} className="mt-4 inline-block font-mono text-[11px] text-haze transition hover:text-ivory">
+          add its first step →
+        </Link>
+      )}
+      {q.done_on && q.stage === "done" && <p className="mt-2 font-mono text-[11px] text-haze">done {day(q.done_on)}</p>}
+    </div>
   );
 }

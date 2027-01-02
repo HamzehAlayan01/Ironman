@@ -44,6 +44,8 @@ export type Goal = {
   done_on: ISODate | null;
   /** Priority (31 Dec): 1 first · 2 steady · 3 when there's room. null = not chosen yet → guessTier. */
   tier: Tier | null;
+  /** A side quest (2 Jan 2027): for fun, no pace, no priority, no review score, never on the year map. */
+  side: boolean;
 };
 // ------------------------------------------------------------------ priority (31 Dec, his ask: "prioritized goals")
 export type Tier = 1 | 2 | 3;
@@ -239,3 +241,126 @@ export const BJJ_PLAN = {
     ["Five-minute rounds with white belts without gassing out", "2027-12-31"],
   ] as [string, string][],
 };
+
+// ---------------------------------------------------------------- side quests (2 Jan 2027, his ask)
+/** Side quests: the fun ones. No pace, no "should be", no score, nothing behind — just where it stands. */
+export type QuestStage = "idea" | "on" | "done" | "dropped";
+export const QUEST_WORD: Record<QuestStage, string> = { idea: "an idea", on: "on it", done: "done", dropped: "let go" };
+
+export function questStage(g: Pick<Goal, "id" | "status" | "value">, ms: Pick<Milestone, "goal_id" | "done_on">[]): QuestStage {
+  if (g.status === "done") return "done";
+  if (g.status === "dropped") return "dropped";
+  return g.value > 0 || ms.some((m) => m.goal_id === g.id && m.done_on) ? "on" : "idea";
+}
+const STAGE_ORDER: Record<QuestStage, number> = { on: 0, idea: 1, done: 2, dropped: 3 };
+export const byStage = <T extends { stage: QuestStage; sort: number }>(a: T, b: T) => STAGE_ORDER[a.stage] - STAGE_ORDER[b.stage] || a.sort - b.sort;
+
+/** Ready-made side quests, one tap each (the steps are milestones he can change). */
+export type Quest = Seed & { key: string; pitch: string };
+export const QUESTS: Quest[] = [
+  {
+    key: "room",
+    title: "Redecorate my room",
+    area: "inner",
+    due: "2027-06-30",
+    pitch: "A room that looks like the 2028 me lives in it — the reading and coffee corner included.",
+    milestones: [
+      ["Pick the look: one board of 15 pictures, then cut it to 5", "2027-01-31"],
+      ["Measure the room; list what stays, goes, comes", "2027-02-15"],
+      ["Clear out: sell, give away, throw away", "2027-02-28"],
+      ["A \"room\" jar in money with a number", "2027-02-28"],
+      ["The big change (paint, bed or desk)", "2027-04-30"],
+      ["The reading and coffee corner", "2027-05-31"],
+      ["Light: warm lamps, no ceiling light at night", "2027-05-31"],
+      ["Before-and-after photos", "2027-06-30"],
+    ],
+  },
+  {
+    key: "circle",
+    title: "Start the reading circle",
+    area: "people",
+    due: "2027-12-31",
+    pitch: "Weekly 2–4 hour reading challenges to win attention back — that could grow into a book club and meet-ups.",
+    target: 40,
+    unit: "challenges",
+    milestones: [
+      ["Name it and write the promise in one paragraph", "2027-01-31"],
+      ["Pick the home (a WhatsApp community or Discord) and the weekly slot", "2027-01-31"],
+      ["First challenge with 3 friends: 2 hours, phones in another room", "2027-02-13"],
+      ["Four weeks in a row", "2027-03-13"],
+      ["10 people in one challenge", "2027-04-30"],
+      ["First reading session in person (a café, silent reading, then talk)", "2027-05-31"],
+      ["First book-club discussion", "2027-07-31"],
+      ["25 regulars", "2027-09-30"],
+      ["A meet-up at the Amman book fair", "2027-10-31"],
+    ],
+  },
+  {
+    key: "petra",
+    title: "Dana to Petra on foot",
+    area: "body",
+    due: "2027-11-30",
+    pitch: "The best four days of the Jordan Trail, with a guide, after the race.",
+    milestones: [["Pick the dates (spring after the race, or autumn)", "2027-05-31"], ["Book a guide or a group", null], ["Boots broken in on two long hikes", null], ["Walk into Petra from the back door", null]],
+  },
+  {
+    key: "rum",
+    title: "A night in Wadi Rum",
+    area: "travel",
+    due: "2027-10-31",
+    pitch: "Sleep under the stars the 2027 room is drawn from.",
+    milestones: [["Pick a weekend, not in summer", null], ["Book a camp (or a jeep and a bag)", null], ["Sunrise from a dune", null]],
+  },
+  {
+    key: "corners",
+    title: "A new corner of Jordan every month",
+    area: "travel",
+    due: "2027-12-31",
+    pitch: "Twelve day trips: Ajloun, Umm Qais, Salt, Madaba, Mujib, Dana, Karak…",
+    target: 12,
+    unit: "places",
+  },
+  {
+    key: "chess",
+    title: "Chess, properly",
+    area: "mind",
+    due: "2027-12-31",
+    pitch: "Back to the board, and actually good this time.",
+    milestones: [["Finish one chess book, with the board out", null], ["50 rated games online", null], ["A club night in Amman", null], ["One over-the-board tournament", null]],
+  },
+  {
+    key: "prelude",
+    title: "Play the Prélude for someone",
+    area: "mind",
+    due: "2027-06-30",
+    pitch: "When the 42 bars are in your hands, play them in a room with people in it.",
+    milestones: [["All 42 bars of the Prélude learned", "2027-02-28"], ["Play it for the family", null], ["Record it, start to end", null]],
+  },
+  {
+    key: "sanderson",
+    title: "Brandon Sanderson's writing lectures",
+    area: "mind",
+    due: "2027-12-31",
+    pitch: "A writer's lens for reading — and maybe, one day, writing one.",
+    milestones: [["The first lecture", null], ["Halfway", null], ["The last one", null], ["Write one short story, start to end", null]],
+  },
+  {
+    key: "second",
+    title: "One second a day",
+    area: "inner",
+    due: "2027-12-31",
+    pitch: "A one-second clip of every day of 2027, cut into one film on 31 December.",
+    milestones: [["Pick the app and start", "2027-01-15"], ["The first month cut together", "2027-01-31"], ["Half the year", "2027-06-30"], ["Watch the film on 31 Dec", "2027-12-31"]],
+  },
+  {
+    key: "berserk",
+    title: "Berserk on the shelf",
+    area: "mind",
+    due: "2027-12-31",
+    pitch: "One deluxe volume a month.",
+    target: 12,
+    unit: "volumes",
+  },
+];
+/** Whether a ready-made quest is already in the room (same title). */
+export const hasQuest = (q: Quest, goals: { title: string }[]) => goals.some((g) => g.title.trim().toLowerCase() === q.title.toLowerCase());

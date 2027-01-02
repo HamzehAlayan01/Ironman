@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { BJJ_PLAN, BJJ_TITLE } from "@/lib/y27";
 import { notFound } from "next/navigation";
-import { Counter, GoalForm, GoalStatus, LoadBjj, Milestones, TierPicker } from "@/components/Y27Forms";
+import { Counter, GoalForm, GoalStatus, LoadBjj, Milestones, SideToggle, TierPicker } from "@/components/Y27Forms";
 import { diffDays } from "@/lib/dates";
-import { areaOf, expected, PACE_WORD, SOURCES } from "@/lib/y27";
+import { areaOf, expected, PACE_WORD, QUEST_WORD, questStage, SOURCES } from "@/lib/y27";
 import { getY27 } from "@/lib/y27Data";
 
 const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" }).toLowerCase();
@@ -12,11 +12,12 @@ const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB"
 export default async function GoalPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const v = await getY27();
-  const g = v.goals.find((x) => x.id === id);
+  const g = v.all.find((x) => x.id === id);
   if (!g) notFound();
   const today = v.data.today;
   const a = areaOf(g.area);
-  const exp = expected(g, today);
+  // a side quest has no "should be": no even-pace tick, its stage instead of a pace word
+  const exp = g.side ? 0 : expected(g, today);
   const left = g.due ? diffDays(g.due, today) : null;
   const src = g.source ? (SOURCES.find((s) => s.id === g.source)?.label ?? (g.source.startsWith("money.jar:") ? "money · its jar" : g.source)) : null;
 
@@ -30,7 +31,7 @@ export default async function GoalPage({ params }: { params: Promise<{ id: strin
           <div className="mt-4 flex items-center gap-2">
             <span className="h-2 w-2 rounded-full" style={{ background: a.hue, boxShadow: `0 0 10px ${a.hue}` }} />
             <span className="y-label !text-ivory/70">{a.label}</span>
-            <span className="font-mono text-[11px] text-haze">· {PACE_WORD[g.pace]}</span>
+            <span className="font-mono text-[11px] text-haze">· {g.side ? `side quest · ${QUEST_WORD[questStage(g, g.ms)]}` : PACE_WORD[g.pace]}</span>
           </div>
           <h2 className="y-title mt-3 text-5xl leading-[1] text-ivory md:text-6xl">{g.title}</h2>
           {g.why && <p className="y-title mt-5 text-2xl italic leading-snug text-gilt/90">“{g.why}”</p>}
@@ -54,7 +55,7 @@ export default async function GoalPage({ params }: { params: Promise<{ id: strin
                 </div>
               </>
             ) : (
-              <p className="font-mono text-xs text-haze">Nothing measures this one yet: tick milestones, or score it 1–10 in the Saturday review.</p>
+              <p className="font-mono text-xs text-haze">{g.side ? "Nothing measures this one yet: give it a few steps below." : "Nothing measures this one yet: tick milestones, or score it 1–10 in the Saturday review."}</p>
             )}
           </div>
 
@@ -87,10 +88,21 @@ export default async function GoalPage({ params }: { params: Promise<{ id: strin
       </div>
 
       <div className="space-y-5">
-        <section className="y-card p-5 md:p-6">
-          <div className="y-label mb-3">priority</div>
-          <TierPicker id={g.id} tier={g.rank} picked={g.tier != null} />
-        </section>
+        {g.side ? (
+          <section className="y-card p-5 md:p-6">
+            <div className="y-label mb-2">side quest</div>
+            <p className="mb-4 text-sm text-haze">For the fun of it: no pace, no priority, no Saturday score, not on the year map or the home lists.</p>
+            <SideToggle id={g.id} side />
+          </section>
+        ) : (
+          <section className="y-card p-5 md:p-6">
+            <div className="y-label mb-3">priority</div>
+            <TierPicker id={g.id} tier={g.rank} picked={g.tier != null} />
+            <div className="mt-4 border-t border-gilt/10 pt-4">
+              <SideToggle id={g.id} side={false} />
+            </div>
+          </section>
+        )}
         <section className="y-card p-5 md:p-6">
           <div className="y-label mb-4">edit</div>
           <GoalForm goal={g} jars={v.jars} />

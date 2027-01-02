@@ -4,7 +4,7 @@ import { expected, isQuarterWeek, isSource, lastScores, MY_LIST, pace, progress,
 
 const goal = (extra: Partial<Goal> = {}): Goal => ({
   id: "g", title: "A goal", area: "body", why: null, avoid: null, due: "2027-12-31", status: "active", source: null,
-  target: null, value: 0, unit: null, sort: 0, created: "2026-12-22", done_on: null, tier: null, ...extra,
+  target: null, value: 0, unit: null, sort: 0, created: "2026-12-22", done_on: null, tier: null, side: false, ...extra,
 });
 const ms = (id: string, done_on: string | null, due: string | null = null, goal_id = "g"): Milestone => ({ id, goal_id, title: id, due, done_on, sort: 0 });
 
@@ -95,4 +95,35 @@ test("priority: a first guess from the title until he picks", async () => {
   assert.equal(guessTier("Read more", "mind"), 2);
   assert.equal(guessTier("Meditation in my routine", "inner"), 2);
   assert.equal(tierOf({ tier: 3, title: "Run the marathon", area: "body" }), 3);
+});
+
+test("side quests: stage from what's been done, never a pace; the ready-made list is sound", async () => {
+  const { questStage, byStage, QUESTS, hasQuest } = await import("../src/lib/y27.ts");
+  const q = { id: "q", status: "active" as const, value: 0 };
+  assert.equal(questStage(q, []), "idea");
+  assert.equal(questStage(q, [{ goal_id: "q", done_on: null }]), "idea");
+  assert.equal(questStage(q, [{ goal_id: "q", done_on: "2027-01-05" }]), "on");
+  assert.equal(questStage(q, [{ goal_id: "other", done_on: "2027-01-05" }]), "idea");
+  assert.equal(questStage({ ...q, value: 1 }, []), "on");
+  assert.equal(questStage({ ...q, status: "done" }, []), "done");
+  assert.equal(questStage({ ...q, status: "dropped" }, []), "dropped");
+  const sorted = [
+    { stage: "done" as const, sort: 1 },
+    { stage: "idea" as const, sort: 2 },
+    { stage: "on" as const, sort: 3 },
+    { stage: "idea" as const, sort: 1 },
+  ].sort(byStage);
+  assert.deepEqual(sorted.map((x) => `${x.stage}${x.sort}`), ["on3", "idea1", "idea2", "done1"]);
+  const keys = new Set<string>();
+  for (const s of QUESTS) {
+    assert.ok(!keys.has(s.key), s.key);
+    keys.add(s.key);
+    assert.ok(s.title.length <= 120 && s.pitch.length > 0);
+    for (const [t, d] of s.milestones ?? []) {
+      assert.ok(t.length <= 120, t);
+      if (d) assert.ok(d >= "2027-01-01" && d <= "2027-12-31", d);
+    }
+  }
+  assert.ok(hasQuest(QUESTS[0], [{ title: " redecorate my room " }]));
+  assert.ok(!hasQuest(QUESTS[0], [{ title: "Learn to swim" }]));
 });

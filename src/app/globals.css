@@ -1437,3 +1437,9 @@ html[data-life-veil="on"] .l-veil:hover, html[data-life-veil="on"] .l-veil:focus
 .k-pair > * { padding-top: 12px; padding-bottom: 12px; }
 @media (max-width: 767px) { .k-pair > :first-child { border-bottom: 1px solid #16191d; } }
 .k-row2 .k-cap { display: block; }
+
+/* 2027 · side quests (2 Jan 2027) — tiles split by hairlines, like "first", lighter */
+.yy-quests { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); column-gap: clamp(20px, 2.4vw, 40px); }
+.yy-q { padding: 18px 0 22px; border-top: 1px solid rgb(216 180 106 / 0.12); min-width: 0; }
+.yy-q.closed { opacity: 0.62; }
+.yy-ideas summary::-webkit-details-marker { display: none; }

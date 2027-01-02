@@ -515,6 +515,19 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker") — he doesn'
   takedown, five-minute rounds). `loadBjjPlan` uses his jiu-jitsu goal if one matches `BJJ_TITLE` (keeps his title and
   count, adds only missing milestones) or creates "Jiu-jitsu: never quit"; offered as "ready-made" on the 2027 page and
   on a jiu-jitsu goal's page until loaded.
+- **Side quests** (2 Jan 2027, his ask — "room redecoration", "an online reading circle: weekly 2–4 hour reading
+  challenges to recover attention span, that could grow into book clubs and meet-ups"): goals with `y27_goals.side` =
+  true. For the fun of it: **no pace, no "should be", no priority, no Saturday score, not on the year map, the graphs,
+  the hero counts, next stops or the home lists** (`getY27` splits `goals`/`active` = main from `quests`; `all` = both,
+  used by the goal page). Stage instead of pace (`questStage`, tested): an idea → on it (a step ticked or the counter
+  moved) → done · let go. The "side quests." section on the 2027 page (after next stops + saturday): tiles split by
+  hairlines (`.yy-q`) with the area, stage, pitch, step bar, a counter if it counts, and the next three steps ticked
+  in place (`QuestSteps`, optimistic); "a new one" (`AddQuest`: name, area, optional by) and **ideas** — ready-made
+  quests with their steps (`QUESTS` in y27.ts: redecorate my room · the reading circle (40 challenges + 9 steps) · Dana
+  to Petra on foot · a night in Wadi Rum · a new corner of Jordan a month (12) · chess properly · play the Prélude for
+  someone · Sanderson's writing lectures · one second a day · Berserk on the shelf (12)), one tap each (`addReadyQuest`,
+  once per title). Any goal can move either way on its page (`SideToggle` / `setSide`). Missing column → actions say
+  which SQL line to run.
 - **His list:** `MY_LIST` (20 goals from 22 Dec with suggested milestones) loads once into an empty room
   ("load my 22 Dec list"); money goals link to jars by name. Tables `y27_goals`, `y27_milestones`, `y27_reviews`.
   Writes `src/app/2027/actions.ts`; UI `components/Y27Forms.tsx`, `Y27Dial.tsx`, `Y27Sky.tsx`, `Y27Tabs.tsx`.
