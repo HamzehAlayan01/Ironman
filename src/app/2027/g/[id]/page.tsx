@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { BJJ_PLAN, BJJ_TITLE } from "@/lib/y27";
 import { notFound } from "next/navigation";
-import { Counter, GoalForm, GoalStatus, Milestones, TierPicker } from "@/components/Y27Forms";
+import { Counter, GoalForm, GoalStatus, LoadBjj, Milestones, TierPicker } from "@/components/Y27Forms";
 import { diffDays } from "@/lib/dates";
 import { areaOf, expected, PACE_WORD, SOURCES } from "@/lib/y27";
 import { getY27 } from "@/lib/y27Data";
@@ -77,6 +78,11 @@ export default async function GoalPage({ params }: { params: Promise<{ id: strin
         <section className="y-card p-5 md:p-6">
           <div className="y-label mb-3">milestones</div>
           <Milestones goalId={g.id} ms={g.ms} today={today} />
+          {BJJ_TITLE.test(g.title) && (g.target !== BJJ_PLAN.target || g.ms.length < BJJ_PLAN.milestones.length) && (
+            <div className="mt-4 border-t border-gilt/10 pt-4">
+              <LoadBjj label={`add the ${BJJ_PLAN.target} classes + skill checklist`} />
+            </div>
+          )}
         </section>
       </div>
 

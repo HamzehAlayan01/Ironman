@@ -12,6 +12,7 @@ import {
   setCount,
   setGoalStatus,
   setTier,
+  loadBjjPlan,
   toggleMilestone,
   updateGoal,
   type GoalInput,
@@ -271,6 +272,19 @@ const short = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-G
 
 /** Mark done, let go, bring back, or delete (tap twice). */
 /** Priority: first · steady · when there's room (the guess shows until he picks). */
+/** One tap: the jiu-jitsu year — 78 classes to count and the skill checklist as milestones. */
+export function LoadBjj({ label = "load the jiu-jitsu year" }: { label?: string }) {
+  const { pending, run, note } = useAction();
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <button type="button" className="y-ghost" disabled={pending} onClick={() => run(() => loadBjjPlan(), "Jiu-jitsu year loaded")}>
+        {label}
+      </button>
+      {note}
+    </div>
+  );
+}
+
 export function TierPicker({ id, tier, picked }: { id: string; tier: Tier; picked: boolean }) {
   const { pending, run, note } = useAction();
   return (

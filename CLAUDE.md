@@ -508,6 +508,13 @@ The same plan also lives in a Claude Sheet ("Road to 42K Tracker") — he doesn'
   matching Part 2b and the goal formula ends "If I don't: …".
 - **Review:** weeks run Sat → Fri like 42k (`weekOf`); four questions; a 1–10 per goal (shown open on the quarter
   Saturdays 27 Mar, 26 Jun, 25 Sep, 25 Dec; optional otherwise). One row per week (upsert).
+- **The jiu-jitsu year** (2 Jan 2027, his ask — skills and attendance, **no belts or competitions** on purpose):
+  `BJJ_PLAN` in y27.ts = 78 classes (one a week to June, two a week after) on the goal's manual counter + 15 milestones
+  (four classes in January / never two weeks missed, calm under a heavy top, closed guard, escapes from mount, side
+  control and back, 26 classes, a sweep, holding top, a pass, taking the back, a submission from top and from guard, a
+  takedown, five-minute rounds). `loadBjjPlan` uses his jiu-jitsu goal if one matches `BJJ_TITLE` (keeps his title and
+  count, adds only missing milestones) or creates "Jiu-jitsu: never quit"; offered as "ready-made" on the 2027 page and
+  on a jiu-jitsu goal's page until loaded.
 - **His list:** `MY_LIST` (20 goals from 22 Dec with suggested milestones) loads once into an empty room
   ("load my 22 Dec list"); money goals link to jars by name. Tables `y27_goals`, `y27_milestones`, `y27_reviews`.
   Writes `src/app/2027/actions.ts`; UI `components/Y27Forms.tsx`, `Y27Dial.tsx`, `Y27Sky.tsx`, `Y27Tabs.tsx`.

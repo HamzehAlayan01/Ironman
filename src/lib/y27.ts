@@ -210,3 +210,32 @@ export const MY_LIST: Seed[] = [
   { title: "A second income outside IT", area: "work", due: "2027-12-31", milestones: [["Start posting the journey", "2027-01-31"], ["First money from it", null]] },
   { title: "Travel: Hungary or anywhere", area: "travel", due: "2027-12-31", jar: /hungar|travel|trip/i, milestones: [["Pick the place and dates", null], ["Book it", null], ["Go", null]] },
 ];
+
+// ---------------------------------------------------------------- jiu-jitsu year (2 Jan 2027, his ask)
+/** One class a week Jan–Jun, two a week Jul–Dec ≈ 78 classes. No belts or competitions (his call: skills, not rank). */
+export const BJJ_TITLE = /jiu|jitsu|bjj/i;
+export const BJJ_PLAN = {
+  title: "Jiu-jitsu: never quit",
+  area: "body" as Area,
+  due: "2027-12-31",
+  target: 78,
+  unit: "classes",
+  why: "Know my body, stay calm when someone is close, and be able to handle myself.",
+  milestones: [
+    ["Four classes in January — and never two weeks missed in a row", "2027-01-31"],
+    ["Stay calm under a heavy top position: breathe, frame, don't panic", "2027-03-31"],
+    ["Hold closed guard and break an opponent's posture", "2027-03-31"],
+    ["Escape mount (trap and roll, elbow-knee)", "2027-04-30"],
+    ["Escape side control back to guard", "2027-05-31"],
+    ["Escape back control", "2027-06-30"],
+    ["26 classes — then two a week", "2027-06-30"],
+    ["One sweep that works on people my level", "2027-07-31"],
+    ["Hold mount and side control without getting swept", "2027-08-31"],
+    ["One guard pass that works live", "2027-09-30"],
+    ["Take the back in a scramble and keep it", "2027-10-31"],
+    ["A submission from top", "2027-11-15"],
+    ["A submission from guard", "2027-11-30"],
+    ["A takedown I can do live", "2027-12-31"],
+    ["Five-minute rounds with white belts without gassing out", "2027-12-31"],
+  ] as [string, string][],
+};

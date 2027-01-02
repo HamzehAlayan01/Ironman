@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { isISODate, todayISO } from "@/lib/dates";
 import { createClient, supabaseConfigured } from "@/lib/supabase/server";
-import { isArea, isSource, MY_LIST, REVIEW_QUESTIONS, weekOf, type Area } from "@/lib/y27";
+import { BJJ_PLAN, BJJ_TITLE, isArea, isSource, MY_LIST, REVIEW_QUESTIONS, weekOf, type Area } from "@/lib/y27";
 
 type Result = { ok: true } | { ok: false; error: string };
 type Done = { error: { message: string } | null } | void;
@@ -132,6 +132,35 @@ export async function saveReview(answers: Record<string, string>, scores: Record
       if (Number.isFinite(x) && x >= 1 && x <= 10) s[uuid(id)] = x;
     }
     return db.from("y27_reviews").upsert({ user_id: uid, week: weekOf(todayISO()), answers: a, scores: s }, { onConflict: "user_id,week" });
+  });
+}
+
+/** The jiu-jitsu year (2 Jan 2027): 78 classes to count + the skill checklist. Uses his jiu-jitsu goal if there is
+ *  one (keeps his title, why and what he's counted), else makes it. Adds only the milestones that aren't there. */
+export async function loadBjjPlan(): Promise<Result> {
+  return run(async ({ db, uid }) => {
+    const { data: goals, error } = await db.from("y27_goals").select("id,title,why,status").neq("status", "dropped");
+    if (error) return { error };
+    let id = (goals ?? []).find((g) => BJJ_TITLE.test(String(g.title)))?.id as string | undefined;
+    if (id) {
+      const g = (goals ?? []).find((x) => x.id === id)!;
+      const up = await db.from("y27_goals").update({ target: BJJ_PLAN.target, unit: BJJ_PLAN.unit, source: null, why: g.why || BJJ_PLAN.why }).eq("id", id);
+      if (up.error) return up;
+    } else {
+      const made = await db
+        .from("y27_goals")
+        .insert({ user_id: uid, title: BJJ_PLAN.title, area: BJJ_PLAN.area, due: BJJ_PLAN.due, why: BJJ_PLAN.why, target: BJJ_PLAN.target, unit: BJJ_PLAN.unit, value: 0, tier: 2, sort: 99 })
+        .select("id")
+        .single();
+      if (made.error) return made;
+      id = String(made.data.id);
+    }
+    const { data: have } = await db.from("y27_milestones").select("title").eq("goal_id", id);
+    const got = new Set((have ?? []).map((m) => String(m.title).toLowerCase()));
+    const add = BJJ_PLAN.milestones
+      .filter(([t]) => !got.has(t.toLowerCase()))
+      .map(([t, due], k) => ({ user_id: uid, goal_id: id, title: t, due, sort: (have?.length ?? 0) + k + 1 }));
+    return add.length ? db.from("y27_milestones").insert(add) : undefined;
   });
 }
 

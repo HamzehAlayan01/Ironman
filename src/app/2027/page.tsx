@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { AddGoal, LoadMyList } from "@/components/Y27Forms";
+import { AddGoal, LoadBjj, LoadMyList } from "@/components/Y27Forms";
 import { AreaBars, day, MonthBars, PACE_TONE, PaceChart, ReviewLine, YearMap, YSec } from "@/components/Y27Charts";
 import { addDays, diffDays } from "@/lib/dates";
-import { areaOf, isQuarterWeek, MY_LIST, PACE_WORD, QUARTER_REVIEWS, weekOf, YEAR_END, YEAR_START } from "@/lib/y27";
+import { areaOf, BJJ_PLAN, BJJ_TITLE, isQuarterWeek, MY_LIST, PACE_WORD, QUARTER_REVIEWS, weekOf, YEAR_END, YEAR_START } from "@/lib/y27";
 import { getY27, type GoalView } from "@/lib/y27Data";
 
 /** The 2027 room, redone 31 Dec at his ask: "a cleaner bird view of the year, not just bordered cards for each goal,
@@ -217,6 +217,17 @@ export default async function YearPage() {
             </YSec>
           </div>
         </>
+      )}
+
+      {!empty && !v.goals.some((g) => BJJ_TITLE.test(g.title) && g.target === BJJ_PLAN.target) && (
+        <section className="yy-sec">
+          <p className="yy-cap">ready-made</p>
+          <p className="y-title mt-2 text-[clamp(22px,2vw,30px)] text-ivory">The jiu-jitsu year: {BJJ_PLAN.target} classes and a skill checklist.</p>
+          <p className="mt-1 max-w-2xl text-sm text-haze">One class a week to June, two a week after. Counts on the goal; escapes, a sweep, a pass, two submissions and a takedown as milestones. No belts, no competitions.</p>
+          <div className="mt-4">
+            <LoadBjj />
+          </div>
+        </section>
       )}
 
       <section className="yy-sec">
