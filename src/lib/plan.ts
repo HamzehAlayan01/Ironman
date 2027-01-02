@@ -170,6 +170,9 @@ function byDay(map: Record<number, string>, wd: number): string {
  * Legs / Push / Pull / Arms split so logged history is never re-scored.
  */
 export const UPPER_SPLIT_FROM: ISODate = "2026-12-19";
+/** 2 Jan 2027 (his new set-up): Upper A Sat · Arms Sun · Legs Tue · Upper B Wed; Fridays are the long run only.
+ *  Runs unchanged. Until Ramadan; Ramadan, post-Ramadan and the taper keep their own plans. */
+export const SPLIT_JAN_FROM: ISODate = "2027-01-02";
 
 function liftOf(d: ISODate): string {
   if (SPECIAL_LIFT[d]) return SPECIAL_LIFT[d];
@@ -193,6 +196,17 @@ function liftOf(d: ISODate): string {
       [MON]: "—",
       [TUE]: "— (lecture night)",
       [WED_]: "Upper B + Arms",
+      [THU]: "Rest day — walk + mobility",
+      [FRI]: "—",
+    }, wd);
+  }
+  if (d >= SPLIT_JAN_FROM) {
+    return byDay({
+      [SAT]: "Upper A — chest + back · meal prep",
+      [SUN]: "Arms (45 min, 4:15–5:00)",
+      [MON]: "—",
+      [TUE]: "Legs + farmer walks (4:15–5:30)",
+      [WED_]: "Upper B — shoulders + back",
       [THU]: "Rest day — walk + mobility",
       [FRI]: "—",
     }, wd);

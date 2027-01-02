@@ -61,6 +61,10 @@ New rooms: their own route + layout + look, their own tables, and they never aff
   carb load Wed 31 Mar – Thu 1 Apr. 16:8 eating window outside Ramadan. Macros per day type in `MACROS`.
 - **Ramadan ≈ 8 Feb – 8 Mar 2027** (moon sighting may shift a day; Eid ≈ 9 Mar). He fasts; 2 meals + a shake.
   Lifting moves to after iftar on Sat/Mon/Wed/Thu (Sun/Tue clash with his second job). Long runs after iftar, cap 26 km.
+- **Lifting from Sat 2 Jan 2027 (his new set-up, `SPLIT_JAN_FROM`): Upper A Sat (+ meal prep) · Arms Sun (45 min,
+  4:15–5:00, before the lecture) · Legs + farmer walks Tue (4:15–5:30, before the lecture) · Upper B Wed (after the run
+  home) · Thu rest · Fri = the long run only.** Runs unchanged. Applies until Ramadan; Ramadan, post-Ramadan and the
+  taper keep the plans below. 19 Dec – 1 Jan keep the split below so history isn't re-scored.
 - **Lifting (from Sat 19 Dec, his call on 16 Dec — chest and back twice a week):** 4 days — **Upper A** (chest + back)
   Sat + meal prep, **Legs** (+ farmer walks) Sun 4:15–5:30 before the lecture, **Upper B** (shoulders + back) Wed after
   the run home, **Arms** Fri after the long run (45 min, the scheduler puts it at 13:00+). Mon = short run only, Tue =
